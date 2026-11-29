@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const EXPECTED_ROWS = 57513;
+
     private const CHUNK_SIZE = 500;
 
     private const HEADERS = [
