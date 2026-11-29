@@ -33,6 +33,7 @@ class CustomerLedgerController extends Controller
             ->where('shop_id', $customer->shop_id)
             ->where('customer_id', $customer->getKey())
             ->orderBy('effective_date')
+            ->orderBy('financial_transaction_id')
             ->orderBy('sequence_number')
             ->orderBy('id')
             ->get();
@@ -41,9 +42,13 @@ class CustomerLedgerController extends Controller
         foreach ($entries as $entry) {
             $isPayment = $entry->payment_id !== null
                 && in_array($entry->entry_kind, ['PAYMENT', 'REVERSAL'], true);
+            $isInterestPosting = $entry->payment_id === null
+                && in_array($entry->entry_kind, ['INTEREST', 'CAPITALIZATION'], true);
             $groupKey = $isPayment
                 ? $entry->entry_kind.':'.$entry->payment_id
-                : 'ledger:'.$entry->getKey();
+                : ($isInterestPosting
+                    ? $entry->entry_kind.':'.$entry->financial_transaction_id.':'.$entry->effective_date->toDateString()
+                    : 'ledger:'.$entry->getKey());
 
             if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
@@ -112,6 +117,7 @@ class CustomerLedgerController extends Controller
                 'payment_method' => $payment?->payment_method,
                 'description' => $payment?->description,
                 'allocation_count' => count($rawEntries),
+                'sale_count' => $saleIds->count(),
                 'debit' => (string) $group['debit']->toScale(2),
                 'credit' => (string) $group['credit']->toScale(2),
                 'principal_debit' => (string) $group['principal_debit']->toScale(2),
