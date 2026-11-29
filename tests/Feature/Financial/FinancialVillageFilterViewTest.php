@@ -92,9 +92,9 @@ class FinancialVillageFilterViewTest extends TestCase
 
         $interestResponse = $this->get(route('financial.workspace', ['section' => 'interest']));
         $interestResponse->assertOk()
-            ->assertSee('data-customer-filter-search', false)
-            ->assertSee('data-customer-select="interest-history-customer"', false)
-            ->assertSee('id="interest-customer"', false);
+            ->assertSee('id="interest-customer" data-customer-searchable', false)
+            ->assertDontSee('interest-history-customer', false)
+            ->assertDontSee('interest-history-refresh', false);
         $this->assertSame(1, substr_count($ledgerResponse->getContent(), 'id="financial-ledger-print"'));
 
         $this->get(route('financial.workspace', ['section' => 'reports']))
