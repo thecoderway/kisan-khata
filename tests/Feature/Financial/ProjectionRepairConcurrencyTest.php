@@ -158,10 +158,18 @@ class ProjectionRepairConcurrencyTest extends TestCase
 
                 fwrite($childSocket, json_encode($result['data'], JSON_THROW_ON_ERROR)."\n");
                 fclose($childSocket);
-                exit(0);
+
+                // Replace the forked PHP process before shutdown handlers run.
+                // This prevents inherited PDO destructors from closing the parent's
+                // still-open transaction connection.
+                pcntl_exec(PHP_BINARY, ['-r', 'exit(0);']);
+                exit(1);
             } catch (\Throwable $exception) {
                 fwrite($childSocket, json_encode(['error' => $exception->getMessage()])."\n");
                 fclose($childSocket);
+
+                // Do not run PHP shutdown handlers against inherited PDO handles.
+                pcntl_exec(PHP_BINARY, ['-r', 'exit(1);']);
                 exit(1);
             }
         }
