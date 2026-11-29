@@ -57,11 +57,11 @@ return new class extends Migration
     {
         $path = database_path('data/mp_villages_master.csv');
 
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             throw new RuntimeException("Village CSV not found: {$path}");
         }
 
-        if (!Schema::hasTable('villages')) {
+        if (! Schema::hasTable('villages')) {
             throw new RuntimeException('Villages table does not exist.');
         }
 
@@ -95,7 +95,7 @@ return new class extends Migration
                 ) {
                     throw new RuntimeException(
                         "Villages table has {$existingCount} rows; expected 0 or "
-                        . self::EXPECTED_ROWS . '.'
+                        .self::EXPECTED_ROWS.'.'
                     );
                 }
 
@@ -114,7 +114,7 @@ return new class extends Migration
 
                     if (count($row) !== count(self::HEADERS)) {
                         throw new RuntimeException(
-                            'Invalid column count at CSV record ' . ($rowCount + 2)
+                            'Invalid column count at CSV record '.($rowCount + 2)
                         );
                     }
 
@@ -123,7 +123,7 @@ return new class extends Migration
 
                     if ($code === '') {
                         throw new RuntimeException(
-                            'Blank villageCode at CSV record ' . ($rowCount + 2)
+                            'Blank villageCode at CSV record '.($rowCount + 2)
                         );
                     }
 
@@ -162,8 +162,8 @@ return new class extends Migration
 
                 if ($rowCount !== self::EXPECTED_ROWS) {
                     throw new RuntimeException(
-                        'Expected ' . self::EXPECTED_ROWS
-                        . " records, found {$rowCount}."
+                        'Expected '.self::EXPECTED_ROWS
+                        ." records, found {$rowCount}."
                     );
                 }
 
