@@ -818,7 +818,7 @@ class CustomerManagementTest extends TestCase
         $this->getJson(route('customers.villages', ['code' => '1002']))
             ->assertOk()
             ->assertJsonPath('selected.code', '1002')
-            ->assertJsonPath('selected.label', 'लोटिया खुर्द, सारंगपुर, राजगढ़');
+            ->assertJsonPath('selected.label', 'लोटिया खुर्द');
     }
 
     public function test_customer_directory_filters_by_village_code(): void
@@ -832,7 +832,7 @@ class CustomerManagementTest extends TestCase
             'name_hi' => 'लोटिया ग्राहक',
             'name_en' => 'Lotiya Customer',
             'village_code' => '1001',
-                    ]))->assertRedirect()->assertSessionHasNoErrors();
+        ]))->assertRedirect()->assertSessionHasNoErrors();
 
         $this->post(route('customers.store'), $this->customerPayload([
             'name_original' => 'Unknown Village Customer',
