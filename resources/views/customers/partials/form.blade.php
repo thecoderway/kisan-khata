@@ -72,16 +72,5 @@
             <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="clearLocation()">गाँव साफ़ करें</button>
         </section>
 
-        <hr class="my-4">
-        <section>
-            <div class="form-section-heading"><i class="ti ti-notes"></i><div><h2>पता और नोट्स</h2><p>मूल पता सुरक्षित रखें; अनुवाद अलग fields में दर्ज करें।</p></div></div>
-            <div class="row g-3">
-                <div class="col-12"><label for="address_original" class="form-label">मूल पता</label><textarea id="address_original" name="address_original" class="form-control" rows="2" maxlength="2000">{{ old('address_original', $customer?->address_original) }}</textarea></div>
-                <div class="col-md-6"><label for="address_original_language" class="form-label">पते की मूल भाषा</label><select id="address_original_language" name="address_original_language" class="form-select"><option value="">चुनें</option><option value="hi" @selected(old('address_original_language', $customer?->address_original_language) === 'hi')>हिंदी</option><option value="en" @selected(old('address_original_language', $customer?->address_original_language) === 'en')>English</option></select></div>
-                <div class="col-md-6"><label for="notes" class="form-label">नोट्स</label><textarea id="notes" name="notes" class="form-control" rows="2" maxlength="5000">{{ old('notes', $customer?->notes) }}</textarea></div>
-                <div class="col-md-6"><label for="address_hi" class="form-label">हिंदी पता</label><textarea id="address_hi" name="address_hi" class="form-control" rows="2" maxlength="2000">{{ old('address_hi', $customer?->address_hi) }}</textarea></div>
-                <div class="col-md-6"><label for="address_en" class="form-label">अंग्रेज़ी पता</label><textarea id="address_en" name="address_en" class="form-control" rows="2" maxlength="2000">{{ old('address_en', $customer?->address_en) }}</textarea></div>
-            </div>
-        </section>
 
     </form>

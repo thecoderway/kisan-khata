@@ -47,6 +47,7 @@ class DemoMaaBijasanShopSeederTest extends TestCase
         $this->assertNotSame((int) $existingShop->getKey(), (int) $demoShop->getKey());
         $this->assertSame($existingCustomerCount, DB::table('customers')->where('shop_id', $existingShop->getKey())->count());
         $this->assertSame(40, DB::table('customers')->where('shop_id', $demoShop->getKey())->count());
+        $this->assertSame(0, DB::table('customers')->where('shop_id', $demoShop->getKey())->whereNotNull('village_code')->count());
         $this->assertSame(80, DB::table('sales')->where('shop_id', $demoShop->getKey())->count());
         $this->assertSame(80, DB::table('payments')->where('shop_id', $demoShop->getKey())->count());
         $this->assertDatabaseHas('interest_policies', [
