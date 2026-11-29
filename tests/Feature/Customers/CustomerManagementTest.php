@@ -135,7 +135,7 @@ class CustomerManagementTest extends TestCase
         $this->seedVillage();
         $shop = Shop::factory()->create();
         DB::table('shops')->where('id', $shop->id)->update([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '1001',
+            'village_code' => '1001',
         ]);
         $owner = $this->makeUser(User::ROLE_OWNER, $shop);
 
@@ -812,8 +812,8 @@ class CustomerManagementTest extends TestCase
         $this->actingAs($owner)->getJson(route('customers.villages', ['q' => 'Lot']))
             ->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonFragment(['code' => '1001', 'label' => 'लोटिया, सारंगपुर, राजगढ़'])
-            ->assertJsonFragment(['code' => '1002', 'label' => 'लोटिया खुर्द, सारंगपुर, राजगढ़']);
+            ->assertJsonFragment(['code' => '1001', 'label' => 'लोटिया'])
+            ->assertJsonFragment(['code' => '1002', 'label' => 'लोटिया खुर्द']);
 
         $this->assertDatabaseCount('customers', 0);
 
@@ -834,10 +834,7 @@ class CustomerManagementTest extends TestCase
             'name_hi' => 'लोटिया ग्राहक',
             'name_en' => 'Lotiya Customer',
             'village_code' => '1001',
-            'state_code' => '23',
-            'district_code' => '301',
-            'subdistrict_code' => '201',
-        ]))->assertRedirect()->assertSessionHasNoErrors();
+                    ]))->assertRedirect()->assertSessionHasNoErrors();
 
         $this->post(route('customers.store'), $this->customerPayload([
             'name_original' => 'Unknown Village Customer',
