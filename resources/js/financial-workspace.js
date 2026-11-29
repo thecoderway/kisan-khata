@@ -746,7 +746,7 @@ if (filtersForm) {
 document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
 document.getElementById('interest-history-customer')?.addEventListener('change', () => { interestHistoryPage = 1; refresh(); });
 document.getElementById('interest-history-refresh')?.addEventListener('click', () => { interestHistoryPage = 1; refresh(); });
-document.getElementById('interest-history-results')?.addEventListener('click', (event) => {
+(document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('click', (event) => {
     const page = event.target.closest('[data-interest-page]');
     if (page && !page.disabled) {
         interestHistoryPage = Number(page.dataset.interestPage);
