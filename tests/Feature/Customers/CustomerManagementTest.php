@@ -797,8 +797,11 @@ class CustomerManagementTest extends TestCase
     public function test_customer_directory_village_filter_searches_all_master_villages_without_customer_assignments(): void
     {
         $this->seedVillage();
+        DB::table('villages')->where('villageCode', '1001')->update([
+            'villageNameEnglish' => 'KisanKhataDirectoryFixture Lotiya',
+        ]);
         DB::table('villages')->insert([
-            'villageCode' => '1002', 'villageNameEnglish' => 'Lotiya Khurd', 'villageNameLocal' => 'लोटिया खुर्द',
+            'villageCode' => '1002', 'villageNameEnglish' => 'KisanKhataDirectoryFixture Lotiya Khurd', 'villageNameLocal' => 'लोटिया खुर्द',
             'subdistrictCode' => '201', 'subdistrictNameEnglish' => 'Sarangpur', 'subdistrictNameLocal' => 'सारंगपुर',
             'districtCode' => '301', 'districtNameEnglish' => 'Rajgarh', 'districtNameLocal' => 'राजगढ़',
             'stateCode' => '23', 'stateNameEnglish' => 'Madhya Pradesh', 'stateNameLocal' => 'मध्य प्रदेश',
@@ -807,7 +810,7 @@ class CustomerManagementTest extends TestCase
 
         $owner = $this->makeUser();
 
-        $this->actingAs($owner)->getJson(route('customers.villages', ['q' => 'Lot']))
+        $this->actingAs($owner)->getJson(route('customers.villages', ['q' => 'KisanKhataDirectoryFixture']))
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonFragment([
