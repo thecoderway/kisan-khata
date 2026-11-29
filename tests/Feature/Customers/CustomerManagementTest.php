@@ -810,15 +810,30 @@ class CustomerManagementTest extends TestCase
         $this->actingAs($owner)->getJson(route('customers.villages', ['q' => 'Lot']))
             ->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonFragment(['code' => '1001', 'label' => 'लोटिया'])
-            ->assertJsonFragment(['code' => '1002', 'label' => 'लोटिया खुर्द']);
+            ->assertJsonFragment([
+                'code' => '1001',
+                'village' => 'लोटिया',
+                'subdistrict' => 'सारंगपुर',
+                'district' => 'राजगढ़',
+                'label' => 'लोटिया, सारंगपुर, राजगढ़',
+            ])
+            ->assertJsonFragment([
+                'code' => '1002',
+                'village' => 'लोटिया खुर्द',
+                'subdistrict' => 'सारंगपुर',
+                'district' => 'राजगढ़',
+                'label' => 'लोटिया खुर्द, सारंगपुर, राजगढ़',
+            ]);
 
         $this->assertDatabaseCount('customers', 0);
 
         $this->getJson(route('customers.villages', ['code' => '1002']))
             ->assertOk()
             ->assertJsonPath('selected.code', '1002')
-            ->assertJsonPath('selected.label', 'लोटिया खुर्द');
+            ->assertJsonPath('selected.village', 'लोटिया खुर्द')
+            ->assertJsonPath('selected.subdistrict', 'सारंगपुर')
+            ->assertJsonPath('selected.district', 'राजगढ़')
+            ->assertJsonPath('selected.label', 'लोटिया खुर्द, सारंगपुर, राजगढ़');
     }
 
     public function test_customer_directory_filters_by_village_code(): void

@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { attachVillageDropdown } from './village-dropdown.js';
+
+function createHarness(rect, viewportHeight = 800) {
+    const listeners = new Map();
+    const input = {
+        isConnected: true,
+        attributes: {},
+        getBoundingClientRect: () => rect,
+        setAttribute(name, value) { this.attributes[name] = value; },
+    };
+    const menu = {
+        style: {},
+        hidden: false,
+        scrollHeight: 96,
+    };
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    globalThis.document = {};
+    globalThis.window = {
+        innerWidth: 1200,
+        innerHeight: viewportHeight,
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener(name, callback) {
+            if (listeners.get(name) === callback) listeners.delete(name);
+        },
+    };
+
+    return {
+        input,
+        menu,
+        listeners,
+        restore() {
+            globalThis.document = previousDocument;
+            globalThis.window = previousWindow;
+        },
+    };
+}
+
+test('village suggestions open below the input and expose expanded state', () => {
+    const harness = createHarness({ left: 100, top: 100, right: 400, bottom: 144, width: 300 });
+
+    try {
+        const setOpen = attachVillageDropdown(harness.input, harness.menu);
+        setOpen(true);
+
+        assert.equal(harness.menu.hidden, false);
+        assert.equal(harness.menu.style.display, 'block');
+        assert.equal(harness.menu.style.left, '100px');
+        assert.equal(harness.menu.style.width, '300px');
+        assert.equal(harness.menu.style.top, '149px');
+        assert.equal(harness.input.attributes['aria-expanded'], 'true');
+    } finally {
+        harness.restore();
+    }
+});
+
+test('village suggestions open above the input when viewport space below is insufficient', () => {
+    const harness = createHarness({ left: 80, top: 700, right: 380, bottom: 744, width: 300 });
+
+    try {
+        const setOpen = attachVillageDropdown(harness.input, harness.menu);
+        setOpen(true);
+
+        assert.equal(harness.menu.style.top, '599px');
+        assert.equal(harness.menu.style.maxHeight, '96px');
+    } finally {
+        harness.restore();
+    }
+});
+
+test('closing and destroying the village menu hides it and removes positioning listeners', () => {
+    const harness = createHarness({ left: 100, top: 100, right: 400, bottom: 144, width: 300 });
+
+    try {
+        const setOpen = attachVillageDropdown(harness.input, harness.menu);
+        setOpen(true);
+        setOpen(false);
+
+        assert.equal(harness.menu.hidden, true);
+        assert.equal(harness.input.attributes['aria-expanded'], 'false');
+
+        setOpen.destroy();
+
+        assert.equal(harness.menu.hidden, true);
+        assert.equal(harness.listeners.size, 0);
+    } finally {
+        harness.restore();
+    }
+});

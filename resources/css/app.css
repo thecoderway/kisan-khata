@@ -723,3 +723,63 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 .kk-calendar-action:hover:not(:disabled) { background:var(--kk-green-soft); color:var(--kk-green); }
 .kk-calendar-action:disabled { opacity:.4; cursor:not-allowed; }
 .kk-calendar-today { color:var(--kk-green); font-weight:700; }
+
+
+/* Customer drawer form: stable bottom breathing room and unclipped village suggestions */
+.kk-drawer-body:has(.customer-drawer-form) {
+    padding-bottom: 32px;
+}
+
+.customer-drawer-form {
+    box-sizing: border-box;
+    min-height: 32rem;
+    padding-bottom: 24px;
+}
+
+.customer-drawer-form > section:last-of-type {
+    padding-bottom: 12px;
+}
+
+.customer-village-options {
+    min-width: 0;
+    padding: 4px;
+    border: 1px solid #dbe3ec;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.customer-village-option {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 7px !important;
+    color: #243247;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+}
+
+.customer-village-option:hover,
+.customer-village-option:focus-visible {
+    background: #f0fdf4;
+    color: var(--kk-green);
+}
+
+.customer-village-option:focus-visible {
+    outline: 2px solid var(--kk-green-strong);
+    outline-offset: -2px;
+}
+
+@media(max-width:767px) {
+    .kk-drawer-body:has(.customer-drawer-form) {
+        padding-bottom: 28px;
+    }
+
+    .customer-drawer-form {
+        min-height: 30rem;
+        padding-bottom: 28px;
+    }
+}

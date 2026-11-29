@@ -1,3 +1,5 @@
+import { attachVillageDropdown } from './village-dropdown';
+
 export function registerCustomerLocation(Alpine) {
     Alpine.data('customerLocation', (initial = {}, endpoint = '') => ({
         villageCode: initial.village_code || '',
@@ -6,6 +8,30 @@ export function registerCustomerLocation(Alpine) {
         error: '',
         endpoint,
         requestId: 0,
+        setVillageMenuOpen: null,
+        outsideClickHandler: null,
+
+        init() {
+            this.$nextTick(() => {
+                if (!this.$el.isConnected) return;
+
+                this.setVillageMenuOpen = attachVillageDropdown(this.$refs.villageInput, this.$refs.villageMenu);
+                this.outsideClickHandler = (event) => {
+                    if (this.$refs.villageInput?.contains(event.target) || this.$refs.villageMenu?.contains(event.target)) return;
+                    this.closeVillageMenu();
+                };
+                document.addEventListener('click', this.outsideClickHandler);
+            });
+
+            if (this.villageCode) {
+                this.loadSelectedVillage();
+            }
+        },
+
+        destroy() {
+            document.removeEventListener('click', this.outsideClickHandler);
+            this.setVillageMenuOpen?.destroy?.();
+        },
 
         async request(params) {
             const id = ++this.requestId;
@@ -24,8 +50,7 @@ export function registerCustomerLocation(Alpine) {
             }
         },
 
-        async init() {
-            if (!this.villageCode) return;
+        async loadSelectedVillage() {
             const payload = await this.request({ code: this.villageCode });
             if (payload?.selected) this.villageSearch = payload.selected.label;
         },
@@ -33,19 +58,38 @@ export function registerCustomerLocation(Alpine) {
         async searchVillages() {
             const term = this.villageSearch.trim();
             this.villages = [];
+            this.closeVillageMenu();
             if (term.length < 2) {
                 this.requestId++;
                 return;
             }
             const payload = await this.request({ q: term });
-            if (payload) this.villages = payload.data || [];
+            if (!payload) return;
+
+            this.villages = payload.data || [];
+            this.$nextTick(() => this.setVillageMenuOpen?.(this.villages.length > 0));
         },
 
         selectVillage(item) {
             this.villageCode = item.code;
             this.villageSearch = item.label;
             this.villages = [];
+            this.closeVillageMenu();
             this.error = '';
+        },
+
+        openVillageMenuIfReady() {
+            if (this.villages.length) this.setVillageMenuOpen?.(true);
+        },
+
+        closeVillageMenu() {
+            this.setVillageMenuOpen?.(false);
+        },
+
+        focusFirstVillageOption() {
+            if (!this.villages.length) return;
+            this.setVillageMenuOpen?.(true);
+            this.$nextTick(() => this.$refs.villageMenu?.querySelector('[role="option"]')?.focus());
         },
 
         clearLocation() {
@@ -53,6 +97,7 @@ export function registerCustomerLocation(Alpine) {
             this.villageSearch = '';
             this.villages = [];
             this.requestId++;
+            this.closeVillageMenu();
             this.error = '';
         },
     }));

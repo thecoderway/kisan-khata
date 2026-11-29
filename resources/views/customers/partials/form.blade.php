@@ -53,20 +53,24 @@
             x-data="customerLocation(@js(['village_code' => old('village_code', $customer?->village_code ?? ($locationDefaults['village_code'] ?? null))]), @js(route('customers.villages')))"
         >
             <div class="form-section-heading"><i class="ti ti-map-pin"></i><div><h2>गाँव</h2><p>ग्राहक का गाँव खोजकर चुनें।</p></div></div>
-            <div class="position-relative">
+            <div>
                 <label for="customer-village-search" class="form-label">गाँव का नाम</label>
                 <input id="customer-village-search" type="search" class="form-control" placeholder="गाँव खोजें…" autocomplete="off"
                     role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false"
-                    aria-controls="customer-village-options" x-model="villageSearch"
+                    aria-controls="customer-village-options" x-ref="villageInput" x-model="villageSearch"
+                    @focus="openVillageMenuIfReady()" @keydown.escape.prevent="closeVillageMenu()"
+                    @keydown.arrow-down.prevent="focusFirstVillageOption()"
                     @input.debounce.250ms="villageCode = ''; searchVillages()">
                 <input type="hidden" name="village_code" x-model="villageCode">
-                <div id="customer-village-options" class="list-group position-absolute start-0 top-100 mt-1 w-100 shadow"
-                    style="z-index: 1050; max-height: 18rem; overflow-y: auto;" role="listbox" x-show="villages.length > 0" x-cloak>
-                    <template x-for="item in villages" :key="item.code">
-                        <button type="button" class="list-group-item list-group-item-action" role="option"
-                            @click="selectVillage(item)" x-text="item.label"></button>
-                    </template>
-                </div>
+                <template x-teleport="body">
+                    <div id="customer-village-options" class="list-group customer-village-options"
+                        role="listbox" x-ref="villageMenu" aria-label="गाँव के विकल्प" hidden>
+                        <template x-for="item in villages" :key="item.code">
+                            <button type="button" class="list-group-item list-group-item-action customer-village-option"
+                                role="option" :aria-label="item.label" @click="selectVillage(item)" x-text="item.label"></button>
+                        </template>
+                    </div>
+                </template>
             </div>
             <p class="text-danger small mt-2" role="alert" x-show="error" x-text="error"></p>
             <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="clearLocation()">गाँव साफ़ करें</button>
