@@ -63,7 +63,9 @@ return new class extends Migration
 
     public function down(): void
     {
-        $this->assertMySql();
+        if ($this->skipForSqliteTests()) {
+            return;
+        }
 
         $originalExists = $this->hasForeignKey('customers_created_by_foreign');
         $compositeExists = $this->hasForeignKey('customers_shop_creator_foreign');
