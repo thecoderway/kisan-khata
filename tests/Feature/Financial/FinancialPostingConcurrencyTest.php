@@ -276,10 +276,9 @@ class FinancialPostingConcurrencyTest extends TestCase
         $workerConnectionName = 'financial_posting_worker';
         $workerConnectionConfig = config('database.connections.'.DB::getDefaultConnection());
         $observerConnectionName = 'financial_posting_observer';
-        $observerConnectionConfig = array_merge($workerConnectionConfig, [
-            'username' => env('DB_MONITOR_USERNAME', 'root'),
-            'password' => env('DB_MONITOR_PASSWORD', 'root'),
-        ]);
+        // The application DB user has the required performance_schema grants.
+        // Reuse the same credentials as the worker to avoid an implicit root/root login.
+        $observerConnectionConfig = $workerConnectionConfig;
         config(["database.connections.{$observerConnectionName}" => $observerConnectionConfig]);
         DB::purge($observerConnectionName);
         $observer = DB::connection($observerConnectionName);
