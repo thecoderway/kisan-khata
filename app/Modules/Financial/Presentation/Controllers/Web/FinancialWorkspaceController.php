@@ -16,9 +16,9 @@ class FinancialWorkspaceController extends Controller
 {
     public function __invoke(string $section): View
     {
-        abort_unless(in_array($section, ['sales', 'payments', 'ledger', 'interest', 'reconciliation', 'audit', 'reports'], true), 404);
+        abort_unless(in_array($section, ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit', 'reports'], true), 404);
 
-        if (in_array($section, ['interest', 'reconciliation', 'audit'], true)) {
+        if (in_array($section, ['interest', 'interest-history', 'reconciliation', 'audit'], true)) {
             abort_unless(auth()->user()->role === User::ROLE_OWNER, 403);
         }
 
