@@ -80,6 +80,14 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      - name: Grant MySQL lock-observation permissions
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root <<'SQL'
+          GRANT SELECT ON performance_schema.data_lock_waits TO 'kisan_user'@'%';
+          GRANT SELECT ON performance_schema.threads TO 'kisan_user'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
       - name: Run MySQL row-lock integration test
         run: php artisan test --group=mysql-locking
         env:
