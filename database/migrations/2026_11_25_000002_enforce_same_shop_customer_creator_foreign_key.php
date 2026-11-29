@@ -9,7 +9,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $this->assertMySql();
+        if ($this->skipForSqliteTests()) {
+            return;
+        }
 
         $originalExists = $this->hasForeignKey('customers_created_by_foreign');
         $compositeExists = $this->hasForeignKey('customers_shop_creator_foreign');
@@ -95,13 +97,21 @@ return new class extends Migration
         $this->dropCustomerCreatorIndex();
     }
 
-    private function assertMySql(): void
+    private function skipForSqliteTests(): bool
     {
-        if (DB::getDriverName() !== 'mysql') {
-            throw new RuntimeException(
-                'The same-Shop customer creator migration requires MySQL metadata and MySQL 8.4.'
-            );
+        if (DB::getDriverName() === 'mysql') {
+            return false;
         }
+
+        // Local PHPUnit runs against an isolated in-memory SQLite database.
+        // This constraint is verified by the dedicated MySQL 8.4 CI suite.
+        if (DB::getDriverName() === 'sqlite' && app()->environment('testing')) {
+            return true;
+        }
+
+        throw new RuntimeException(
+            'The same-Shop customer creator migration requires MySQL metadata and MySQL 8.4.'
+        );
     }
 
     private function hasForeignKey(string $constraintName): bool
