@@ -10,6 +10,10 @@ export const initialiseCustomerFilter = (input,select) => {
  if(!input||!select||input.dataset.customerFilterReady==='true')return;
  input.dataset.customerFilterReady='true'; input.setAttribute('role','combobox'); input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-haspopup','listbox'); input.setAttribute('aria-expanded','false');
  const menu=input.ownerDocument.createElement('div'); menu.id=input.id+'-options'; menu.className='list-group shadow'; menu.setAttribute('role','listbox'); menu.hidden=true;
+ // The menu is positioned relative to the viewport, so it must live outside
+ // potentially clipped drawer/form containers. Append it for every searchable
+ // customer select, including dynamically-created forms.
+ input.ownerDocument.body.append(menu);
  const setOpen=attachVillageDropdown(input,menu); input.setAttribute('aria-controls',menu.id);
  let active=-1, updating=false;
  const syncValidity=()=>{if(input.required)input.setCustomValidity(select.value?'':'कृपया ग्राहक चुनें।');};
