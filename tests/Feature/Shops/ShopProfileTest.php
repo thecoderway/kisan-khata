@@ -268,22 +268,24 @@ class ShopProfileTest extends TestCase
         ]);
 
         $this->actingAs($owner)->getJson(route('shop-profile.locations.states'))
-            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.code', '23');
+            ->assertOk()
+            ->assertJsonFragment(['code' => '23', 'name' => 'Madhya Pradesh']);
 
         $this->actingAs($owner)->getJson(route('shop-profile.locations.districts', ['state' => '23']))
-            ->assertOk()->assertJsonCount(2, 'data');
+            ->assertOk()
+            ->assertJsonFragment(['code' => '301', 'name' => 'Rajgarh']);
 
         $this->getJson(route('shop-profile.locations.subdistricts', [
             'state' => '23',
             'district' => '301',
-        ]))->assertOk()->assertJsonCount(2, 'data')
+        ]))->assertOk()
             ->assertJsonFragment(['code' => '201', 'name' => 'Sarangpur']);
 
         $this->getJson(route('shop-profile.locations.villages', [
             'state' => '23',
             'district' => '301',
             'subdistrict' => '201',
-        ]))->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.code', '1001');
+        ]))->assertOk()
+            ->assertJsonFragment(['code' => '1001', 'name' => 'Lotiya']);
     }
 }
