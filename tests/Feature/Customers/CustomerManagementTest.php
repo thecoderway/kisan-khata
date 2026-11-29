@@ -46,20 +46,16 @@ class CustomerManagementTest extends TestCase
         return array_merge([
             'name_original' => 'रामलाल', 'name_original_language' => 'hi',
             'name_hi' => 'रामलाल', 'name_en' => 'Ramlal', 'mobile' => '9876543210',
-            'state_code' => null, 'district_code' => null, 'subdistrict_code' => null, 'village_code' => null,
-            'address_original' => 'मुख्य मार्ग', 'address_original_language' => 'hi',
-            'address_hi' => 'मुख्य मार्ग', 'address_en' => 'Main Road', 'notes' => 'पहला ग्राहक',
+            'village_code' => null,
         ], $overrides);
     }
 
-    public function test_owner_can_create_customer_with_independent_lgd_location_and_audit_record(): void
+    public function test_owner_can_create_customer_with_village_and_audit_record(): void
     {
         $this->seedVillage();
         $owner = $this->makeUser();
 
-        $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '1001',
-        ]))->assertRedirect();
+        $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload(['village_code' => '1001']))->assertRedirect();
 
         $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
         $this->assertNotNull($customer);
@@ -72,6 +68,27 @@ class CustomerManagementTest extends TestCase
             'shop_id' => $owner->shop_id, 'user_id' => $owner->id,
             'action' => 'customer.created', 'entity_type' => 'customer', 'entity_id' => $customer->id,
         ]);
+    }
+
+    public function test_customer_schema_keeps_only_village_and_drops_address_fields(): void
+    {
+        foreach (['state_code', 'district_code', 'subdistrict_code', 'address_original', 'address_original_language', 'address_hi', 'address_en', 'notes'] as $column) {
+            $this->assertFalse(Schema::hasColumn('customers', $column));
+        }
+        $this->assertTrue(Schema::hasColumn('customers', 'village_code'));
+    }
+
+    public function test_customer_form_and_detail_only_show_village(): void
+    {
+        $this->seedVillage();
+        $owner = $this->makeUser();
+        $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload(['village_code' => '1001']))->assertRedirect();
+        $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->firstOrFail();
+
+        $this->get(route('customers.create'))->assertOk()
+            ->assertSee('गाँव खोजें')->assertDontSee('पता और नोट्स')->assertDontSee('name="notes"', false);
+        $this->get(route('customers.show', $customer->id))->assertOk()
+            ->assertSee('लोटिया')->assertDontSee('नोट्स')->assertDontSee('पता');
     }
 
     public function test_manager_and_staff_can_create_and_edit_customer_profiles(): void
@@ -95,7 +112,7 @@ class CustomerManagementTest extends TestCase
         }
     }
 
-    public function test_customer_name_is_required_and_location_hierarchy_is_validated(): void
+    public function test_customer_name_is_required_and_village_code_is_validated(): void
     {
         $this->seedVillage();
         $owner = $this->makeUser();
@@ -105,7 +122,7 @@ class CustomerManagementTest extends TestCase
         ]))->assertSessionHasErrors('name_original');
 
         $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '9999',
+            'village_code' => '9999',
         ]))->assertSessionHasErrors('village_code');
 
         $this->assertDatabaseCount('customers', 0);
@@ -116,16 +133,16 @@ class CustomerManagementTest extends TestCase
         $this->seedVillage();
         $shop = Shop::factory()->create();
         DB::table('shops')->where('id', $shop->id)->update([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '1001',
+            'village_code' => '1001',
         ]);
         $owner = $this->makeUser(User::ROLE_OWNER, $shop);
 
         $this->actingAs($owner)->get(route('customers.create'))
-            ->assertOk()->assertSee('1001')->assertSee('201');
+            ->assertOk()->assertSee('1001')->assertSee('गाँव खोजें')->assertDontSee('state_code');
 
         $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
         $this->assertDatabaseHas('customers', [
-            'shop_id' => $shop->id, 'village_code' => null, 'state_code' => null,
+            'shop_id' => $shop->id, 'village_code' => null,
         ]);
     }
 
@@ -134,12 +151,12 @@ class CustomerManagementTest extends TestCase
         $this->seedVillage();
         $owner = $this->makeUser();
         $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '1001',
+            'village_code' => '1001',
         ]))->assertRedirect();
         $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
 
         DB::table('shops')->where('id', $owner->shop_id)->update([
-            'state_code' => null, 'district_code' => null, 'subdistrict_code' => null, 'village_code' => null,
+            'village_code' => null,
         ]);
 
         $this->assertDatabaseHas('customers', ['id' => $customer->id, 'village_code' => '1001']);
@@ -793,15 +810,15 @@ class CustomerManagementTest extends TestCase
         $this->actingAs($owner)->getJson(route('customers.villages', ['q' => 'Lot']))
             ->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonFragment(['code' => '1001', 'label' => 'लोटिया, सारंगपुर, राजगढ़'])
-            ->assertJsonFragment(['code' => '1002', 'label' => 'लोटिया खुर्द, सारंगपुर, राजगढ़']);
+            ->assertJsonFragment(['code' => '1001', 'label' => 'लोटिया'])
+            ->assertJsonFragment(['code' => '1002', 'label' => 'लोटिया खुर्द']);
 
         $this->assertDatabaseCount('customers', 0);
 
         $this->getJson(route('customers.villages', ['code' => '1002']))
             ->assertOk()
             ->assertJsonPath('selected.code', '1002')
-            ->assertJsonPath('selected.label', 'लोटिया खुर्द, सारंगपुर, राजगढ़');
+            ->assertJsonPath('selected.label', 'लोटिया खुर्द');
     }
 
     public function test_customer_directory_filters_by_village_code(): void
@@ -815,9 +832,6 @@ class CustomerManagementTest extends TestCase
             'name_hi' => 'लोटिया ग्राहक',
             'name_en' => 'Lotiya Customer',
             'village_code' => '1001',
-            'state_code' => '23',
-            'district_code' => '301',
-            'subdistrict_code' => '201',
         ]))->assertRedirect()->assertSessionHasNoErrors();
 
         $this->post(route('customers.store'), $this->customerPayload([

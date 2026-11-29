@@ -15,15 +15,7 @@ class SaveCustomer
         'name_hi',
         'name_en',
         'mobile',
-        'state_code',
-        'district_code',
-        'subdistrict_code',
         'village_code',
-        'address_original',
-        'address_original_language',
-        'address_hi',
-        'address_en',
-        'notes',
     ];
 
     public function create(User $actor, array $data, ?string $ipAddress, ?string $userAgent): Customer
@@ -61,21 +53,6 @@ class SaveCustomer
         return DB::transaction(function () use ($actor, $customer, $data, $ipAddress, $userAgent): Customer {
             $oldValues = $customer->only(self::AUDITED_FIELDS);
             $customer->fill($data);
-
-            if (array_key_exists('state_code', $data) && $data['state_code'] !== $oldValues['state_code']) {
-                $customer->fill([
-                    'district_code' => $data['district_code'] ?? null,
-                    'subdistrict_code' => $data['subdistrict_code'] ?? null,
-                    'village_code' => $data['village_code'] ?? null,
-                ]);
-            } elseif (array_key_exists('district_code', $data) && $data['district_code'] !== $oldValues['district_code']) {
-                $customer->fill([
-                    'subdistrict_code' => $data['subdistrict_code'] ?? null,
-                    'village_code' => $data['village_code'] ?? null,
-                ]);
-            } elseif (array_key_exists('subdistrict_code', $data) && $data['subdistrict_code'] !== $oldValues['subdistrict_code']) {
-                $customer->fill(['village_code' => $data['village_code'] ?? null]);
-            }
 
             $dirtyFields = array_keys(array_intersect_key(
                 $customer->getDirty(),

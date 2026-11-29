@@ -74,8 +74,6 @@
             <div class="col-md-6"><span class="text-secondary small">हिंदी नाम</span><div class="fw-semibold">{{ $customer->name_hi ?: '—' }}</div></div>
             <div class="col-md-6"><span class="text-secondary small">मोबाइल</span><div class="fw-semibold">{{ $customer->mobile ?: '—' }}</div></div>
             <div class="col-md-6"><span class="text-secondary small">गाँव</span><div class="fw-semibold">{{ $location?->villageNameLocal ?: $location?->villageNameEnglish ?: '—' }}</div></div>
-            <div class="col-md-6"><span class="text-secondary small">पता</span><div class="fw-semibold">{{ $customer->address_hi ?: $customer->address_original ?: '—' }}</div></div>
-            <div class="col-12"><span class="text-secondary small">नोट्स</span><div class="fw-semibold">{{ $customer->notes ?: '—' }}</div></div>
         </div>
         <div class="form-actions"><a href="{{ route('customers.index') }}" class="btn btn-outline-secondary">ग्राहक सूची</a></div>
     </section>

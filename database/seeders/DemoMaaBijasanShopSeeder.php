@@ -102,7 +102,6 @@ class DemoMaaBijasanShopSeeder extends Seeder
                     ['राजेश', 'Rajesh'], ['गोविंद', 'Govind'], ['अर्जुन', 'Arjun'],
                     ['केशव', 'Keshav'], ['धर्मेंद्र', 'Dharmendra'],
                 ];
-                $villages = ['लोटिया', 'सारंगपुर', 'पचोर', 'पड़ाना', 'मलावर', 'तलेन', 'भैंसवा', 'काचरी'];
                 $customerService = app(SaveCustomer::class);
                 $saleService = app(SalePostingService::class);
                 $paymentService = app(PaymentPostingService::class);
@@ -118,11 +117,6 @@ class DemoMaaBijasanShopSeeder extends Seeder
                         'name_hi' => $nameHi,
                         'name_en' => $nameEn.' '.$sequence,
                         'mobile' => fake()->unique()->numerify('9#########'),
-                        'address_original' => $villages[$index % count($villages)].', तहसील सारंगपुर, जिला राजगढ़',
-                        'address_original_language' => 'hi',
-                        'address_hi' => $villages[$index % count($villages)].', सारंगपुर, राजगढ़',
-                        'address_en' => $villages[$index % count($villages)].', Sarangpur, Rajgarh',
-                        'notes' => 'Synthetic demo customer '.$sequence.'; not a real person.',
                     ], null, null);
 
                     $baseDate = CarbonImmutable::parse('2026-05-15')->addDays($index % 20);

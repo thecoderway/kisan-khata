@@ -15,7 +15,17 @@ return new class extends Migration
             $table->unsignedBigInteger('shop_id');
             $table->unsignedBigInteger('customer_id');
             $table->string('transaction_number', 64);
-            $table->string('transaction_type', 32);
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                $table->enum('transaction_type', [
+                    'SALE_POSTING',
+                    'PAYMENT_POSTING',
+                    'INTEREST_POSTING',
+                    'CAPITALIZATION',
+                    'REVERSAL',
+                ]);
+            } else {
+                $table->string('transaction_type', 32);
+            }
             $table->date('effective_date');
             $table->dateTime('occurred_at', 6);
             $table->string('source_type', 64)->nullable();
@@ -54,17 +64,19 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        DB::statement(
-            "ALTER TABLE financial_transactions
-             ADD CONSTRAINT ft_type_check
-             CHECK (transaction_type IN (
-                 'SALE_POSTING',
-                 'PAYMENT_POSTING',
-                 'INTEREST_POSTING',
-                 'CAPITALIZATION',
-                 'REVERSAL'
-             ))"
-        );
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            DB::statement(
+                "ALTER TABLE financial_transactions
+                 ADD CONSTRAINT ft_type_check
+                 CHECK (transaction_type IN (
+                     'SALE_POSTING',
+                     'PAYMENT_POSTING',
+                     'INTEREST_POSTING',
+                     'CAPITALIZATION',
+                     'REVERSAL'
+                 ))"
+            );
+        }
     }
 
     public function down(): void

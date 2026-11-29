@@ -16,7 +16,13 @@ return new class extends Migration
             $table->string('operation_type', 40);
             $table->char('key_hash', 64);
             $table->char('request_hash', 64);
-            $table->string('status', 20);
+            // SQLite cannot add a named CHECK constraint after table creation.
+            // Its ENUM grammar compiles to a VARCHAR with an inline CHECK constraint.
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                $table->enum('status', ['IN_PROGRESS', 'COMPLETED', 'FAILED']);
+            } else {
+                $table->string('status', 20);
+            }
             $table->string('resource_type', 64)->nullable();
             $table->unsignedBigInteger('resource_id')->nullable();
             $table->unsignedSmallInteger('response_code')->nullable();
@@ -34,11 +40,13 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        DB::statement(
-            "ALTER TABLE idempotency_keys
-             ADD CONSTRAINT idem_status_check
-             CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED'))"
-        );
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            DB::statement(
+                "ALTER TABLE idempotency_keys
+                 ADD CONSTRAINT idem_status_check
+                 CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED'))"
+            );
+        }
     }
 
     public function down(): void
