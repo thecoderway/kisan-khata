@@ -62,13 +62,15 @@
                     @keydown.arrow-down.prevent="focusFirstVillageOption()"
                     @input.debounce.250ms="villageCode = ''; searchVillages()">
                 <input type="hidden" name="village_code" x-model="villageCode">
-                <div id="customer-village-options" class="list-group customer-village-options"
-                    role="listbox" x-ref="villageMenu" aria-label="गाँव के विकल्प" hidden>
-                    <template x-for="item in villages" :key="item.code">
-                        <button type="button" class="list-group-item list-group-item-action customer-village-option"
-                            role="option" :aria-label="item.label" @click="selectVillage(item)" x-text="item.label"></button>
-                    </template>
-                </div>
+                <template x-teleport="body">
+                    <div id="customer-village-options" class="list-group customer-village-options"
+                        role="listbox" x-ref="villageMenu" aria-label="गाँव के विकल्प" hidden>
+                        <template x-for="item in villages" :key="item.code">
+                            <button type="button" class="list-group-item list-group-item-action customer-village-option"
+                                role="option" :aria-label="item.label" @click="selectVillage(item)" x-text="item.label"></button>
+                        </template>
+                    </div>
+                </template>
             </div>
             <p class="text-danger small mt-2" role="alert" x-show="error" x-text="error"></p>
             <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="clearLocation()">गाँव साफ़ करें</button>

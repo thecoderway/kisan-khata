@@ -1,10 +1,6 @@
 export function attachVillageDropdown(input, menu) {
-    if (!input || !menu || menu.dataset.portalReady === 'true') return () => {};
+    if (!input || !menu) return () => {};
 
-    const placeholder = document.createComment('customer-village-options');
-    menu.parentNode.insertBefore(placeholder, menu);
-    menu.classList.remove('position-absolute', 'start-0', 'top-100', 'mt-1', 'w-100');
-    menu.hidden = true;
     Object.assign(menu.style, {
         position: 'fixed',
         zIndex: '1300',
@@ -19,8 +15,6 @@ export function attachVillageDropdown(input, menu) {
         overflowX: 'hidden',
         margin: '0',
     });
-    menu.dataset.portalReady = 'true';
-    document.body.append(menu);
 
     const position = () => {
         if (menu.hidden || !input.isConnected) return;
@@ -59,13 +53,7 @@ export function attachVillageDropdown(input, menu) {
         window.removeEventListener('scroll', position, true);
         menu.hidden = true;
         menu.style.display = 'none';
-        menu.removeAttribute('data-portal-ready');
-        if (placeholder.parentNode) {
-            placeholder.parentNode.insertBefore(menu, placeholder);
-            placeholder.remove();
-        } else {
-            menu.remove();
-        }
+        input.setAttribute('aria-expanded', 'false');
     };
 
     return setOpen;

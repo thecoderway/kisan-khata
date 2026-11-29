@@ -5,22 +5,6 @@ import { attachVillageDropdown } from './village-dropdown.js';
 
 function createHarness(rect, viewportHeight = 800) {
     const listeners = new Map();
-    const parent = {
-        children: [],
-        insertBefore(node, reference) {
-            const index = this.children.indexOf(reference);
-            this.children.splice(index < 0 ? this.children.length : index, 0, node);
-            node.parentNode = this;
-        },
-    };
-    const body = {
-        append(node) {
-            if (node.parentNode?.children) {
-                node.parentNode.children = node.parentNode.children.filter((child) => child !== node);
-            }
-            node.parentNode = this;
-        },
-    };
     const input = {
         isConnected: true,
         attributes: {},
@@ -28,24 +12,13 @@ function createHarness(rect, viewportHeight = 800) {
         setAttribute(name, value) { this.attributes[name] = value; },
     };
     const menu = {
-        parentNode: parent,
-        dataset: {},
         style: {},
         hidden: false,
         scrollHeight: 96,
-        classList: { remove() {} },
-        setAttribute(name, value) { this.attributes ??= {}; this.attributes[name] = value; },
-        removeAttribute(name) { delete this.dataset[name.replace(/^data-/, '').replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())]; },
-        remove() { this.parentNode = null; },
     };
-    parent.children.push(menu);
-
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
-    globalThis.document = {
-        createComment: (value) => ({ value, parentNode: null }),
-        body,
-    };
+    globalThis.document = {};
     globalThis.window = {
         innerWidth: 1200,
         innerHeight: viewportHeight,
@@ -58,7 +31,6 @@ function createHarness(rect, viewportHeight = 800) {
     return {
         input,
         menu,
-        parent,
         listeners,
         restore() {
             globalThis.document = previousDocument;
@@ -99,7 +71,7 @@ test('village suggestions open above the input when viewport space below is insu
     }
 });
 
-test('closing and destroying the village menu restores its original location and listeners', () => {
+test('closing and destroying the village menu hides it and removes positioning listeners', () => {
     const harness = createHarness({ left: 100, top: 100, right: 400, bottom: 144, width: 300 });
 
     try {
@@ -112,8 +84,7 @@ test('closing and destroying the village menu restores its original location and
 
         setOpen.destroy();
 
-        assert.equal(harness.menu.parentNode, harness.parent);
-        assert.equal(harness.parent.children.includes(harness.menu), true);
+        assert.equal(harness.menu.hidden, true);
         assert.equal(harness.listeners.size, 0);
     } finally {
         harness.restore();
