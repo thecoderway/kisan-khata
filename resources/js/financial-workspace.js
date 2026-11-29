@@ -47,7 +47,7 @@ const customerLifecycleLabel = (customer) => {
 const financialComponentLabel = (value) => ({ PRINCIPAL: 'मूलधन', INTEREST: 'लेट फीस', MIXED: 'मूलधन + लेट फीस' }[value] || value || '—');
 const policyStatusLabel = (value) => ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल', ACTIVE: 'सक्रिय', INACTIVE: 'निष्क्रिय' }[value] || value || '—');
 const waterfallLabel = (value) => ({ PRINCIPAL_FIRST: 'पहले मूलधन', INTEREST_FIRST: 'पहले लेट फीस' }[value] || value || '—');
-const entryKindLabel = (value) => ({ SALE: 'उधार बिक्री', PAYMENT: 'जमा', PAYMENT_REVERSAL: 'जमा वापसी', REVERSAL: 'जमा वापसी', INTEREST: 'लेट फीस', INTEREST_CALCULATION: 'लेट फीस', INTEREST_ADJUSTMENT: 'लेट फीस में सुधार', INTEREST_SETTLEMENT: 'लेट फीस का वार्षिक हिसाब', OPENING_BALANCE: 'प्रारंभिक शेष' }[value] || (String(value || '').startsWith('INTEREST') ? 'लेट फीस' : String(value || '—').replaceAll('_', ' ')));
+const entryKindLabel = (value) => ({ SALE: 'उधार बिक्री', PAYMENT: 'जमा', PAYMENT_REVERSAL: 'जमा वापसी', REVERSAL: 'जमा वापसी', INTEREST: 'लेट फीस', INTEREST_CALCULATION: 'लेट फीस', INTEREST_ADJUSTMENT: 'लेट फीस में सुधार', INTEREST_SETTLEMENT: 'लेट फीस का वार्षिक हिसाब', CAPITALIZATION: 'लेट फीस का मूलधन में समायोजन', OPENING_BALANCE: 'प्रारंभिक शेष' }[value] || (String(value || '').startsWith('INTEREST') ? 'लेट फीस' : String(value || '—').replaceAll('_', ' ')));
 const paymentTypeLabel = (value) => ({
     NORMAL: 'सामान्य जमा',
     SALE_DAY_AUTO: 'बिक्री के साथ स्वतः जमा',
@@ -235,7 +235,9 @@ const loadLedger = async (signal) => {
     const rows = (payload.data || []).map((entry) => {
         const transactionLabel = entry.payment_number
             ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
-            : esc(entryKindLabel(entry.entry_kind));
+            : esc(entry.entry_kind === 'INTEREST' && Number(entry.sale_count) > 1
+                ? 'लेट फीस (' + entry.sale_count + ' बिक्री)'
+                : entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
         return [
             date(entry.effective_date), transactionLabel, componentLabel,
@@ -294,6 +296,9 @@ const printCustomerLedger = async () => {
                     || entry.entry_kind === 'REVERSAL'
                     || entry.payment_type === 'REVERSAL';
                 return (reversal ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + entry.payment_number;
+            }
+            if (entry.entry_kind === 'INTEREST' && Number(entry.sale_count) > 1) {
+                return 'लेट फीस (' + entry.sale_count + ' बिक्री)';
             }
             return entryKindLabel(entry.entry_kind);
         };
