@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Schema;
 
 return new class extends Migration
 {
@@ -33,17 +33,21 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        DB::statement(
-            'ALTER TABLE customer_accounts
-             ADD CONSTRAINT acct_nonnegative_check
-             CHECK (
-                 principal_balance >= 0
-                 AND interest_balance >= 0
-                 AND total_payable >= 0
-             ),
-             ADD CONSTRAINT acct_total_check
-             CHECK (total_payable = principal_balance + interest_balance)'
-        );
+        // SQLite cannot add named CHECK constraints with ALTER TABLE.
+        // MySQL retains the production-level balance invariants.
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            DB::statement(
+                'ALTER TABLE customer_accounts
+                 ADD CONSTRAINT acct_nonnegative_check
+                 CHECK (
+                     principal_balance >= 0
+                     AND interest_balance >= 0
+                     AND total_payable >= 0
+                 ),
+                 ADD CONSTRAINT acct_total_check
+                 CHECK (total_payable = principal_balance + interest_balance)'
+            );
+        }
     }
 
     public function down(): void
