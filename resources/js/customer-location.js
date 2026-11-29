@@ -12,12 +12,16 @@ export function registerCustomerLocation(Alpine) {
         outsideClickHandler: null,
 
         init() {
-            this.setVillageMenuOpen = attachVillageDropdown(this.$refs.villageInput, this.$refs.villageMenu);
-            this.outsideClickHandler = (event) => {
-                if (this.$refs.villageInput?.contains(event.target) || this.$refs.villageMenu?.contains(event.target)) return;
-                this.closeVillageMenu();
-            };
-            document.addEventListener('click', this.outsideClickHandler);
+            this.$nextTick(() => {
+                if (!this.$el.isConnected) return;
+
+                this.setVillageMenuOpen = attachVillageDropdown(this.$refs.villageInput, this.$refs.villageMenu);
+                this.outsideClickHandler = (event) => {
+                    if (this.$refs.villageInput?.contains(event.target) || this.$refs.villageMenu?.contains(event.target)) return;
+                    this.closeVillageMenu();
+                };
+                document.addEventListener('click', this.outsideClickHandler);
+            });
 
             if (this.villageCode) {
                 this.loadSelectedVillage();
