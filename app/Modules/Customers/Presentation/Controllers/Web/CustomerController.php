@@ -116,23 +116,55 @@ class CustomerController extends Controller
         $villages = collect();
 
         if (mb_strlen($term) >= 2) {
-            $pattern = $term.'%';
+            // Comma-separated fragments are ANDed; each fragment may match
+            // any village, sub-district, or district name in either language.
+            $terms = collect(explode(',', $term))
+                ->map(static fn (string $part): string => trim($part))
+                ->filter(static fn (string $part): bool => $part !== '')
+                ->values();
+
             $villages = DB::table('villages')
-                ->where(function ($query) use ($pattern): void {
-                    $query->where('villageNameLocal', 'like', $pattern)
-                        ->orWhere('villageNameEnglish', 'like', $pattern);
+                ->where(function ($query) use ($terms): void {
+                    foreach ($terms as $part) {
+                        $pattern = '%'.$part.'%';
+                        $query->where(function ($locationQuery) use ($pattern): void {
+                            $locationQuery->where('villageNameLocal', 'like', $pattern)
+                                ->orWhere('villageNameEnglish', 'like', $pattern)
+                                ->orWhere('subdistrictNameLocal', 'like', $pattern)
+                                ->orWhere('subdistrictNameEnglish', 'like', $pattern)
+                                ->orWhere('districtNameLocal', 'like', $pattern)
+                                ->orWhere('districtNameEnglish', 'like', $pattern);
+                        });
+                    }
                 })
-                ->select('villageCode', 'villageNameLocal', 'villageNameEnglish')
+                ->select(
+                    'villageCode',
+                    'villageNameLocal',
+                    'villageNameEnglish',
+                    'subdistrictNameLocal',
+                    'subdistrictNameEnglish',
+                    'districtNameLocal',
+                    'districtNameEnglish',
+                )
                 ->orderBy('villageNameLocal')
                 ->orderBy('villageNameEnglish')
                 ->limit(50)
                 ->get();
         }
 
-        $formatVillage = static fn (object $village): array => [
-            'code' => (string) $village->villageCode,
-            'label' => $village->villageNameLocal ?: $village->villageNameEnglish,
-        ];
+        $formatVillage = static function (object $village): array {
+            $name = $village->villageNameLocal ?: $village->villageNameEnglish;
+            $subdistrict = $village->subdistrictNameLocal ?: $village->subdistrictNameEnglish;
+            $district = $village->districtNameLocal ?: $village->districtNameEnglish;
+
+            return [
+                'code' => (string) $village->villageCode,
+                'village' => $name,
+                'subdistrict' => $subdistrict,
+                'district' => $district,
+                'label' => implode(', ', array_filter([$name, $subdistrict, $district])),
+            ];
+        };
 
         return response()->json([
             'data' => $villages->map($formatVillage)->values(),
