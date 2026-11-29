@@ -23,9 +23,9 @@ class FinancialVillageFilterViewTest extends TestCase
         ]);
 
         $villages = [
-            ['480058', 'Lotia', 'लोटिया', '3567', 'Sarangpur', 'सारंगपुर'],
-            ['480059', 'Biaora', 'ब्यावरा', '3568', 'Biaora', 'ब्यावरा'],
-            ['480060', 'Narsinghgarh', 'नरसिंहगढ़', '3569', 'Narsinghgarh', 'नरसिंहगढ़'],
+            ['KH-FIN-480058', 'Lotia', 'लोटिया', '3567', 'Sarangpur', 'सारंगपुर'],
+            ['KH-FIN-480059', 'Biaora', 'ब्यावरा', '3568', 'Biaora', 'ब्यावरा'],
+            ['KH-FIN-480060', 'Narsinghgarh', 'नरसिंहगढ़', '3569', 'Narsinghgarh', 'नरसिंहगढ़'],
         ];
 
         foreach ($villages as [$code, $english, $local, $subdistrictCode, $subdistrictEnglish, $subdistrictLocal]) {
