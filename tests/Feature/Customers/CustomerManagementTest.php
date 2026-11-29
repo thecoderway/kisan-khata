@@ -153,7 +153,7 @@ class CustomerManagementTest extends TestCase
         $this->seedVillage();
         $owner = $this->makeUser();
         $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload([
-            'state_code' => '23', 'district_code' => '301', 'subdistrict_code' => '201', 'village_code' => '1001',
+            'village_code' => '1001',
         ]))->assertRedirect();
         $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
 
