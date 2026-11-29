@@ -703,7 +703,7 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 .kk-datepicker-trigger:hover,.kk-datepicker-trigger:focus-visible { color:var(--kk-green-strong); background:var(--kk-green-soft); }
 .kk-datepicker-trigger:focus-visible,.kk-calendar-nav:focus-visible,.kk-calendar-day:focus-visible,.kk-calendar-action:focus-visible { outline:2px solid var(--kk-green-strong); outline-offset:2px; }
 .kk-datepicker-trigger:disabled { color:#9ca3af; cursor:not-allowed; }
-.kk-datepicker [aria-hidden="true"] { display:none!important; }
+.kk-datepicker > input[type="hidden"][data-kk-datepicker-ready="true"] { display:none!important; }
 .kk-calendar-popover { position:fixed; z-index:3000; top:calc(100% + 6px); right:0; width:min(19rem,calc(100vw - 24px)); padding:12px; border:1px solid var(--tblr-border-color,#e6e7e9); border-radius:10px; background:var(--tblr-bg-surface,#fff); color:var(--tblr-body-color,#182433); box-shadow:0 12px 32px rgb(24 36 51 / 16%); }
 .kk-calendar-popover[hidden] { display:none!important; }
 .kk-calendar-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }

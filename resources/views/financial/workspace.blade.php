@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'reconciliation' ? 'मिलान' : 'वित्तीय ऑडिट')))))
-@section('page-title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'reconciliation' ? 'लेखा मिलान' : 'वित्तीय ऑडिट')))))
+@section('title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'मिलान' : 'वित्तीय ऑडिट'))))))
+@section('page-title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'लेखा मिलान' : 'वित्तीय ऑडिट'))))))
 
 @section('content')
 @php
@@ -9,7 +9,8 @@
         'sales' => ['बिक्री रजिस्टर', 'दुकान की सभी पोस्ट की गई बिक्री देखें और नई बिक्री दर्ज करें।'],
         'payments' => ['जमा रजिस्टर', 'ग्राहकों से प्राप्त भुगतान और उनकी स्थिति देखें।'],
         'ledger' => ['ग्राहक खाता-बही', 'ग्राहक चुनकर मूलधन और लेट फीस (लेट फीस) का चलता शेष देखें।'],
-        'interest' => ['लेट फीस नीति', 'दुकान की प्रभावी तिथि से लागू लेट फीस नीति और ग्राहक विशेष दरें नियंत्रित करें।'],
+        'interest' => ['लेट फीस की सेटिंग', 'दुकान की प्रभावी तिथि से लागू लेट फीस नीति और ग्राहक विशेष दरें नियंत्रित करें।'],
+        'interest-history' => ['लेट फीस गणना का इतिहास', 'ग्राहक चुनकर पहले की गई लेट फीस गणनाओं और उनके पूरे विवरण देखें।'],
         'reconciliation' => ['लेखा मिलान', 'खाता-बही और खाते का शेष में अंतर जाँचें; सुधार केवल दुकान मालिक कर सकता है।'],
         'audit' => ['वित्तीय ऑडिट', 'वित्तीय नीतियों, सुधारों और खाते के शेष में बदलाव का अपरिवर्तनीय इतिहास।'],
     ];
@@ -41,16 +42,15 @@
             </div>
         </div>
     @endif
-    @if ($section === 'interest')
+    @if ($section === 'interest-history')
         <div class="financial-toolbar">
             <div class="financial-filter-grid">
-                <div><label class="form-label" for="interest-history-customer-search">लेट फीस गणना का इतिहास देखने के लिए ग्राहक</label><input class="form-control" type="search" id="interest-history-customer-search" data-customer-filter-search data-customer-select="interest-history-customer" placeholder="ग्राहक खोजें या चुनें…" autocomplete="off"><select class="visually-hidden" id="interest-history-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select></div>
-                <div><label class="form-label" for="financial-from">से cutoff तारीख</label><input class="form-control" type="date" id="financial-from"></div>
-                <div><label class="form-label" for="financial-to">तक cutoff तारीख</label><input class="form-control" type="date" id="financial-to"></div>
+                <div><label class="form-label" for="interest-history-customer-search">ग्राहक</label><input class="form-control" type="search" id="interest-history-customer-search" data-customer-filter-search data-customer-select="interest-history-customer" placeholder="ग्राहक खोजें या चुनें…" autocomplete="off"><select class="visually-hidden" id="interest-history-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select></div>
+                <div><label class="form-label" for="financial-from">गणना की तारीख से</label><input class="form-control" type="date" id="financial-from"></div>
+                <div><label class="form-label" for="financial-to">गणना की तारीख तक</label><input class="form-control" type="date" id="financial-to"></div>
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="interest-history-refresh" type="button"><i class="ti ti-refresh me-1"></i> इतिहास ताज़ा करें</button></div>
             </div>
         </div>
-        <div id="interest-history-results" class="p-3" aria-live="polite"><div class="text-secondary">लेट फीस की गणना का इतिहास देखने के लिए ग्राहक चुनें।</div></div>
     @endif
     @if (in_array($section, ['sales', 'payments'], true))
         <form id="financial-filters" class="financial-toolbar" role="search">
