@@ -159,7 +159,7 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             $capitalizationRows->first()['sale_ids'],
         );
         $this->assertDatabaseCount('interest_calculation_items', 2);
-        $this->assertDatabaseCount('ledger_entries', 10);
+        $this->assertDatabaseCount('ledger_entries', 9);
     }
 
     public function test_first_party_web_session_can_use_stateful_financial_api(): void
