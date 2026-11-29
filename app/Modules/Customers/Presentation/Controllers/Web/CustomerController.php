@@ -55,9 +55,6 @@ class CustomerController extends Controller
                 'customer' => null,
                 'drawerMode' => true,
                 'locationDefaults' => [
-                    'state_code' => $shop->state_code,
-                    'district_code' => $shop->district_code,
-                    'subdistrict_code' => $shop->subdistrict_code,
                     'village_code' => $shop->village_code,
                 ],
             ])->render();
@@ -123,21 +120,9 @@ class CustomerController extends Controller
             $villages = DB::table('villages')
                 ->where(function ($query) use ($pattern): void {
                     $query->where('villageNameLocal', 'like', $pattern)
-                        ->orWhere('villageNameEnglish', 'like', $pattern)
-                        ->orWhere('subdistrictNameLocal', 'like', $pattern)
-                        ->orWhere('subdistrictNameEnglish', 'like', $pattern)
-                        ->orWhere('districtNameLocal', 'like', $pattern)
-                        ->orWhere('districtNameEnglish', 'like', $pattern);
+                        ->orWhere('villageNameEnglish', 'like', $pattern);
                 })
-                ->select(
-                    'villageCode',
-                    'villageNameLocal',
-                    'villageNameEnglish',
-                    'subdistrictNameLocal',
-                    'subdistrictNameEnglish',
-                    'districtNameLocal',
-                    'districtNameEnglish',
-                )
+                ->select('villageCode', 'villageNameLocal', 'villageNameEnglish')
                 ->orderBy('villageNameLocal')
                 ->orderBy('villageNameEnglish')
                 ->limit(50)
@@ -146,11 +131,7 @@ class CustomerController extends Controller
 
         $formatVillage = static fn (object $village): array => [
             'code' => (string) $village->villageCode,
-            'label' => collect([
-                $village->villageNameLocal ?: $village->villageNameEnglish,
-                $village->subdistrictNameLocal ?: $village->subdistrictNameEnglish,
-                $village->districtNameLocal ?: $village->districtNameEnglish,
-            ])->filter()->implode(', '),
+            'label' => $village->villageNameLocal ?: $village->villageNameEnglish,
         ];
 
         return response()->json([
@@ -168,9 +149,6 @@ class CustomerController extends Controller
             'customer' => null,
             'drawerMode' => $request->boolean('drawer'),
             'locationDefaults' => [
-                'state_code' => $shop->state_code,
-                'district_code' => $shop->district_code,
-                'subdistrict_code' => $shop->subdistrict_code,
                 'village_code' => $shop->village_code,
             ],
         ];

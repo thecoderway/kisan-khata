@@ -19,8 +19,7 @@ class Customer extends Model
 
     protected $fillable = [
         'customer_code', 'name_original', 'name_original_language', 'name_hi', 'name_en',
-        'mobile', 'state_code', 'district_code', 'subdistrict_code', 'village_code',
-        'address_original', 'address_original_language', 'address_hi', 'address_en', 'notes',
+        'mobile', 'village_code',
     ];
 
     /** @return HasMany<Sale, $this> */
