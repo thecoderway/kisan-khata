@@ -846,7 +846,7 @@ document.getElementById('projection-repair-form')?.addEventListener('submit', as
 (async () => {
     try {
         readUrlState();
-        if (['sales', 'payments', 'ledger', 'reconciliation', 'interest'].includes(section)) await loadCustomers();
+        if (['sales', 'payments', 'ledger', 'reconciliation', 'interest', 'interest-history'].includes(section)) await loadCustomers();
         await refresh();
     } catch (error) {
         root.innerHTML = '<div class="empty-state"><h3>Workspace शुरू नहीं हो सका</h3><p>' + esc(error.message) + '</p></div>';
