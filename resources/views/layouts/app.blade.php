@@ -35,6 +35,9 @@
             <a href="{{ route('financial.workspace', ['section' => 'ledger']) }}" class="{{ request()->route('section') === 'ledger' ? 'active' : '' }}"><i class="ti ti-book-2"></i><span>ग्राहक खाता-बही</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'reports']) }}" class="{{ request()->route('section') === 'reports' ? 'active' : '' }}"><i class="ti ti-chart-bar"></i><span>वित्तीय रिपोर्ट</span></a>
             @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
+                <a href="{{ route('financial.workspace', ['section' => 'interest-history']) }}" class="{{ request()->route('section') === 'interest-history' ? 'active' : '' }}"><i class="ti ti-history"></i><span>लेट फीस इतिहास</span></a>
+            @endif
+            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('financial.workspace', ['section' => 'reconciliation']) }}" class="{{ request()->route('section') === 'reconciliation' ? 'active' : '' }}"><i class="ti ti-scale"></i><span>लेखा मिलान</span></a>
                 <a href="{{ route('financial.workspace', ['section' => 'audit']) }}" class="{{ request()->route('section') === 'audit' ? 'active' : '' }}"><i class="ti ti-history"></i><span>वित्तीय ऑडिट</span></a>
             @endif
