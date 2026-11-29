@@ -178,14 +178,15 @@ const renderPagination = (meta = {}) => {
         '</ul></nav></div></div>');
 };
 const loadCustomers = async () => {
-    const mode = ['ledger', 'reconciliation'].includes(section)
+    const mode = ['ledger', 'reconciliation', 'interest-history'].includes(section)
         ? 'history'
         : section === 'interest' ? 'policy' : 'transaction';
     customers = await fetchFinancialCustomers(request, mode);
     const labels = customerDisplayLabels(customers, { includeStatus: mode !== 'transaction' });
     const selectIds = ['ledger', 'reconciliation'].includes(section)
         ? ['financial-customer']
-        : section === 'interest' ? ['interest-customer', 'interest-history-customer'] : [];
+        : section === 'interest' ? ['interest-customer']
+            : section === 'interest-history' ? ['interest-history-customer'] : [];
     selectIds.forEach((selectId) => {
         const select = document.getElementById(selectId);
         if (select) {
@@ -364,7 +365,6 @@ const loadInterest = async (signal) => {
     }
     if (versions.length === 0) {
         root.innerHTML = '<div class="empty-state"><i class="ti ti-percentage" aria-hidden="true"></i><h3>दुकान की लेट फीस नीति अभी निर्धारित नहीं है</h3><p>इस पुरानी दुकान के लिए पहले “नई दुकान की लेट फीस नीति” से पहली नीति बनाएँ। कोई लेट फीस दर अपने-आप लागू नहीं की जाएगी।</p></div>';
-        await loadInterestHistory(signal);
         return;
     }
     renderTable(['संस्करण', 'लागू तारीख', 'मासिक दर', 'छूट अवधि', 'मूलधन में जोड़ना', 'जमा समायोजन क्रम', 'वार्षिक हिसाब की तारीखें'],
@@ -374,10 +374,9 @@ const loadInterest = async (signal) => {
             esc(waterfallLabel(version.payment_waterfall)),
             esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2),
         ]));
-    await loadInterestHistory(signal);
 };
 const loadInterestHistory = async (signal) => {
-    const target = document.getElementById('interest-history-results');
+    const target = section === 'interest-history' ? root : document.getElementById('interest-history-results');
     const customerId = document.getElementById('interest-history-customer')?.value;
     if (!target) return;
     if (!customerId) {
@@ -450,7 +449,7 @@ const loadAudit = async (signal) => {
     ]));
     renderPagination(payload.meta);
 };
-const loaders = { sales: loadSales, payments: loadPayments, ledger: loadLedger, interest: loadInterest, reconciliation: loadReconciliation, audit: loadAudit };
+const loaders = { sales: loadSales, payments: loadPayments, ledger: loadLedger, interest: loadInterest, 'interest-history': loadInterestHistory, reconciliation: loadReconciliation, audit: loadAudit };
 
 const refresh = async ({ history = 'none', skipUnchanged = false } = {}) => {
     const queryKey = buildQuery();
@@ -731,7 +730,7 @@ if (filtersForm) {
     ['from', 'to'].forEach((name) => {
         document.getElementById('financial-' + name)?.addEventListener('change', () => {
             currentPage = 1;
-            if (section === 'interest') interestHistoryPage = 1;
+            if (section === 'interest-history') interestHistoryPage = 1;
             refresh({ history: 'replace', skipUnchanged: true });
         });
     });
