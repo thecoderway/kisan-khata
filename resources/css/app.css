@@ -783,3 +783,66 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         padding-bottom: 28px;
     }
 }
+
+
+/* Financial summary cards and consistent theme-colored drawer controls */
+.financial-summary-card {
+    border: 1px solid var(--financial-tone-border) !important;
+    border-left: 4px solid var(--financial-tone-accent) !important;
+    border-radius: 13px;
+    background: var(--financial-tone-soft);
+    box-shadow: 0 4px 16px rgb(15 23 42 / 4%);
+}
+.financial-summary-card--credit {
+    --financial-tone-accent: #b45309;
+    --financial-tone-border: #fcd9a5;
+    --financial-tone-soft: #fffbeb;
+    --financial-tone-ink: #92400e;
+}
+.financial-summary-card--cash {
+    --financial-tone-accent: #15803d;
+    --financial-tone-border: #bbf7d0;
+    --financial-tone-soft: #f0fdf4;
+    --financial-tone-ink: #166534;
+}
+.financial-summary-card--payment {
+    --financial-tone-accent: #2563eb;
+    --financial-tone-border: #bfdbfe;
+    --financial-tone-soft: #eff6ff;
+    --financial-tone-ink: #1d4ed8;
+}
+.financial-summary-card__badge {
+    border: 1px solid var(--financial-tone-border);
+    background: #fff;
+    color: var(--financial-tone-ink);
+    font-weight: 700;
+}
+.financial-summary-card__amount {
+    color: var(--financial-tone-ink);
+    font-weight: 800;
+    letter-spacing: -.5px;
+}
+.kk-action-drawer .form-check-input:checked,
+.kk-action-drawer input[type="checkbox"]:checked,
+.kk-action-drawer input[type="radio"]:checked {
+    border-color: var(--kk-green);
+    background-color: var(--kk-green);
+}
+.kk-action-drawer .form-check-input:focus,
+.kk-action-drawer input[type="checkbox"]:focus,
+.kk-action-drawer input[type="radio"]:focus,
+.kk-action-drawer .form-control:focus,
+.kk-action-drawer .form-select:focus,
+.kk-action-drawer select:focus,
+.kk-action-drawer textarea:focus {
+    border-color: var(--kk-green-strong);
+    box-shadow: 0 0 0 .2rem rgb(21 128 61 / 14%);
+}
+.kk-action-drawer input[type="checkbox"],
+.kk-action-drawer input[type="radio"] {
+    accent-color: var(--kk-green);
+}
+.kk-action-drawer .form-switch .form-check-input:checked {
+    background-color: var(--kk-green);
+    border-color: var(--kk-green);
+}
