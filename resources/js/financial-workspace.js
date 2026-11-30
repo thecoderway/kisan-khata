@@ -297,17 +297,25 @@ const loadSales = async (signal) => {
 };
 const loadPayments = async (signal) => {
     const payload = await request('/payments?' + buildQuery(), { signal });
-    renderTable(['भुगतान नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => [
-        '<strong>' + esc(payment.payment_number) + '</strong>',
-        esc(payment.customer?.name_hi || payment.customer?.name_original || '—') + customerLifecycleLabel(payment.customer),
-        date(payment.payment_date), money(payment.amount),
-        esc(paymentMethodLabel(payment.payment_method)),
-        '<span class="badge bg-secondary-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span>',
-        '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-payment" data-id="' + esc(payment.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
-            (config.role === 'owner' && payment.payment_type === 'NORMAL' && Number(payment.revisions_count || 0) === 0
-                ? '<button class="btn btn-sm btn-outline-danger" type="button" data-financial-action="correct-payment" data-id="' + esc(payment.id) + '" data-customer-id="' + esc(payment.customer_id) + '" data-payment-number="' + esc(payment.payment_number) + '" data-payment-amount="' + esc(payment.amount) + '" data-customer-name="' + esc(payment.customer?.name_hi || payment.customer?.name_original || 'ग्राहक') + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>रिवर्स / बदलें</button>'
-                : (Number(payment.revisions_count || 0) > 0 ? '<span class="badge bg-secondary-lt align-self-center">रिवर्स किया गया</span>' : '')) + '</div>',
-    ]));
+    renderTable(['भुगतान नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
+        const isReversed = Number(payment.revisions_count || 0) > 0;
+        const rowText = (value) => isReversed
+            ? '<span class="text-muted text-decoration-line-through">' + value + '</span>'
+            : value;
+
+        return [
+            rowText('<strong>' + esc(payment.payment_number) + '</strong>'),
+            rowText(esc(payment.customer?.name_hi || payment.customer?.name_original || '—') + customerLifecycleLabel(payment.customer)),
+            rowText(date(payment.payment_date)),
+            rowText(money(payment.amount)),
+            rowText(esc(paymentMethodLabel(payment.payment_method))),
+            rowText('<span class="badge bg-secondary-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span>'),
+            '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-payment" data-id="' + esc(payment.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
+                (config.role === 'owner' && payment.payment_type === 'NORMAL' && !isReversed
+                    ? '<button class="btn btn-sm btn-outline-danger" type="button" data-financial-action="correct-payment" data-id="' + esc(payment.id) + '" data-customer-id="' + esc(payment.customer_id) + '" data-payment-number="' + esc(payment.payment_number) + '" data-payment-amount="' + esc(payment.amount) + '" data-customer-name="' + esc(payment.customer?.name_hi || payment.customer?.name_original || 'ग्राहक') + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>रिवर्स / बदलें</button>'
+                    : (isReversed ? '<span class="badge bg-secondary-lt align-self-center">रिवर्स किया गया</span>' : '')) + '</div>',
+        ];
+    }));
     renderPagination(payload.meta);
 };
 const loadLedger = async (signal) => {
