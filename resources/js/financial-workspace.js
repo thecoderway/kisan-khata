@@ -323,8 +323,8 @@ const loadLedger = async (signal) => {
             : entry.payment_number
                 ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-payment" data-id="' + esc(entry.payment_id) + '">' +
                     (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number) + '</button>'
-                : entry.entry_kind === 'SALE' && entry.sale_number && entry.sale_id
-                    ? 'उधार बिक्री <button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(entry.sale_id) + '">' + esc(entry.sale_number) + '</button>'
+                : entry.entry_kind === 'SALE' && entry.sale_id
+                    ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(entry.sale_id) + '">उधार बिक्री' + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
                     : entry.entry_kind === 'INTEREST'
                         ? (hasFeeDetails
                             ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
