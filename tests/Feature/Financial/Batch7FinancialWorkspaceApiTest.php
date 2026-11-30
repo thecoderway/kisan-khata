@@ -1352,5 +1352,4 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         ]);
     }
 
-
 }
