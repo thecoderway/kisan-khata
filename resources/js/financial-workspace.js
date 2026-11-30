@@ -356,9 +356,7 @@ const loadLedger = async (signal) => {
                 '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
             : '';
         const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
-        return entry.display_label === 'नगद बिक्री'
-            ? [mainRow, ['', '', '', '', '', '']]
-            : [mainRow];
+        return [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
     const opening = payload.meta?.opening_balance;
@@ -442,7 +440,7 @@ const printCustomerLedger = async () => {
                 '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
                 '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
                 '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
-                '</tr>' + breakdown;
+                '</tr>';
         }).join('');
         const rangeLabel = from || to
             ? (from ? date(from) : 'शुरुआत से') + ' — ' + (to ? date(to) : 'आज तक')
@@ -663,7 +661,6 @@ const renderSaleDetails = (sale) => {
     const allocations = (sale.allocation_items || []).filter((item) => item.payment?.payment_type !== 'SALE_DAY_AUTO');
     const ledgerEntries = sale.ledger_entries || [];
     const revisions = sale.revisions || [];
-    const transaction = sale.financial_transaction;
     const paymentRows = allocations.map((item) => {
         const payment = item.payment || {};
         return '<tr><td>' + detailValue(payment.payment_number) + '</td><td>' + date(payment.payment_date) + '</td><td>' + money(payment.amount) + '</td><td>' + detailValue(paymentMethodLabel(payment.payment_method)) + '</td><td>' + detailValue(financialComponentLabel(item.component_type)) + '</td><td>' + money(item.amount) + '</td></tr>';
@@ -681,15 +678,20 @@ const renderSaleDetails = (sale) => {
         detailRow('लेट फीस का वार्षिक हिसाब', sale.interest_settlement_status) +
         detailRow('विवरण', sale.description) +
         detailRow('दर्ज होने का समय', sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">स्वतः बिक्री-दिवस भुगतान</h3>' +
-        (automaticPayment ? detailRow('जमा क्रमांक', automaticPayment.payment_number) +
-            detailRow('तारीख / राशि', date(automaticPayment.payment_date) + ' · ' + money(automaticPayment.amount)) +
-            detailRow('माध्यम', paymentMethodLabel(automaticPayment.payment_method)) +
-            detailRow('प्रकार', paymentTypeLabel(automaticPayment.payment_type)) : '<p class="text-secondary small">इस बिक्री के साथ स्वतः भुगतान दर्ज नहीं हुआ।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">अन्य भुगतानों का बिक्री के अनुसार समायोजन</h3>' +
-        (paymentRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा</th><th>तारीख</th><th>कुल राशि</th><th>माध्यम</th><th>मद</th><th>समायोजित राशि</th></tr></thead><tbody>' + paymentRows + '</tbody></table></div>' : '<p class="text-secondary small">इस बिक्री पर अन्य भुगतान allocation उपलब्ध नहीं है।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">वित्तीय लेन-देन</h3>' +
-        (transaction ? detailRow('लेन-देन क्रमांक', transaction.id) + detailRow('प्रकार', transaction.transaction_type) + detailRow('लागू तारीख', date(transaction.effective_date)) + detailRow('दर्ज होने का समय', transaction.posted_at ? new Date(transaction.posted_at).toLocaleString('en-IN') : '—') : '<p class="text-secondary small">Financial transaction उपलब्ध नहीं है।</p>') + '</section>' +
+        (automaticPayment
+            ? '<section class="mb-4"><h3 class="h4 mb-2">स्वतः बिक्री-दिवस भुगतान</h3>' +
+                detailRow('जमा क्रमांक', automaticPayment.payment_number) +
+                detailRow('तारीख / राशि', date(automaticPayment.payment_date) + ' · ' + money(automaticPayment.amount)) +
+                detailRow('माध्यम', paymentMethodLabel(automaticPayment.payment_method)) +
+                detailRow('प्रकार', paymentTypeLabel(automaticPayment.payment_type)) +
+            '</section>'
+            : '')+
+        (paymentRows
+            ? '<section class="mb-4"><h3 class="h4 mb-2">अन्य भुगतानों का बिक्री के अनुसार समायोजन</h3>' +
+                '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा</th><th>तारीख</th><th>कुल राशि</th><th>माध्यम</th><th>मद</th><th>समायोजित राशि</th></tr></thead><tbody>' +
+                paymentRows +
+                '</tbody></table></div></section>'
+            : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         (ledgerRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>क्रमांक</th><th>तारीख</th><th>मद</th><th>प्रविष्टि</th><th>जमा (डेबिट)</th><th>प्राप्ति (क्रेडिट)</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
@@ -737,8 +739,6 @@ const renderPaymentDetails = (payment) => {
         detailRow('समायोजन तारीख', allocation.allocation_effective_at ? new Date(allocation.allocation_effective_at).toLocaleString('en-IN') : '—') +
         detailRow('कुल समायोजित राशि', allocation.total_allocated === null || allocation.total_allocated === undefined ? '—' : money(allocation.total_allocated)) +
         (allocationRows ? '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table"><thead><tr><th>बिक्री</th><th>बिक्री तारीख</th><th>स्थिति</th><th>मद</th><th>Allocated</th><th>Reversed Item</th></tr></thead><tbody>' + allocationRows + '</tbody></table></div>' : '<p class="text-secondary small">इस भुगतान के लिए allocation item उपलब्ध नहीं है।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">वित्तीय लेन-देन</h3>' +
-        (transaction ? detailRow('Transaction ID', transaction.id) + detailRow('प्रकार', transaction.transaction_type) + detailRow('Effective date', date(transaction.effective_date)) + detailRow('दर्ज होने का समय', transaction.posted_at ? new Date(transaction.posted_at).toLocaleString('en-IN') : '—') : '<p class="text-secondary small">Financial transaction उपलब्ध नहीं है।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         (ledgerRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>ID</th><th>तारीख</th><th>मद</th><th>प्रविष्टि</th><th>जमा (डेबिट)</th><th>प्राप्ति (क्रेडिट)</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">सुधार का इतिहास</h3>' +
