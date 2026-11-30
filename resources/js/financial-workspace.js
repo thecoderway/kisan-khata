@@ -813,7 +813,7 @@ const renderSaleDetails = (sale) => {
 };
 const renderPaymentDetails = (payment) => {
     const customer = payment.customer || {};
-    const items = allocation.items || [];
+    const items = payment.allocation?.items || [];
     const ledgerEntries = payment.ledger_entries || [];
     const revisions = payment.revisions || [];
     const transaction = payment.financial_transaction;
