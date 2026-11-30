@@ -321,19 +321,22 @@ const loadLedger = async (signal) => {
         const transactionLabel = entry.display_label
             ? esc(entry.display_label)
             : entry.payment_number
-                ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
-                : entry.entry_kind === 'INTEREST'
-                    ? (hasFeeDetails
-                        ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
-                        : 'लेट फीस (0 बिक्री)')
-                    : esc(entryKindLabel(entry.entry_kind));
+                ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-payment" data-id="' + esc(entry.payment_id) + '">' +
+                    (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number) + '</button>'
+                : entry.entry_kind === 'SALE' && entry.sale_number && entry.sale_id
+                    ? 'उधार बिक्री <button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(entry.sale_id) + '">' + esc(entry.sale_number) + '</button>'
+                    : entry.entry_kind === 'INTEREST'
+                        ? (hasFeeDetails
+                            ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
+                            : 'लेट फीस (0 बिक्री)')
+                        : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
         const row = [
             date(entry.effective_date), transactionLabel, componentLabel,
             money(entry.debit), money(entry.credit), money(entry.total_balance),
         ];
-        const detailRows = groupedBreakdown.map((item) =>
-            '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + date(item.interval_start_date) +
+        const detailRows = groupedBreakdown.map((item, index) =>
+            '<tr><td>' + (index + 1) + '</td><td>' + date(item.interval_start_date) +
             ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
             '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
             money(item.posted_interest) + '</td></tr>'
@@ -342,7 +345,7 @@ const loadLedger = async (signal) => {
             ? '<tr id="' + feeDetailsId + '" data-ledger-fee-details="' + feeDetailsId + '" hidden><td colspan="6">' +
                 '<section class="py-2"><strong>' + esc(date(entry.effective_date)) +
                 ' की लेट फीस का विवरण</strong><div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
-                '<thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
+                '<thead><tr><th>क्रमांक</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
                 '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
             : '';
         const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
@@ -404,6 +407,9 @@ const printCustomerLedger = async () => {
                     || entry.payment_type === 'REVERSAL';
                 return (reversal ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + entry.payment_number;
             }
+            if (entry.entry_kind === 'SALE' && entry.sale_number) {
+                return 'उधार बिक्री ' + entry.sale_number;
+            }
             if (entry.entry_kind === 'INTEREST') {
                 return 'लेट फीस (' + groupSaleBreakdown(entry.sale_breakdown || []).length + ' बिक्री)';
             }
@@ -411,14 +417,14 @@ const printCustomerLedger = async () => {
         };
         const componentLabel = (entry) => financialComponentLabel(entry.component);
         const tableRows = ledgerDisplayRows(rows).map((entry) => {
-            const breakdownRows = (entry.entry_kind === 'INTEREST' ? groupSaleBreakdown(entry.sale_breakdown || []) : []).map((item) =>
-                '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + esc(date(item.interval_start_date)) +
+            const breakdownRows = (entry.entry_kind === 'INTEREST' ? groupSaleBreakdown(entry.sale_breakdown || []) : []).map((item, index) =>
+                '<tr><td>' + (index + 1) + '</td><td>' + esc(date(item.interval_start_date)) +
                 ' – ' + esc(date(item.interval_end_date_exclusive)) + '</td><td class="number">' +
                 esc(item.actual_days) + '</td><td class="number">' + esc(money(item.eligible_principal_basis)) +
                 '</td><td class="number">' + esc(money(item.posted_interest)) + '</td></tr>'
             ).join('');
             const breakdown = breakdownRows
-                ? '<tr><td colspan="8"><strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong><br><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
+                ? '<tr><td colspan="8"><strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong><br><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>क्रमांक</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
                 : '';
             return '<tr>' +
                 '<td>' + esc(date(entry.effective_date)) + '</td>' +
