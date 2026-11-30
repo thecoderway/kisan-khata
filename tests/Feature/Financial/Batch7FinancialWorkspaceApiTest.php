@@ -1051,6 +1051,27 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         }
     }
 
+    public function test_payment_listing_exposes_correction_count_for_reversal_button_visibility(): void
+    {
+        [$shop, $owner, $customer] = $this->context();
+        $this->createPolicy($shop, $owner);
+        $payment = app(PaymentPostingService::class)->post(
+            $owner, $customer, '25.00', CarbonImmutable::parse('2026-11-21'),
+            'CASH', null, 'Payment correction visibility', 'batch-7-payment-reversal-visibility',
+        );
+
+        app(PaymentReversalService::class)->correct(
+            $owner, $customer, $payment, 'Duplicate payment entry', 'batch-7-payment-reversal-visibility-correction',
+        );
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $response = $this->getJson('/api/v1/payments')->assertOk();
+        $original = collect($response->json('data'))->firstWhere('id', $payment->getKey());
+
+        $this->assertSame(1, $original['revisions_count']);
+    }
+
     public function test_payment_details_api_returns_allocation_ledger_transaction_and_correction_history(): void
     {
         [$shop, $owner, $customer] = $this->context();
