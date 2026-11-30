@@ -318,14 +318,17 @@ const loadLedger = async (signal) => {
             : [];
         const feeDetailsId = 'ledger-fee-details-' + (++feeRowIndex);
         const hasFeeDetails = entry.entry_kind === 'INTEREST' && groupedBreakdown.length > 0;
-        const transactionLabel = entry.display_label
+        const saleId = entry.sale_id || (Array.isArray(entry.sale_ids) && entry.sale_ids.length === 1 ? entry.sale_ids[0] : null);
+        const transactionLabel = entry.display_label === 'नगद बिक्री'
             ? esc(entry.display_label)
-            : entry.payment_number
+            : entry.payment_number && entry.payment_id
                 ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-payment" data-id="' + esc(entry.payment_id) + '">' +
                     (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number) + '</button>'
-                : entry.entry_kind === 'SALE' && entry.sale_id
-                    ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(entry.sale_id) + '">उधार बिक्री' + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
-                    : entry.entry_kind === 'INTEREST'
+                : entry.entry_kind === 'SALE' && saleId
+                    ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(saleId) + '">उधार बिक्री' + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
+                    : entry.display_label
+                        ? esc(entry.display_label)
+                        : entry.entry_kind === 'INTEREST'
                         ? (hasFeeDetails
                             ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
                             : 'लेट फीस (0 बिक्री)')
@@ -793,6 +796,17 @@ const openDrawer = (kind, data = {}) => {
 document.getElementById('financial-create')?.addEventListener('click', () => openDrawer(section === 'sales' ? 'sale' : 'payment'));
 document.getElementById('financial-ledger-print')?.addEventListener('click', printCustomerLedger);
 document.addEventListener('click', (event) => {
+    const action = event.target.closest('#financial-results [data-financial-action]');
+    if (action) {
+        event.preventDefault();
+        if (action.dataset.financialAction === 'view-sale') {
+            openSaleDetails(action.dataset.id);
+        } else if (action.dataset.financialAction === 'view-payment') {
+            openPaymentDetails(action.dataset.id);
+        }
+        return;
+    }
+
     const pageButton = event.target.closest('#financial-results [data-financial-page]');
     if (!pageButton) return;
 
@@ -815,26 +829,6 @@ root.addEventListener('click', (event) => {
             const icon = feeToggle.querySelector('.ti');
             if (icon) icon.className = 'ti ' + (expanded ? 'ti-chevron-down' : 'ti-chevron-up') + ' ms-1';
         }
-        return;
-    }
-    const action = event.target.closest('[data-financial-action]');
-    if (action) {
-        if (action.dataset.financialAction === 'view-sale') {
-            openSaleDetails(action.dataset.id);
-            return;
-        }
-        if (action.dataset.financialAction === 'view-payment') {
-            openPaymentDetails(action.dataset.id);
-            return;
-        }
-        openDrawer(action.dataset.financialAction, {
-            id: action.dataset.id,
-            customerId: action.dataset.customerId,
-            description: action.dataset.description,
-            paymentNumber: action.dataset.paymentNumber,
-            paymentAmount: action.dataset.paymentAmount,
-            customerName: action.dataset.customerName,
-        });
         return;
     }
     if (event.target.closest('[data-financial-retry]')) refresh();
