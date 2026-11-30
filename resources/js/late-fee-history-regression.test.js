@@ -19,3 +19,17 @@ test('date picker hides only its original hidden date input, not the calendar SV
     );
     assert.doesNotMatch(css, /\.kk-datepicker\s+\[aria-hidden="true"\]/);
 });
+
+test('late fee history offers supported page sizes and distinguishes checked sales from charged sales', () => {
+    assert.match(workspace, /interestHistoryPageSize = 20/);
+    assert.match(workspace, /data-interest-page-size/);
+    assert.match(workspace, /charged_items_count/);
+    assert.match(workspace, /बिक्री जाँची/);
+    assert.match(workspace, /बिक्री पर लेट फीस लगी/);
+});
+
+test('late fee history explains capitalization as policy permission, not a posted amount', () => {
+    assert.match(workspace, /नीति में अनुमति थी/);
+    assert.match(workspace, /नीति में अनुमति नहीं थी/);
+    assert.match(workspace, /मूलधन में जोड़ने की नीति/);
+});
