@@ -356,9 +356,7 @@ const loadLedger = async (signal) => {
                 '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
             : '';
         const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
-        return entry.display_label === 'नगद बिक्री'
-            ? [mainRow, ['', '', '', '', '', '']]
-            : [mainRow];
+        return [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
     const opening = payload.meta?.opening_balance;
@@ -442,7 +440,7 @@ const printCustomerLedger = async () => {
                 '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
                 '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
                 '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
-                '</tr>' + breakdown;
+                '</tr>';
         }).join('');
         const rangeLabel = from || to
             ? (from ? date(from) : 'शुरुआत से') + ' — ' + (to ? date(to) : 'आज तक')
@@ -657,57 +655,227 @@ const formMarkup = (kind, data = {}) => {
 };
 const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : esc(value);
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
+const renderFinancialSummaryCard = ({ tone, title, badge, status, amount, dateLabel, dateValue, customer, numberLabel, number, method, reference, description, createdAt }) => {
+    const meta = [
+        dateValue ? '<div><span class="text-secondary small">' + esc(dateLabel) + '</span><strong class="d-block">' + esc(dateValue) + '</strong></div>' : '',
+        method ? '<div><span class="text-secondary small">माध्यम</span><strong class="d-block">' + esc(method) + '</strong></div>' : '',
+    ].filter(Boolean).join('');
+    const optionalRows = [
+        reference ? detailRow('संदर्भ क्रमांक', reference) : '',
+        description ? detailRow('विवरण', description) : '',
+    ].filter(Boolean).join('');
+    return '<section class="card border-0 mb-4 financial-summary-card financial-summary-card--' + esc(tone) + '"><div class="card-body p-3 p-md-4">' +
+        '<div class="d-flex align-items-start justify-content-between gap-3 mb-3"><div><div class="text-secondary small mb-1">' + esc(title) + '</div><div class="d-flex align-items-center gap-2 flex-wrap"><span class="badge financial-summary-card__badge">' + esc(badge) + '</span>' + (status ? '<span class="badge bg-success-lt text-success">' + esc(status) + '</span>' : '') + '</div></div>' +
+        '<div class="text-end"><div class="text-secondary small">कुल राशि</div><div class="h1 mb-0 financial-summary-card__amount">' + money(amount) + '</div></div></div>' +
+        '<div class="row g-3 mb-3">' + meta + '</div>' +
+        '<div class="border-top pt-3"><div class="text-secondary small mb-1">ग्राहक</div><div class="fw-bold">' + detailValue(customer) + '</div>' +
+        '<div class="text-secondary small mt-2">' + esc(numberLabel) + '</div><div class="fw-semibold text-break">' + detailValue(number) + '</div></div>' +
+        (optionalRows ? '<div class="mt-3">' + optionalRows + '</div>' : '') +
+        (createdAt ? '<div class="text-secondary small border-top mt-3 pt-2">दर्ज किया गया: ' + esc(createdAt) + '</div>' : '') +
+        '</div></section>';
+};
 const renderSaleDetails = (sale) => {
     const customer = sale.customer || {};
-    const automaticPayment = sale.sale_day_payment;
     const allocations = (sale.allocation_items || []).filter((item) => item.payment?.payment_type !== 'SALE_DAY_AUTO');
     const ledgerEntries = sale.ledger_entries || [];
     const revisions = sale.revisions || [];
-    const transaction = sale.financial_transaction;
-    const paymentRows = allocations.map((item) => {
+
+    const paymentGroups = new Map();
+    allocations.forEach((item, index) => {
         const payment = item.payment || {};
-        return '<tr><td>' + detailValue(payment.payment_number) + '</td><td>' + date(payment.payment_date) + '</td><td>' + money(payment.amount) + '</td><td>' + detailValue(paymentMethodLabel(payment.payment_method)) + '</td><td>' + detailValue(financialComponentLabel(item.component_type)) + '</td><td>' + money(item.amount) + '</td></tr>';
-    }).join('');
-    const ledgerRows = ledgerEntries.map((entry) => '<tr><td>' + detailValue(entry.id) + '</td><td>' + date(entry.effective_date) + '</td><td>' + detailValue(financialComponentLabel(entry.component)) + '</td><td>' + detailValue(entryKindLabel(entry.entry_kind)) + '</td><td>' + money(entry.debit_amount) + '</td><td>' + money(entry.credit_amount) + '</td></tr>').join('');
+        const key = payment.id ?? payment.payment_number ?? 'allocation-' + index;
+        const group = paymentGroups.get(key) || {
+            payment,
+            amountCents: 0n,
+        };
+        group.amountCents += decimalToCents(item.amount);
+        paymentGroups.set(key, group);
+    });
+
+    const lifecycleGroups = new Map();
+    ledgerEntries.filter((entry) => entry.entry_kind !== 'INTEREST').forEach((entry) => {
+        const kind = entry.entry_kind;
+        let key = String(entry.id);
+        if (kind === 'INTEREST') {
+            key = 'INTEREST:' + (entry.financial_transaction_id ?? entry.effective_date ?? entry.id);
+        } else if (kind === 'CAPITALIZATION') {
+            key = 'CAPITALIZATION:' + (entry.financial_transaction_id ?? entry.effective_date ?? entry.id);
+        } else if (kind === 'PAYMENT' || kind === 'PAYMENT_REVERSAL' || kind === 'REVERSAL') {
+            key = kind + ':' + (entry.payment_id ?? entry.financial_transaction_id ?? entry.id);
+        }
+
+        const group = lifecycleGroups.get(key) || {
+            kind,
+            entries: [],
+            date: entry.effective_date,
+            firstId: Number(entry.id) || 0,
+        };
+        group.entries.push(entry);
+        if (String(entry.effective_date || '') < String(group.date || '')) group.date = entry.effective_date;
+        group.firstId = Math.min(group.firstId, Number(entry.id) || group.firstId);
+        lifecycleGroups.set(key, group);
+    });
+
+    const lifecycleEvents = [...lifecycleGroups.values()].map((group) => {
+        const debitCents = group.entries.reduce((total, entry) => total + decimalToCents(entry.debit_amount), 0n);
+        const creditCents = group.entries.reduce((total, entry) => total + decimalToCents(entry.credit_amount), 0n);
+        let label;
+        let amountCents;
+
+        switch (group.kind) {
+        case 'SALE':
+            label = 'बिक्री दर्ज';
+            amountCents = debitCents || creditCents;
+            break;
+        case 'CAPITALIZATION':
+            label = 'लेट फीस मूलधन में जोड़ी गई';
+            amountCents = debitCents > creditCents ? debitCents : creditCents;
+            break;
+        case 'PAYMENT':
+            label = 'भुगतान से इस बिक्री में जमा';
+            amountCents = creditCents || debitCents;
+            break;
+        case 'PAYMENT_REVERSAL':
+        case 'REVERSAL':
+            label = 'भुगतान वापसी / रिवर्सल';
+            amountCents = debitCents > creditCents ? debitCents : creditCents;
+            break;
+        default:
+            label = entryKindLabel(group.kind);
+            amountCents = debitCents || creditCents;
+        }
+
+        const paymentEntry = group.kind === 'PAYMENT'
+            ? group.entries.find((entry) => entry.payment_id !== null && entry.payment_id !== undefined)
+            : null;
+        const paymentGroup = paymentEntry
+            ? [...paymentGroups.values()].find(({ payment }) => String(payment.id) === String(paymentEntry.payment_id))
+            : null;
+        const paymentNumber = paymentGroup?.payment?.payment_number;
+        const paymentTotal = paymentGroup?.payment?.amount;
+        const allocatedAmount = amountCents === 0n ? null : money(Number(centsToDecimal(amountCents)));
+        const paymentSentence = paymentGroup
+            ? 'भुगतान क्रमांक ' + detailValue(paymentNumber) + ' में प्राप्त <strong>' + money(paymentTotal) +
+                '</strong> में से इस बिक्री के लिए <strong>' + allocatedAmount + '</strong> जमा किए गए।'
+            : null;
+        let sentence;
+        switch (group.kind) {
+        case 'SALE':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> की उधार बिक्री दर्ज हुई।';
+            break;
+        case 'CAPITALIZATION':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> की लेट फीस बकाया मूलधन में जोड़ दी गई।';
+            break;
+        case 'PAYMENT':
+            sentence = date(group.date) + ' को ' + (paymentSentence ||
+                'इस बिक्री के लिए <strong>' + allocatedAmount + '</strong> का भुगतान प्राप्त हुआ।');
+            break;
+        case 'PAYMENT_REVERSAL':
+        case 'REVERSAL':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> का भुगतान रद्द / वापस किया गया।';
+            break;
+        default:
+            sentence = date(group.date) + ' को ' + detailValue(label) + ' के रूप में <strong>' + allocatedAmount + '</strong> दर्ज हुए।';
+        }
+
+        return {
+            date: group.date,
+            firstId: group.firstId,
+            sentence,
+        };
+    }).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.firstId - b.firstId);
+
+    const lifecycleRows = lifecycleEvents.map((event) =>
+        '<div class="d-flex align-items-start gap-2 py-2 border-bottom">' +
+        '<span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span>' +
+        '<p class="mb-0">' + event.sentence + '</p></div>'
+    ).join('');
+
     const revisionRows = revisions.map((revision) => '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td></tr>').join('');
-    return '<div class="financial-sale-details">' +
-        '<section class="mb-4"><h3 class="h4 mb-2">बिक्री जानकारी</h3>' +
-        detailRow('बिक्री क्रमांक', sale.sale_number) +
-        detailRow('ग्राहक', customer.name_hi || customer.name_original || customer.name_en) +
-        detailRow('ग्राहक स्थिति', customer.deleted_at ? 'हटाया गया' : customer.status) +
-        detailRow('बिक्री तारीख', date(sale.sale_date)) +
-        detailRow('राशि', money(sale.amount)) +
-        detailRow('भुगतान स्थिति', saleStatusLabel(sale.payment_status)) +
-        detailRow('लेट फीस का वार्षिक हिसाब', sale.interest_settlement_status) +
-        detailRow('विवरण', sale.description) +
-        detailRow('दर्ज होने का समय', sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">स्वतः बिक्री-दिवस भुगतान</h3>' +
-        (automaticPayment ? detailRow('जमा क्रमांक', automaticPayment.payment_number) +
-            detailRow('तारीख / राशि', date(automaticPayment.payment_date) + ' · ' + money(automaticPayment.amount)) +
-            detailRow('माध्यम', paymentMethodLabel(automaticPayment.payment_method)) +
-            detailRow('प्रकार', paymentTypeLabel(automaticPayment.payment_type)) : '<p class="text-secondary small">इस बिक्री के साथ स्वतः भुगतान दर्ज नहीं हुआ।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">अन्य भुगतानों का बिक्री के अनुसार समायोजन</h3>' +
-        (paymentRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा</th><th>तारीख</th><th>कुल राशि</th><th>माध्यम</th><th>मद</th><th>समायोजित राशि</th></tr></thead><tbody>' + paymentRows + '</tbody></table></div>' : '<p class="text-secondary small">इस बिक्री पर अन्य भुगतान allocation उपलब्ध नहीं है।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">वित्तीय लेन-देन</h3>' +
-        (transaction ? detailRow('लेन-देन क्रमांक', transaction.id) + detailRow('प्रकार', transaction.transaction_type) + detailRow('लागू तारीख', date(transaction.effective_date)) + detailRow('दर्ज होने का समय', transaction.posted_at ? new Date(transaction.posted_at).toLocaleString('en-IN') : '—') : '<p class="text-secondary small">Financial transaction उपलब्ध नहीं है।</p>') + '</section>' +
+    const autoPayment = sale.sale_day_payment || null;
+    const isCashSale = Boolean(autoPayment);
+    const saleSummary = renderFinancialSummaryCard({
+        tone: isCashSale ? 'cash' : 'credit',
+        title: 'बिक्री जानकारी',
+        badge: isCashSale ? 'नगद बिक्री' : 'उधार बिक्री',
+        status: !isCashSale && sale.payment_status === 'PAID' ? 'पूर्ण भुगतान प्राप्त' : null,
+        amount: sale.amount,
+        dateLabel: 'बिक्री की तारीख',
+        dateValue: date(sale.sale_date),
+        customer: customer.name_hi || customer.name_original || customer.name_en,
+        numberLabel: 'बिक्री क्रमांक',
+        number: sale.sale_number,
+        method: isCashSale && autoPayment?.payment_method ? paymentMethodLabel(autoPayment.payment_method) : null,
+        description: sale.description,
+        createdAt: sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : null,
+    });
+    return '<div class="financial-sale-details">' + saleSummary +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
-        (ledgerRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>क्रमांक</th><th>तारीख</th><th>मद</th><th>प्रविष्टि</th><th>जमा (डेबिट)</th><th>प्राप्ति (क्रेडिट)</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
+        '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
+        (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section></div>';
 };
 const renderPaymentDetails = (payment) => {
     const customer = payment.customer || {};
-    const allocation = payment.allocation || {};
-    const items = allocation.items || [];
+    const items = payment.allocation?.items || [];
     const ledgerEntries = payment.ledger_entries || [];
     const revisions = payment.revisions || [];
     const transaction = payment.financial_transaction;
     const relatedPayment = payment.reversed_payment || payment.replacement_for_payment;
-    const allocationRows = items.map((item) => {
+    const allocationBySale = new Map();
+    items.forEach((item) => {
         const sale = item.sale || {};
-        return '<tr><td>' + detailValue(sale.sale_number) + '</td><td>' + date(sale.sale_date) + '</td><td>' + detailValue(sale.payment_status ? saleStatusLabel(sale.payment_status) : '—') + '</td><td>' + detailValue(item.component_type) + '</td><td>' + money(item.amount) + '</td><td>' + detailValue(item.reverses_allocation_item_id || '—') + '</td></tr>';
-    }).join('');
-    const ledgerRows = ledgerEntries.map((entry) => '<tr><td>' + detailValue(entry.id) + '</td><td>' + date(entry.effective_date) + '</td><td>' + detailValue(financialComponentLabel(entry.component)) + '</td><td>' + detailValue(entryKindLabel(entry.entry_kind)) + '</td><td>' + money(entry.debit_amount) + '</td><td>' + money(entry.credit_amount) + '</td></tr>').join('');
+        const key = sale.id ?? item.sale_id ?? sale.sale_number ?? 'unknown';
+        const group = allocationBySale.get(key) || { sale, amountCents: 0n };
+        group.amountCents += decimalToCents(item.amount);
+        allocationBySale.set(key, group);
+    });
+    const allocationSentences = [...allocationBySale.values()].map(({ sale, amountCents }) =>
+        (sale.sale_number ? 'बिक्री क्रमांक ' + detailValue(sale.sale_number) : 'इस बिक्री') +
+        ' में <strong>' + money(Number(centsToDecimal(amountCents))) + '</strong> जमा किए गए'
+    );
+    const ledgerGroups = new Map();
+    ledgerEntries.forEach((entry) => {
+        const kind = entry.entry_kind;
+        const key = [kind, entry.financial_transaction_id ?? entry.payment_id ?? entry.effective_date ?? entry.id].join(':');
+        const group = ledgerGroups.get(key) || { kind, entries: [], date: entry.effective_date, firstId: Number(entry.id) || 0 };
+        group.entries.push(entry);
+        if (String(entry.effective_date || '') < String(group.date || '')) group.date = entry.effective_date;
+        group.firstId = Math.min(group.firstId, Number(entry.id) || group.firstId);
+        ledgerGroups.set(key, group);
+    });
+    const ledgerEvents = [...ledgerGroups.values()].map((group) => {
+        const debitCents = group.entries.reduce((total, entry) => total + decimalToCents(entry.debit_amount), 0n);
+        const creditCents = group.entries.reduce((total, entry) => total + decimalToCents(entry.credit_amount), 0n);
+        const amountCents = debitCents > creditCents ? debitCents : creditCents;
+        const amount = money(Number(centsToDecimal(amountCents)));
+        let sentence;
+        switch (group.kind) {
+        case 'PAYMENT':
+            sentence = date(group.date) + ' को भुगतान क्रमांक <strong>' + detailValue(payment.payment_number) +
+                '</strong> से <strong>' + money(payment.amount) + '</strong> प्राप्त हुए' +
+                (allocationSentences.length ? '। इसमें से ' + allocationSentences.join(' और ') + '।' : '।');
+            break;
+        case 'PAYMENT_REVERSAL':
+        case 'REVERSAL':
+            sentence = date(group.date) + ' को भुगतान क्रमांक <strong>' + detailValue(payment.payment_number) +
+                '</strong> की <strong>' + amount + '</strong> राशि वापस / रद्द की गई।';
+            break;
+        case 'CAPITALIZATION':
+            sentence = date(group.date) + ' को <strong>' + amount + '</strong> की लेट फीस बकाया मूलधन में जोड़ दी गई।';
+            break;
+        case 'INTEREST':
+            sentence = date(group.date) + ' को <strong>' + amount + '</strong> की लेट फीस दर्ज हुई।';
+            break;
+        default:
+            sentence = date(group.date) + ' को <strong>' + amount + '</strong> की ' + detailValue(entryKindLabel(group.kind)) + ' प्रविष्टि दर्ज हुई।';
+        }
+        return { date: group.date, firstId: group.firstId, sentence };
+    }).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.firstId - b.firstId);
+    const ledgerRows = ledgerEvents.map((event) =>
+        '<div class="d-flex align-items-start gap-2 py-2 border-bottom"><span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span><p class="mb-0">' + event.sentence + '</p></div>'
+    ).join('');
     const revisionRows = revisions.map((revision) => {
         const reversal = revision.reversal_payment || {};
         const replacement = revision.replacement_payment || {};
@@ -718,29 +886,26 @@ const renderPaymentDetails = (payment) => {
             : '—';
         return '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + detailValue(revision.revision_type) + '</td><td>' + (revision.changed_at ? new Date(revision.changed_at).toLocaleString('en-IN') : '—') + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(snapshotLabel(oldSnapshot)) + '</td><td>' + detailValue(snapshotLabel(newSnapshot)) + '</td><td>' + detailValue(reversal.payment_number) + (reversal.payment_number ? ' · ' + money(reversal.amount) : '') + '</td><td>' + detailValue(replacement.payment_number) + (replacement.payment_number ? ' · ' + money(replacement.amount) : '') + '</td></tr>';
     }).join('');
-    return '<div class="financial-payment-details">' +
-        '<section class="mb-4"><h3 class="h4 mb-2">भुगतान जानकारी</h3>' +
-        detailRow('जमा क्रमांक', payment.payment_number) +
-        detailRow('ग्राहक', customer.name_hi || customer.name_original || customer.name_en) +
-        detailRow('ग्राहक स्थिति', customer.deleted_at ? 'हटाया गया' : customer.status) +
-        detailRow('भुगतान तारीख', date(payment.payment_date)) +
-        detailRow('राशि', money(payment.amount)) +
-        detailRow('माध्यम', paymentMethodLabel(payment.payment_method)) +
-        detailRow('संदर्भ क्रमांक', payment.reference_number) +
-        detailRow('प्रकार', paymentTypeLabel(payment.payment_type)) +
-        detailRow('विवरण', payment.description) +
-        detailRow('दर्ज होने का समय', payment.posted_at ? new Date(payment.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
+    const paymentSummary = renderFinancialSummaryCard({
+        tone: 'payment',
+        title: 'भुगतान जानकारी',
+        badge: paymentTypeLabel(payment.payment_type) || 'भुगतान प्राप्त',
+        amount: payment.amount,
+        dateLabel: 'भुगतान की तारीख',
+        dateValue: date(payment.payment_date),
+        customer: customer.name_hi || customer.name_original || customer.name_en,
+        numberLabel: 'जमा क्रमांक',
+        number: payment.payment_number,
+        method: paymentMethodLabel(payment.payment_method),
+        reference: payment.reference_number,
+        description: payment.description,
+        createdAt: payment.posted_at ? new Date(payment.posted_at).toLocaleString('en-IN') : null,
+    });
+    return '<div class="financial-payment-details">' + paymentSummary +
         (payment.source_sale ? '<section class="mb-4"><h3 class="h4 mb-2">संबंधित Sale</h3>' + detailRow('बिक्री क्रमांक', payment.source_sale.sale_number) + detailRow('बिक्री तारीख / राशि', date(payment.source_sale.sale_date) + ' · ' + money(payment.source_sale.amount)) + detailRow('स्थिति', saleStatusLabel(payment.source_sale.payment_status)) + '</section>' : '') +
-        '<section class="mb-4"><h3 class="h4 mb-2">पहले आए भुगतान का पहले समायोजन</h3>' +
-        detailRow('समायोजन क्रमांक', allocation.id) +
-        detailRow('समायोजन प्रकार', allocation.allocation_type) +
-        detailRow('समायोजन तारीख', allocation.allocation_effective_at ? new Date(allocation.allocation_effective_at).toLocaleString('en-IN') : '—') +
-        detailRow('कुल समायोजित राशि', allocation.total_allocated === null || allocation.total_allocated === undefined ? '—' : money(allocation.total_allocated)) +
-        (allocationRows ? '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table"><thead><tr><th>बिक्री</th><th>बिक्री तारीख</th><th>स्थिति</th><th>मद</th><th>Allocated</th><th>Reversed Item</th></tr></thead><tbody>' + allocationRows + '</tbody></table></div>' : '<p class="text-secondary small">इस भुगतान के लिए allocation item उपलब्ध नहीं है।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">वित्तीय लेन-देन</h3>' +
-        (transaction ? detailRow('Transaction ID', transaction.id) + detailRow('प्रकार', transaction.transaction_type) + detailRow('Effective date', date(transaction.effective_date)) + detailRow('दर्ज होने का समय', transaction.posted_at ? new Date(transaction.posted_at).toLocaleString('en-IN') : '—') : '<p class="text-secondary small">Financial transaction उपलब्ध नहीं है।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
-        (ledgerRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>ID</th><th>तारीख</th><th>मद</th><th>प्रविष्टि</th><th>जमा (डेबिट)</th><th>प्राप्ति (क्रेडिट)</th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
+        '<p class="text-secondary small">इस भुगतान से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
+        (ledgerRows ? '<div class="payment-lifecycle-timeline">' + ledgerRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">सुधार का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>Type</th><th>तारीख</th><th>किसने किया</th><th>कारण</th><th>पहले</th><th>बाद में</th><th>Reversal</th><th>Replacement</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई correction दर्ज नहीं है।</p>') + '</section>' +
         (relatedPayment ? '<section><h3 class="h4 mb-2">संबंधित मूल भुगतान</h3>' + detailRow('जमा क्रमांक', relatedPayment.payment_number) + detailRow('प्रकार', paymentTypeLabel(relatedPayment.payment_type)) + detailRow('तारीख / राशि', date(relatedPayment.payment_date) + ' · ' + money(relatedPayment.amount)) + '</section>' : '') +
