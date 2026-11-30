@@ -201,7 +201,11 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
     }
     root.innerHTML = '<div class="kk-data-table-wrap" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
-        '</tr></thead><tbody>' + rows.map((row) => '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>').join('') +
+        '</tr></thead><tbody>' + rows.map((item) => {
+            const row = Array.isArray(item) ? item : item.cells;
+            return '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>' +
+                (Array.isArray(item) || !item.after ? '' : item.after);
+        }).join('') +
         '</tbody></table></div>';
 };
 const renderPagination = (meta = {}) => {
@@ -307,40 +311,46 @@ const loadLedger = async (signal) => {
     if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>उस ग्राहक की खाता-बही देखने के लिए ऊपर से चयन करें।</p></div>'; return; }
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
     const displayEntries = ledgerDisplayRows(payload.data || []);
+    let feeRowIndex = 0;
     const rows = displayEntries.flatMap((entry) => {
+        const groupedBreakdown = entry.entry_kind === 'INTEREST'
+            ? groupSaleBreakdown(entry.sale_breakdown || [])
+            : [];
+        const feeDetailsId = 'ledger-fee-details-' + (++feeRowIndex);
+        const hasFeeDetails = entry.entry_kind === 'INTEREST' && groupedBreakdown.length > 0;
         const transactionLabel = entry.display_label
             ? esc(entry.display_label)
             : entry.payment_number
                 ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
                 : entry.entry_kind === 'INTEREST'
-                    ? 'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)'
+                    ? (hasFeeDetails
+                        ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
+                        : 'लेट फीस (0 बिक्री)')
                     : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
         const row = [
             date(entry.effective_date), transactionLabel, componentLabel,
             money(entry.debit), money(entry.credit), money(entry.total_balance),
         ];
-        return entry.display_label === 'नगद बिक्री' ? [row, ['', '', '', '', '', '']] : [row];
+        const detailRows = groupedBreakdown.map((item) =>
+            '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + date(item.interval_start_date) +
+            ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
+            '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
+            money(item.posted_interest) + '</td></tr>'
+        ).join('');
+        const detailTable = hasFeeDetails
+            ? '<tr id="' + feeDetailsId + '" data-ledger-fee-details="' + feeDetailsId + '" hidden><td colspan="6">' +
+                '<section class="py-2"><strong>' + esc(date(entry.effective_date)) +
+                ' की लेट फीस का विवरण</strong><div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
+                '<thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
+                '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
+            : '';
+        const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
+        return entry.display_label === 'नगद बिक्री'
+            ? [mainRow, ['', '', '', '', '', '']]
+            : [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
-    const feeDetails = displayEntries.filter((entry) => entry.entry_kind === 'INTEREST');
-    if (feeDetails.length) {
-        const sections = feeDetails.map((entry) => {
-            const detailRows = groupSaleBreakdown(entry.sale_breakdown || []).map((item) =>
-                '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + date(item.interval_start_date) +
-                ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
-                '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
-                money(item.posted_interest) + '</td></tr>'
-            ).join('');
-            return '<section class="mx-3 mt-4"><h3 class="h4">' + esc(date(entry.effective_date)) +
-                ' की लेट फीस का विवरण</h3><strong>बिक्री-वार लेट फीस विवरण</strong>' +
-                '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
-                '<thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
-                '<tbody>' + (detailRows || '<tr><td colspan="5">विवरण उपलब्ध नहीं है।</td></tr>') +
-                '</tbody></table></div></section>';
-        }).join('');
-        root.insertAdjacentHTML('beforeend', sections);
-    }
     const opening = payload.meta?.opening_balance;
     if (opening) {
         root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
@@ -786,6 +796,18 @@ document.addEventListener('click', (event) => {
 });
 
 root.addEventListener('click', (event) => {
+    const feeToggle = event.target.closest('[data-ledger-fee-toggle]');
+    if (feeToggle) {
+        const details = root.querySelector('[data-ledger-fee-details="' + feeToggle.dataset.ledgerFeeToggle + '"]');
+        if (details) {
+            const expanded = feeToggle.getAttribute('aria-expanded') === 'true';
+            details.hidden = expanded;
+            feeToggle.setAttribute('aria-expanded', String(!expanded));
+            const icon = feeToggle.querySelector('.ti');
+            if (icon) icon.className = 'ti ' + (expanded ? 'ti-chevron-down' : 'ti-chevron-up') + ' ms-1';
+        }
+        return;
+    }
     const action = event.target.closest('[data-financial-action]');
     if (action) {
         if (action.dataset.financialAction === 'view-sale') {
