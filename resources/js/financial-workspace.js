@@ -664,7 +664,7 @@ const formMarkup = (kind, data = {}) => {
         '<div class="alert alert-warning financial-form-wide" role="note">मूल भुगतान <strong>#' + esc(data.paymentNumber || data.id) + '</strong> · ग्राहक <strong>' + esc(data.customerName || '—') + '</strong> · राशि <strong>' + money(data.paymentAmount || 0) + '</strong></div>' +
         formField('कारण', 'reason', '<textarea id="FIELD_ID" class="form-control" name="reason" rows="2" minlength="1" maxlength="500" required></textarea>', true) +
         formField('वैकल्पिक नई जमा राशि (₹)', 'replacement.amount', '<input id="FIELD_ID" class="form-control" type="number" name="replacement[amount]" min="0.01" step="0.01">') +
-        formField('नई जमा का माध्यम', 'replacement.payment_method', '<select id="FIELD_ID" class="form-select" name="replacement[payment_method]"><option value="">चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>');
+        formField('नई जमा का माध्यम', 'replacement.payment_method', '<select id="FIELD_ID" class="form-select" name="replacement[payment_method]"><option value="">चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>') + '</form>';
 };
 const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : esc(value);
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
@@ -986,6 +986,14 @@ document.addEventListener('click', (event) => {
             openSaleDetails(action.dataset.id);
         } else if (action.dataset.financialAction === 'view-payment') {
             openPaymentDetails(action.dataset.id);
+        } else if (action.dataset.financialAction === 'correct-payment') {
+            openDrawer('correct-payment', {
+                id: action.dataset.id,
+                customerId: action.dataset.customerId,
+                paymentNumber: action.dataset.paymentNumber,
+                paymentAmount: action.dataset.paymentAmount,
+                customerName: action.dataset.customerName,
+            });
         }
         return;
     }
