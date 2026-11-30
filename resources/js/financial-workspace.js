@@ -9,7 +9,7 @@ const section = config?.section;
 const api = config?.api;
 const csrf = config?.csrf;
 const filtersForm = document.getElementById('financial-filters');
-const drawerRoot = document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
+const getDrawerRoot = () => document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
 let customers = [];
 let currentShopPolicy = null;
 let interestHistoryPage = 1;
@@ -740,6 +740,7 @@ const renderPaymentDetails = (payment) => {
         '</div>';
 };
 const openPaymentDetails = async (paymentId) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
@@ -755,6 +756,7 @@ const openPaymentDetails = async (paymentId) => {
     }
 };
 const openSaleDetails = async (saleId) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
@@ -770,6 +772,7 @@ const openSaleDetails = async (saleId) => {
     }
 };
 const openDrawer = (kind, data = {}) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const title = kind === 'sale' ? 'नई बिक्री' : kind === 'payment' ? 'नया भुगतान' : kind === 'revise-sale' ? 'बिक्री विवरण संशोधन' : 'भुगतान सुधार';
