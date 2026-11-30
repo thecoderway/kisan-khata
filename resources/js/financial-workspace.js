@@ -404,8 +404,8 @@ const printCustomerLedger = async () => {
                     || entry.payment_type === 'REVERSAL';
                 return (reversal ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + entry.payment_number;
             }
-            if (entry.entry_kind === 'INTEREST' && Number(entry.sale_count) > 0) {
-                return 'लेट फीस (' + entry.sale_count + ' बिक्री)';
+            if (entry.entry_kind === 'INTEREST') {
+                return 'लेट फीस (' + groupSaleBreakdown(entry.sale_breakdown || []).length + ' बिक्री)';
             }
             return entryKindLabel(entry.entry_kind);
         };
