@@ -657,7 +657,6 @@ const detailValue = (value) => value === null || value === undefined || value ==
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
 const renderSaleDetails = (sale) => {
     const customer = sale.customer || {};
-    const automaticPayment = sale.sale_day_payment;
     const allocations = (sale.allocation_items || []).filter((item) => item.payment?.payment_type !== 'SALE_DAY_AUTO');
     const ledgerEntries = sale.ledger_entries || [];
     const revisions = sale.revisions || [];
@@ -673,11 +672,6 @@ const renderSaleDetails = (sale) => {
         group.amountCents += decimalToCents(item.amount);
         paymentGroups.set(key, group);
     });
-    const paymentRows = [...paymentGroups.values()].map(({ payment, amountCents }) =>
-        '<tr><td>' + detailValue(payment.payment_number) + '</td><td>' + date(payment.payment_date) +
-        '</td><td>' + detailValue(paymentMethodLabel(payment.payment_method)) +
-        '</td><td class="text-end fw-semibold">' + money(Number(centsToDecimal(amountCents))) + '</td></tr>'
-    ).join('');
 
     const lifecycleGroups = new Map();
     ledgerEntries.filter((entry) => entry.entry_kind !== 'INTEREST').forEach((entry) => {
@@ -790,21 +784,6 @@ const renderSaleDetails = (sale) => {
         detailRow('लेट फीस का वार्षिक हिसाब', policyStatusLabel(sale.interest_settlement_status)) +
         detailRow('विवरण', sale.description) +
         detailRow('दर्ज होने का समय', sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
-        (automaticPayment
-            ? '<section class="mb-4"><h3 class="h4 mb-2">स्वतः बिक्री-दिवस भुगतान</h3>' +
-                detailRow('जमा क्रमांक', automaticPayment.payment_number) +
-                detailRow('तारीख / राशि', date(automaticPayment.payment_date) + ' · ' + money(automaticPayment.amount)) +
-                detailRow('माध्यम', paymentMethodLabel(automaticPayment.payment_method)) +
-                detailRow('प्रकार', paymentTypeLabel(automaticPayment.payment_type)) +
-            '</section>'
-            : '') +
-        (paymentRows
-            ? '<section class="mb-4"><h3 class="h4 mb-2">अन्य भुगतानों का बिक्री के अनुसार समायोजन</h3>' +
-                '<p class="text-secondary small">हर भुगतान में से इस बिक्री के लिए जमा हुई कुल राशि दिखाई गई है।</p>' +
-                '<div class="kk-data-table-wrap"><table class="table table-sm financial-table" style="width:100%;table-layout:fixed"><colgroup><col style="width:26%"><col style="width:20%"><col style="width:16%"><col style="width:38%"></colgroup><thead><tr><th style="overflow-wrap:anywhere">जमा क्रमांक</th><th>भुगतान तारीख</th><th>माध्यम</th><th class="text-end">इस बिक्री में जमा</th></tr></thead><tbody>' +
-                paymentRows.replaceAll('<td>', '<td style="overflow-wrap:anywhere">') +
-                '</tbody></table></div></section>'
-            : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
