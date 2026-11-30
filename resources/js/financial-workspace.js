@@ -58,6 +58,8 @@ const ledgerDisplayRows = (entries = []) => {
         if (sale.entry_kind !== 'SALE' || Number(sale.debit) <= 0 || !sale.sale_id) return;
         const payment = rows.find((entry) =>
             entry.entry_kind === 'PAYMENT'
+            && !consumedPayments.has(entry.id)
+            && entry.payment_type === 'SALE_DAY_AUTO'
             && entry.payment_method === 'CASH'
             && entry.effective_date === sale.effective_date
             && (entry.sale_ids || []).some((saleId) => Number(saleId) === Number(sale.sale_id))
@@ -362,7 +364,7 @@ const printCustomerLedger = async () => {
                 '</td><td class="number">' + esc(money(item.posted_interest)) + '</td></tr>'
             ).join('');
             const breakdown = breakdownRows
-                ? '<tr><td colspan="8"><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
+                ? '<tr><td colspan="8"><strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong><br><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
                 : '';
             return '<tr>' +
                 '<td>' + esc(date(entry.effective_date)) + '</td>' +
