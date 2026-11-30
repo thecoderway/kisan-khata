@@ -48,6 +48,34 @@ const financialComponentLabel = (value) => ({ PRINCIPAL: 'मूलधन', INTE
 const policyStatusLabel = (value) => ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल', ACTIVE: 'सक्रिय', INACTIVE: 'निष्क्रिय' }[value] || value || '—');
 const waterfallLabel = (value) => ({ PRINCIPAL_FIRST: 'पहले मूलधन', INTEREST_FIRST: 'पहले लेट फीस' }[value] || value || '—');
 const entryKindLabel = (value) => ({ SALE: 'उधार बिक्री', PAYMENT: 'जमा', PAYMENT_REVERSAL: 'जमा वापसी', REVERSAL: 'जमा वापसी', INTEREST: 'लेट फीस', INTEREST_CALCULATION: 'लेट फीस', INTEREST_ADJUSTMENT: 'लेट फीस में सुधार', INTEREST_SETTLEMENT: 'लेट फीस का वार्षिक हिसाब', CAPITALIZATION: 'लेट फीस का मूलधन में समायोजन', OPENING_BALANCE: 'प्रारंभिक शेष' }[value] || (String(value || '').startsWith('INTEREST') ? 'लेट फीस' : String(value || '—').replaceAll('_', ' ')));
+const ledgerDisplayRows = (entries = []) => {
+    const rows = entries
+        .filter((entry) => entry.entry_kind !== 'CAPITALIZATION')
+        .map((entry) => ({ ...entry }));
+    const consumedPayments = new Set();
+
+    rows.forEach((sale) => {
+        if (sale.entry_kind !== 'SALE' || Number(sale.debit) <= 0 || !sale.sale_id) return;
+        const payment = rows.find((entry) =>
+            entry.entry_kind === 'PAYMENT'
+            && entry.payment_method === 'CASH'
+            && entry.effective_date === sale.effective_date
+            && (entry.sale_ids || []).some((saleId) => Number(saleId) === Number(sale.sale_id))
+            && Number(entry.credit).toFixed(2) === Number(sale.debit).toFixed(2)
+        );
+        if (!payment) return;
+
+        sale.display_label = 'नगद बिक्री';
+        sale.credit = payment.credit;
+        sale.total_balance = payment.total_balance;
+        sale.principal_balance = payment.principal_balance;
+        sale.interest_balance = payment.interest_balance;
+        sale.ledger_entry_ids = [...(sale.ledger_entry_ids || []), ...(payment.ledger_entry_ids || [])];
+        consumedPayments.add(payment.id);
+    });
+
+    return rows.filter((entry) => !consumedPayments.has(entry.id));
+};
 const paymentTypeLabel = (value) => ({
     NORMAL: 'सामान्य जमा',
     SALE_DAY_AUTO: 'बिक्री के साथ स्वतः जमा',
@@ -232,13 +260,15 @@ const loadLedger = async (signal) => {
     const id = document.getElementById('financial-customer')?.value;
     if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>उस ग्राहक की खाता-बही देखने के लिए ऊपर से चयन करें।</p></div>'; return; }
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
-    const rows = (payload.data || []).map((entry) => {
-        const transactionLabel = entry.payment_number
-            ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
-            : entry.entry_kind === 'INTEREST'
-                ? '<button type="button" class="btn btn-link btn-sm p-0 text-reset" data-interest-breakdown data-breakdown="' + esc(JSON.stringify(entry.sale_breakdown || [])) + '">' +
-                    'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)</button>'
-                : esc(entryKindLabel(entry.entry_kind));
+    const rows = ledgerDisplayRows(payload.data || []).map((entry) => {
+        const transactionLabel = entry.display_label
+            ? esc(entry.display_label)
+            : entry.payment_number
+                ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
+                : entry.entry_kind === 'INTEREST'
+                    ? '<button type="button" class="btn btn-link btn-sm p-0 text-reset" data-interest-breakdown data-breakdown="' + esc(JSON.stringify(entry.sale_breakdown || [])) + '">' +
+                        'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)</button>'
+                    : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
         return [
             date(entry.effective_date), transactionLabel, componentLabel,
@@ -304,16 +334,27 @@ const printCustomerLedger = async () => {
             return entryKindLabel(entry.entry_kind);
         };
         const componentLabel = (entry) => financialComponentLabel(entry.component);
-        const tableRows = rows.map((entry) => '<tr>' +
-            '<td>' + esc(date(entry.effective_date)) + '</td>' +
-            '<td>' + esc(transactionLabel(entry)) + '</td>' +
-            '<td>' + esc(componentLabel(entry)) + '</td>' +
-            '<td class="number">' + esc(money(entry.debit)) + '</td>' +
-            '<td class="number">' + esc(money(entry.credit)) + '</td>' +
-            '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
-            '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
-            '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
-            '</tr>').join('');
+        const tableRows = ledgerDisplayRows(rows).map((entry) => {
+            const breakdownRows = (entry.entry_kind === 'INTEREST' ? entry.sale_breakdown || [] : []).map((item) =>
+                '<tr><td>' + esc(item.sale_id) + '</td><td>' + esc(date(item.interval_start_date)) +
+                ' – ' + esc(date(item.interval_end_date_exclusive)) + '</td><td class="number">' +
+                esc(item.actual_days) + '</td><td class="number">' + esc(money(item.eligible_principal_basis)) +
+                '</td><td class="number">' + esc(money(item.posted_interest)) + '</td></tr>'
+            ).join('');
+            const breakdown = breakdownRows
+                ? '<tr><td colspan="8"><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
+                : '';
+            return '<tr>' +
+                '<td>' + esc(date(entry.effective_date)) + '</td>' +
+                '<td>' + esc(entry.display_label || transactionLabel(entry)) + '</td>' +
+                '<td>' + esc(componentLabel(entry)) + '</td>' +
+                '<td class="number">' + esc(money(entry.debit)) + '</td>' +
+                '<td class="number">' + esc(money(entry.credit)) + '</td>' +
+                '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
+                '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
+                '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
+                '</tr>' + breakdown;
+        }).join('');
         const rangeLabel = from || to
             ? (from ? date(from) : 'शुरुआत से') + ' — ' + (to ? date(to) : 'आज तक')
             : 'सभी लेन-देन';
