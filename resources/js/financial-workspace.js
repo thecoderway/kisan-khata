@@ -655,7 +655,7 @@ const formMarkup = (kind, data = {}) => {
 };
 const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : esc(value);
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
-const renderFinancialSummaryCard = ({ tone, title, badge, amount, dateLabel, dateValue, customer, numberLabel, number, method, reference, description, createdAt }) => {
+const renderFinancialSummaryCard = ({ tone, title, badge, status, amount, dateLabel, dateValue, customer, numberLabel, number, method, reference, description, createdAt }) => {
     const meta = [
         dateValue ? '<div><span class="text-secondary small">' + esc(dateLabel) + '</span><strong class="d-block">' + esc(dateValue) + '</strong></div>' : '',
         method ? '<div><span class="text-secondary small">माध्यम</span><strong class="d-block">' + esc(method) + '</strong></div>' : '',
@@ -665,7 +665,7 @@ const renderFinancialSummaryCard = ({ tone, title, badge, amount, dateLabel, dat
         description ? detailRow('विवरण', description) : '',
     ].filter(Boolean).join('');
     return '<section class="card border-0 mb-4 financial-summary-card financial-summary-card--' + esc(tone) + '"><div class="card-body p-3 p-md-4">' +
-        '<div class="d-flex align-items-start justify-content-between gap-3 mb-3"><div><div class="text-secondary small mb-1">' + esc(title) + '</div><span class="badge financial-summary-card__badge">' + esc(badge) + '</span></div>' +
+        '<div class="d-flex align-items-start justify-content-between gap-3 mb-3"><div><div class="text-secondary small mb-1">' + esc(title) + '</div><div class="d-flex align-items-center gap-2 flex-wrap"><span class="badge financial-summary-card__badge">' + esc(badge) + '</span>' + (status ? '<span class="badge bg-success-lt text-success">' + esc(status) + '</span>' : '') + '</div></div>' +
         '<div class="text-end"><div class="text-secondary small">कुल राशि</div><div class="h1 mb-0 financial-summary-card__amount">' + money(amount) + '</div></div></div>' +
         '<div class="row g-3 mb-3">' + meta + '</div>' +
         '<div class="border-top pt-3"><div class="text-secondary small mb-1">ग्राहक</div><div class="fw-bold">' + detailValue(customer) + '</div>' +
@@ -792,13 +792,13 @@ const renderSaleDetails = (sale) => {
     ).join('');
 
     const revisionRows = revisions.map((revision) => '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td></tr>').join('');
-    const saleEntry = ledgerEntries.find((entry) => entry.entry_kind === 'SALE');
-    const isCashSale = saleEntry?.sale_payment_choice === 'PAID';
-    const autoPayment = (sale.allocation_items || []).find((item) => item.payment?.payment_type === 'SALE_DAY_AUTO')?.payment;
+    const autoPayment = sale.sale_day_payment || null;
+    const isCashSale = Boolean(autoPayment);
     const saleSummary = renderFinancialSummaryCard({
         tone: isCashSale ? 'cash' : 'credit',
         title: 'बिक्री जानकारी',
         badge: isCashSale ? 'नगद बिक्री' : 'उधार बिक्री',
+        status: !isCashSale && sale.payment_status === 'PAID' ? 'पूर्ण भुगतान प्राप्त' : null,
         amount: sale.amount,
         dateLabel: 'बिक्री की तारीख',
         dateValue: date(sale.sale_date),
