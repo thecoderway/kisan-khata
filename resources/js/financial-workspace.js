@@ -322,8 +322,9 @@ const loadLedger = async (signal) => {
         const feeDetailsId = 'ledger-fee-details-' + (++feeRowIndex);
         const hasFeeDetails = entry.entry_kind === 'INTEREST' && groupedBreakdown.length > 0;
         const saleId = entry.sale_id || (Array.isArray(entry.sale_ids) && entry.sale_ids.length === 1 ? entry.sale_ids[0] : null);
-        const transactionLabel = entry.display_label === 'नगद बिक्री'
-            ? esc(entry.display_label)
+        const transactionLabel = entry.display_label === 'नगद बिक्री' && saleId
+            ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(saleId) + '">' +
+                esc(entry.display_label) + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
             : entry.payment_number && entry.payment_id
                 ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-payment" data-id="' + esc(entry.payment_id) + '">' +
                     (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number) + '</button>'
