@@ -235,9 +235,10 @@ const loadLedger = async (signal) => {
     const rows = (payload.data || []).map((entry) => {
         const transactionLabel = entry.payment_number
             ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
-            : esc(entry.entry_kind === 'INTEREST' && Number(entry.sale_count) > 1
-                ? 'लेट फीस (' + entry.sale_count + ' बिक्री)'
-                : entryKindLabel(entry.entry_kind));
+            : entry.entry_kind === 'INTEREST'
+                ? '<button type="button" class="btn btn-link btn-sm p-0 text-reset" data-interest-breakdown data-breakdown="' + esc(JSON.stringify(entry.sale_breakdown || [])) + '">' +
+                    'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)</button>'
+                : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
         return [
             date(entry.effective_date), transactionLabel, componentLabel,
@@ -678,6 +679,32 @@ document.addEventListener('click', (event) => {
 });
 
 root.addEventListener('click', (event) => {
+    const breakdownButton = event.target.closest('[data-interest-breakdown]');
+    if (breakdownButton) {
+        const current = breakdownButton.closest('tr')?.nextElementSibling;
+        if (current?.matches('[data-interest-breakdown-row]')) {
+            current.remove();
+            return;
+        }
+        current?.remove();
+        let items = [];
+        try { items = JSON.parse(breakdownButton.dataset.breakdown || '[]'); } catch { items = []; }
+        const detailRows = items.map((item) =>
+            '<tr><td>' + esc(item.sale_id) + '</td><td>' + date(item.interval_start_date) +
+            ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
+            '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
+            money(item.posted_interest) + '</td></tr>'
+        ).join('');
+        const detail = document.createElement('tr');
+        detail.dataset.interestBreakdownRow = '';
+        detail.innerHTML = '<td colspan="6"><div class="p-2"><strong>बिक्री-वार लेट फीस विवरण</strong>' +
+            '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
+            '<thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
+            '<tbody>' + (detailRows || '<tr><td colspan="5">विवरण उपलब्ध नहीं है।</td></tr>') +
+            '</tbody></table></div></div></td>';
+        breakdownButton.closest('tr')?.after(detail);
+        return;
+    }
     const action = event.target.closest('[data-financial-action]');
     if (action) {
         if (action.dataset.financialAction === 'view-sale') {
