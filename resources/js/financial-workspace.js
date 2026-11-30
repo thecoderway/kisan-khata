@@ -128,7 +128,7 @@ const groupSaleBreakdown = (items = []) => {
 };
 const paymentTypeLabel = (value) => ({
     NORMAL: 'सामान्य जमा',
-    SALE_DAY_AUTO: 'बिक्री के साथ स्वतः जमा',
+    SALE_DAY_AUTO: 'बिक्री के साथ नगद जमा',
     REVERSAL: 'रिवर्सल',
 }[value] || value);
 const paymentTypeBadgeClass = (value) => ({
