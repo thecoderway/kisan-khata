@@ -1332,6 +1332,4 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             'created_by' => $owner->getKey(), 'created_at' => now(),
         ]);
     }
-
-
 }
