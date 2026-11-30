@@ -13,6 +13,7 @@ const getDrawerRoot = () => document.querySelector('#financial-action-drawer')?.
 let customers = [];
 let currentShopPolicy = null;
 let interestHistoryPage = 1;
+let interestHistoryPageSize = 20;
 let currentPage = 1;
 let pageSize = 20;
 let lastPage = 1;
@@ -517,7 +518,7 @@ const loadInterestHistory = async (signal) => {
         target.innerHTML = '<div class="text-secondary">गणना का इतिहास देखने के लिए ग्राहक चुनें।</div>';
         return;
     }
-    const params = new URLSearchParams({ page: String(interestHistoryPage), per_page: '20' });
+    const params = new URLSearchParams({ page: String(interestHistoryPage), per_page: String(interestHistoryPageSize) });
     const from = document.getElementById('financial-from')?.value;
     const to = document.getElementById('financial-to')?.value;
     if (from) params.set('from', from);
@@ -526,15 +527,24 @@ const loadInterestHistory = async (signal) => {
         const payload = await request('/customers/' + encodeURIComponent(customerId) + '/interest-history?' + params.toString(), { signal });
         const rows = payload.data || [];
         const meta = payload.meta || {};
+        const total = Number(meta.total || 0);
+        const page = Number(meta.current_page || 1);
+        const perPage = Number(meta.per_page || interestHistoryPageSize);
+        const lastPage = Math.max(1, Number(meta.last_page || 1));
+        interestHistoryPageSize = perPage;
+        const firstRecord = total ? ((page - 1) * perPage) + 1 : 0;
+        const lastRecord = total ? Math.min(page * perPage, total) : 0;
         const table = rows.map((run) => '<tr>' +
-            '<td>' + esc(run.id) + '</td><td>' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'वार्षिक हिसाब') + '</td>' +
-            '<td>' + date(run.cutoff_date_exclusive) + '</td><td>' + esc(policyStatusLabel(run.status)) + '</td>' +
-            '<td class="text-end">' + money(run.posted_interest_total) + '</td><td>' + esc(run.items_count) + '</td>' +
-            '<td><button type="button" class="btn btn-sm btn-outline-primary" data-interest-run="' + esc(run.id) + '">पूरा विवरण</button></td></tr>').join('');
+            '<td><strong>#' + esc(run.id) + '</strong><div class="text-secondary small">' + date(run.cutoff_date_exclusive) + '</div></td>' +
+            '<td>' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'नियत तारीख पर वार्षिक हिसाब') + '</td>' +
+            '<td><span class="badge bg-' + (run.status === 'COMPLETED' ? 'success' : run.status === 'FAILED' ? 'danger' : 'warning') + '-lt">' + esc(run.status === 'COMPLETED' ? 'हिसाब पूरा' : policyStatusLabel(run.status)) + '</span></td>' +
+            '<td><strong>' + esc(run.items_count) + '</strong> बिक्री जाँची<div class="text-secondary small">' + esc(run.charged_items_count ?? 0) + ' बिक्री पर लेट फीस लगी</div></td>' +
+            '<td class="text-end"><strong>' + money(run.posted_interest_total) + '</strong></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-primary" data-interest-run="' + esc(run.id) + '">पूरा हिसाब देखें</button></td></tr>').join('');
         target.innerHTML = (rows.length
-            ? '<div class="kk-data-table-wrap"><table class="table table-vcenter financial-table"><thead><tr><th>गणना</th><th>कारण</th><th>अंतिम तिथि (शामिल नहीं)</th><th>स्थिति</th><th class="text-end">दर्ज लेट फीस</th><th>मदें</th><th>विवरण</th></tr></thead><tbody>' + table + '</tbody></table></div>'
-            : '<div class="empty-state"><h3>गणना का इतिहास उपलब्ध नहीं है</h3><p>इस ग्राहक के लिए चुनी गई अवधि में कोई गणना दर्ज नहीं है।</p></div>') +
-            '<div class="d-flex align-items-center justify-content-between gap-2 mt-3"><span class="text-secondary small">कुल ' + esc(meta.total || 0) + ' गणनाएँ · पृष्ठ ' + esc(meta.current_page || 1) + ' / ' + esc(meta.last_page || 1) + '</span><div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-interest-page="' + Math.max(1, Number(meta.current_page || 1) - 1) + '"' + (Number(meta.current_page || 1) <= 1 ? ' disabled' : '') + '>पिछला</button><button type="button" class="btn btn-sm btn-outline-secondary" data-interest-page="' + Math.min(Number(meta.last_page || 1), Number(meta.current_page || 1) + 1) + '"' + (Number(meta.current_page || 1) >= Number(meta.last_page || 1) ? ' disabled' : '') + '>अगला</button></div></div>' +
+            ? '<div class="kk-data-table-wrap"><table class="table table-vcenter financial-table"><thead><tr><th>गणना और तारीख</th><th>किस कारण</th><th>स्थिति</th><th>बिक्री का हिसाब</th><th class="text-end">कुल लगी लेट फीस</th><th>विवरण</th></tr></thead><tbody>' + table + '</tbody></table></div>'
+            : '<div class="empty-state"><h3>गणना का इतिहास उपलब्ध नहीं है</h3><p>इस ग्राहक के लिए चुनी गई अवधि में कोई लेट फीस गणना दर्ज नहीं है।</p></div>') +
+            '<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3"><span class="text-secondary small" aria-live="polite">' + firstRecord + '–' + lastRecord + ' में से कुल ' + total + ' गणनाएँ</span><div class="d-flex flex-wrap align-items-center gap-3"><label class="d-flex align-items-center gap-2 text-secondary small">प्रति पृष्ठ <select class="form-select form-select-sm" data-interest-page-size aria-label="प्रति पृष्ठ गणनाएँ" style="width:auto">' + [10, 20, 50, 100].map((size) => '<option value="' + size + '"' + (size === perPage ? ' selected' : '') + '>' + size + '</option>').join('') + '</select></label><div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-interest-page="' + Math.max(1, page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>पिछला</button><span class="small text-secondary align-self-center">पृष्ठ ' + page + ' / ' + lastPage + '</span><button type="button" class="btn btn-sm btn-outline-secondary" data-interest-page="' + Math.min(lastPage, page + 1) + '"' + (page >= lastPage ? ' disabled' : '') + '>अगला</button></div></div></div>' +
             '<div id="interest-run-detail" class="mt-3"></div>';
     } catch (error) {
         if (error.name !== 'AbortError') target.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'लेट फीस का इतिहास लोड नहीं हो सकी।') + '</div>';
@@ -549,15 +559,18 @@ const loadInterestRunDetail = async (runId) => {
         const payload = await request('/customers/' + encodeURIComponent(customerId) + '/interest-history/' + encodeURIComponent(runId));
         const run = payload.data || {};
         const rows = (run.items || []).map((item) => '<tr>' +
-            '<td>' + esc(item.sale?.number || item.sale?.id || '—') + '<div class="text-secondary small">' + date(item.sale?.date) + '</div></td>' +
+            '<td><strong>' + esc(item.sale?.number || item.sale?.id || '—') + '</strong><div class="text-secondary small">' + date(item.sale?.date) + '</div></td>' +
             '<td>' + date(item.interval_start_date) + ' – ' + date(item.interval_end_date_exclusive) + '</td>' +
             '<td class="text-end">' + esc(item.actual_days) + '</td><td class="text-end">' + esc(item.grace_days_applied) + '</td>' +
-            '<td class="text-end">' + esc(item.monthly_rate_percent) + '%</td><td class="text-end">' + money(item.eligible_principal_basis) + '</td>' +
+            '<td class="text-end">' + esc(Number(item.monthly_rate_percent || 0).toString()) + '%</td><td class="text-end">' + money(item.eligible_principal_basis) + '</td>' +
             '<td class="text-end">' + money(item.unrounded_interest) + '</td><td class="text-end"><strong>' + money(item.posted_interest) + '</strong></td>' +
-            '<td>' + (item.capitalization_enabled ? 'चालू' : 'बंद') + '</td></tr>').join('');
-        target.innerHTML = '<section class="content-card p-3"><div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><div><h3 class="h4 mb-1">गणना क्रमांक #' + esc(run.id) + '</h3><p class="text-secondary small mb-0">' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'वार्षिक हिसाब') + ' · अंतिम तिथि (शामिल नहीं): ' + date(run.cutoff_date_exclusive) + ' · ' + esc(run.status) + '</p></div></div>' +
-            '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>बिक्री</th><th>गणना अवधि</th><th class="text-end">वास्तविक दिन</th><th class="text-end">छूट अवधि (दिन)</th><th class="text-end">मासिक दर</th><th class="text-end">योग्य मूलधन</th><th class="text-end">बिना पूर्णांक राशि</th><th class="text-end">दर्ज राशि</th><th>मूलधन में जोड़ना</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9">इस run में कोई calculation item नहीं है।</td></tr>') + '</tbody></table></div>' +
-            (run.items || []).map((item) => '<div class="border rounded p-2 mt-2"><strong>बिक्री क्रमांक ' + esc(item.sale?.number || item.sale?.id || '—') + '</strong><div class="small text-secondary">दुकान नीति संस्करण ' + esc(item.shop_policy?.version ?? '—') + ' · ग्राहक विशेष दर संस्करण ' + esc(item.customer_policy?.version ?? '—') + ' · जमा समायोजन क्रम: ' + esc(waterfallLabel(item.shop_policy?.payment_waterfall)) + '</div><div class="small">खाता-बही: ' + (item.ledger_entry ? '#' + esc(item.ledger_entry.id) + ' · ' + esc(financialComponentLabel(item.ledger_entry.component)) + ' · ' + money(item.ledger_entry.debit) + ' / ' + money(item.ledger_entry.credit) : 'खाता-बही प्रविष्टि उपलब्ध नहीं') + '</div></div>').join('') +
+            '<td>' + (item.capitalization_enabled ? 'नीति में अनुमति थी' : 'नीति में अनुमति नहीं थी') + '</td></tr>').join('');
+        const chargedCount = (run.items || []).filter((item) => Number(item.posted_interest) > 0).length;
+        target.innerHTML = '<section class="content-card p-3"><div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><div><h3 class="h4 mb-1">गणना क्रमांक #' + esc(run.id) + '</h3><p class="text-secondary small mb-0">' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'नियत तारीख पर वार्षिक हिसाब') + ' · हिसाब की सीमा तारीख (शामिल नहीं): ' + date(run.cutoff_date_exclusive) + ' · ' + esc(run.status === 'COMPLETED' ? 'हिसाब पूरा' : policyStatusLabel(run.status)) + '</p><p class="text-secondary small mb-0">' + (run.items || []).length + ' बिक्री जाँची गईं · ' + chargedCount + ' पर लेट फीस लगी</p></div></div>' +
+            '<p class="small text-secondary">जिन बिक्री पर ₹0.00 है, उनका भी हिसाब दिखाया गया है। इसका अर्थ है कि उस अवधि में उन पर लेट फीस दर्ज नहीं हुई।</p>' +
+            '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>बिक्री और तारीख</th><th>हिसाब की अवधि (अंतिम तारीख शामिल नहीं)</th><th class="text-end">हिसाब के दिन</th><th class="text-end">छूट के दिन</th><th class="text-end">मासिक लेट फीस दर</th><th class="text-end">जिस बकाया पर हिसाब हुआ</th><th class="text-end">गणना राशि</th><th class="text-end">लगी हुई लेट फीस</th><th>मूलधन में जोड़ने की नीति</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9">इस गणना में कोई बिक्री शामिल नहीं थी।</td></tr>') + '</tbody></table></div>' +
+            '<h4 class="h5 mt-3">नीति और खाता-बही का विवरण</h4>' +
+            (run.items || []).map((item) => '<div class="border rounded p-2 mt-2"><strong>बिक्री क्रमांक ' + esc(item.sale?.number || item.sale?.id || '—') + '</strong><div class="small text-secondary">दुकान नीति संस्करण ' + esc(item.shop_policy?.version ?? '—') + ' · ग्राहक की विशेष दर का संस्करण ' + esc(item.customer_policy?.version ?? '—') + ' · जमा समायोजन क्रम: ' + esc(waterfallLabel(item.shop_policy?.payment_waterfall)) + '</div><div class="small">खाता-बही में दर्ज: ' + (item.ledger_entry ? '#' + esc(item.ledger_entry.id) + ' · ' + esc(financialComponentLabel(item.ledger_entry.component)) + ' · डेबिट ' + money(item.ledger_entry.debit) + ' · क्रेडिट ' + money(item.ledger_entry.credit) : 'इस बिक्री के लिए इस गणना से जुड़ी कोई खाता-बही प्रविष्टि नहीं') + '</div></div>').join('') +
             '</section>';
     } catch (error) {
         target.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'गणना का विवरण लोड नहीं हो सका।') + '</div>';
@@ -1054,6 +1067,13 @@ if (filtersForm) {
 document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
 document.getElementById('interest-history-customer')?.addEventListener('change', () => { interestHistoryPage = 1; refresh(); });
 document.getElementById('interest-history-refresh')?.addEventListener('click', () => { interestHistoryPage = 1; refresh(); });
+(document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('change', (event) => {
+    const pageSize = event.target.closest('[data-interest-page-size]');
+    if (!pageSize) return;
+    interestHistoryPageSize = Number(pageSize.value);
+    interestHistoryPage = 1;
+    refresh();
+});
 (document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('click', (event) => {
     const page = event.target.closest('[data-interest-page]');
     if (page && !page.disabled) {

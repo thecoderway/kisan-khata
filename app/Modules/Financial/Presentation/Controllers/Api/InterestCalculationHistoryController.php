@@ -30,7 +30,10 @@ class InterestCalculationHistoryController extends Controller
             ->when(isset($filters['from']), fn ($query) => $query->whereDate('cutoff_date_exclusive', '>=', $filters['from']))
             ->when(isset($filters['to']), fn ($query) => $query->whereDate('cutoff_date_exclusive', '<=', $filters['to']))
             ->when(isset($filters['trigger_type']), fn ($query) => $query->where('trigger_type', $filters['trigger_type']))
-            ->withCount('items')
+            ->withCount([
+                'items',
+                'items as charged_items_count' => fn ($query) => $query->where('posted_interest', '>', 0),
+            ])
             ->withSum('items', 'posted_interest')
             ->with([
                 'triggerPayment:id,payment_number,payment_date,amount',
@@ -49,6 +52,7 @@ class InterestCalculationHistoryController extends Controller
                 'started_at' => $run->started_at?->toIso8601String(),
                 'completed_at' => $run->completed_at?->toIso8601String(),
                 'items_count' => (int) $run->items_count,
+                'charged_items_count' => (int) $run->charged_items_count,
                 'posted_interest_total' => (string) ($run->items_sum_posted_interest ?? '0.00'),
                 'payment' => $run->triggerPayment ? [
                     'id' => (int) $run->triggerPayment->getKey(),
