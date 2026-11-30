@@ -732,17 +732,50 @@ const renderSaleDetails = (sale) => {
             amountCents = debitCents || creditCents;
         }
 
+        const paymentEntry = group.kind === 'PAYMENT'
+            ? group.entries.find((entry) => entry.payment_id !== null && entry.payment_id !== undefined)
+            : null;
+        const paymentGroup = paymentEntry
+            ? [...paymentGroups.values()].find(({ payment }) => String(payment.id) === String(paymentEntry.payment_id))
+            : null;
+        const paymentNumber = paymentGroup?.payment?.payment_number;
+        const paymentTotal = paymentGroup?.payment?.amount;
+        const allocatedAmount = amountCents === 0n ? null : money(Number(centsToDecimal(amountCents)));
+        const paymentSentence = paymentGroup
+            ? 'भुगतान क्रमांक ' + detailValue(paymentNumber) + ' में प्राप्त <strong>' + money(paymentTotal) +
+                '</strong> में से इस बिक्री के लिए <strong>' + allocatedAmount + '</strong> जमा किए गए।'
+            : null;
+        let sentence;
+        switch (group.kind) {
+        case 'SALE':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> की उधार बिक्री दर्ज हुई।';
+            break;
+        case 'CAPITALIZATION':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> की लेट फीस बकाया मूलधन में जोड़ दी गई।';
+            break;
+        case 'PAYMENT':
+            sentence = date(group.date) + ' को ' + (paymentSentence ||
+                'इस बिक्री के लिए <strong>' + allocatedAmount + '</strong> का भुगतान प्राप्त हुआ।');
+            break;
+        case 'PAYMENT_REVERSAL':
+        case 'REVERSAL':
+            sentence = date(group.date) + ' को <strong>' + allocatedAmount + '</strong> का भुगतान रद्द / वापस किया गया।';
+            break;
+        default:
+            sentence = date(group.date) + ' को ' + detailValue(label) + ' के रूप में <strong>' + allocatedAmount + '</strong> दर्ज हुए।';
+        }
+
         return {
             date: group.date,
             firstId: group.firstId,
-            label,
-            amount: amountCents === 0n ? '—' : money(Number(centsToDecimal(amountCents))),
+            sentence,
         };
     }).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.firstId - b.firstId);
 
     const lifecycleRows = lifecycleEvents.map((event) =>
-        '<tr><td>' + date(event.date) + '</td><td>' + detailValue(event.label) +
-        '</td><td class="text-end fw-semibold">' + event.amount + '</td></tr>'
+        '<div class="d-flex align-items-start gap-2 py-2 border-bottom">' +
+        '<span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span>' +
+        '<p class="mb-0">' + event.sentence + '</p></div>'
     ).join('');
 
     const revisionRows = revisions.map((revision) => '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td></tr>').join('');
@@ -773,8 +806,8 @@ const renderSaleDetails = (sale) => {
                 '</tbody></table></div></section>'
             : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
-        '<p class="text-secondary small">इस बिक्री से जुड़े सभी लेखा-लेन-देन तारीख के क्रम में।</p>' +
-        (lifecycleRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table" style="width:100%;table-layout:auto"><colgroup><col style="width:1%"><col><col style="width:1%"></colgroup><thead><tr><th style="white-space:nowrap">तारीख</th><th>क्या हुआ</th><th class="text-end" style="white-space:nowrap">राशि</th></tr></thead><tbody>' + lifecycleRows.replaceAll('<tr><td>', '<tr><td style="white-space:nowrap">') + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
+        '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
+        (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section></div>';
 };
