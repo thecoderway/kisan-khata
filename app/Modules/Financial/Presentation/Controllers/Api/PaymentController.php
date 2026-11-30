@@ -30,6 +30,7 @@ class PaymentController extends Controller
         ]);
 
         $query = Payment::query()->with('customer:id,name_original,name_hi,name_en,status,deleted_at')
+            ->withCount('revisions')
             ->whereNotNull('posted_at')
             ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn ($q) => $q->whereHas('customer', fn ($customer) => $customer->where('village_code', $filters['village_code'])))
