@@ -78,6 +78,50 @@ const ledgerDisplayRows = (entries = []) => {
 
     return rows.filter((entry) => !consumedPayments.has(entry.id));
 };
+const decimalToCents = (value) => {
+    const [whole, fraction = ''] = String(value ?? '0').split('.');
+    const sign = whole.startsWith('-') ? -1n : 1n;
+    const absoluteWhole = whole.replace(/^-/, '');
+    return sign * ((BigInt(absoluteWhole || '0') * 100n) + BigInt((fraction + '00').slice(0, 2)));
+};
+const centsToDecimal = (value) => {
+    const sign = value < 0n ? '-' : '';
+    const absolute = value < 0n ? -value : value;
+    return sign + (absolute / 100n).toString() + '.' + (absolute % 100n).toString().padStart(2, '0');
+};
+const groupSaleBreakdown = (items = []) => {
+    const groups = new Map();
+
+    items.forEach((item) => {
+        const key = JSON.stringify([
+            item.interval_start_date ?? null,
+            item.interval_end_date_exclusive ?? null,
+            Number(item.actual_days ?? 0),
+        ]);
+        const group = groups.get(key) || {
+            interval_start_date: item.interval_start_date,
+            interval_end_date_exclusive: item.interval_end_date_exclusive,
+            actual_days: item.actual_days,
+            sale_ids: [],
+            eligible_principal_cents: 0n,
+            posted_interest_cents: 0n,
+        };
+
+        if (item.sale_id !== null && item.sale_id !== undefined && !group.sale_ids.includes(Number(item.sale_id))) {
+            group.sale_ids.push(Number(item.sale_id));
+        }
+        group.eligible_principal_cents += decimalToCents(item.eligible_principal_basis);
+        group.posted_interest_cents += decimalToCents(item.posted_interest);
+        groups.set(key, group);
+    });
+
+    return [...groups.values()].map((group) => ({
+        ...group,
+        sale_ids: group.sale_ids,
+        eligible_principal_basis: centsToDecimal(group.eligible_principal_cents),
+        posted_interest: centsToDecimal(group.posted_interest_cents),
+    }));
+};
 const paymentTypeLabel = (value) => ({
     NORMAL: 'सामान्य जमा',
     SALE_DAY_AUTO: 'बिक्री के साथ स्वतः जमा',
@@ -282,8 +326,8 @@ const loadLedger = async (signal) => {
     const feeDetails = displayEntries.filter((entry) => entry.entry_kind === 'INTEREST');
     if (feeDetails.length) {
         const sections = feeDetails.map((entry) => {
-            const detailRows = (entry.sale_breakdown || []).map((item) =>
-                '<tr><td>' + esc(item.sale_id) + '</td><td>' + date(item.interval_start_date) +
+            const detailRows = groupSaleBreakdown(entry.sale_breakdown || []).map((item) =>
+                '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + date(item.interval_start_date) +
                 ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
                 '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
                 money(item.posted_interest) + '</td></tr>'
@@ -357,8 +401,8 @@ const printCustomerLedger = async () => {
         };
         const componentLabel = (entry) => financialComponentLabel(entry.component);
         const tableRows = ledgerDisplayRows(rows).map((entry) => {
-            const breakdownRows = (entry.entry_kind === 'INTEREST' ? entry.sale_breakdown || [] : []).map((item) =>
-                '<tr><td>' + esc(item.sale_id) + '</td><td>' + esc(date(item.interval_start_date)) +
+            const breakdownRows = (entry.entry_kind === 'INTEREST' ? groupSaleBreakdown(entry.sale_breakdown || []) : []).map((item) =>
+                '<tr><td>' + esc(item.sale_ids.join(', ')) + '</td><td>' + esc(date(item.interval_start_date)) +
                 ' – ' + esc(date(item.interval_end_date_exclusive)) + '</td><td class="number">' +
                 esc(item.actual_days) + '</td><td class="number">' + esc(money(item.eligible_principal_basis)) +
                 '</td><td class="number">' + esc(money(item.posted_interest)) + '</td></tr>'
