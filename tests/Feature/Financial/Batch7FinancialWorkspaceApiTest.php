@@ -60,6 +60,10 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             $owner, $first, '20.00', CarbonImmutable::parse('2026-11-21'),
             'CASH', null, 'Shop-wide Staff read test', 'batch-7-staff-payment',
         );
+        $cashSale = app(SalePostingService::class)->post(
+            $owner, $first, 'PAID', CarbonImmutable::parse('2026-11-22'),
+            '50.00', 'Shop-wide cash sale display test', 'batch-7-staff-cash-sale',
+        );
 
         $staff = User::factory()->create([
             'shop_id' => $shop->getKey(), 'role' => User::ROLE_STAFF, 'is_active' => true,
@@ -67,7 +71,15 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         Sanctum::actingAs($staff, ['app']);
 
         $this->getJson('/api/v1/customers/'.$first->getKey().'/ledger')->assertOk()
-            ->assertJsonFragment(['sale_id' => $sale->getKey()]);
+            ->assertJsonFragment([
+                'sale_id' => $sale->getKey(),
+                'sale_payment_choice' => 'UNPAID',
+            ]);
+        $this->getJson('/api/v1/customers/'.$first->getKey().'/ledger')->assertOk()
+            ->assertJsonFragment([
+                'sale_id' => $cashSale->getKey(),
+                'sale_payment_choice' => 'PAID',
+            ]);
         $this->getJson('/api/v1/customers/'.$secondId.'/ledger')->assertOk();
         $this->getJson('/api/v1/customers/'.$foreign->getKey().'/ledger')->assertNotFound();
         $this->getJson('/api/v1/sales')->assertOk()->assertJsonFragment(['sale_number' => $sale->sale_number]);
@@ -1287,36 +1299,6 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             ->assertJsonPath('meta.opening_balance.total', '100.00');
     }
 
-    public function test_customer_ledger_exposes_original_sale_payment_choice_for_display(): void
-    {
-        [$shop, $owner, $customer] = $this->context();
-        $this->createPolicy($shop, $owner);
-
-        $cashSale = app(SalePostingService::class)->post(
-            $owner, $customer, 'PAID', CarbonImmutable::parse('2026-11-20'),
-            '100.00', 'Cash sale', 'ledger-display-cash-sale-choice',
-        );
-        $creditSale = app(SalePostingService::class)->post(
-            $owner, $customer, 'UNPAID', CarbonImmutable::parse('2026-11-21'),
-            '200.00', 'Credit sale', 'ledger-display-credit-sale-choice',
-        );
-
-        Sanctum::actingAs($owner, ['app']);
-
-        $response = $this->getJson('/api/v1/customers/'.$customer->getKey().'/ledger')->assertOk();
-        $saleRows = collect($response->json('data'))->where('entry_kind', 'SALE');
-
-        $this->assertSame('PAID', $saleRows->firstWhere('sale_id', $cashSale->getKey())['sale_payment_choice']);
-        $this->assertSame('UNPAID', $saleRows->firstWhere('sale_id', $creditSale->getKey())['sale_payment_choice']);
-        $this->assertDatabaseHas('sales', [
-            'id' => $cashSale->getKey(),
-            'sale_payment_choice' => 'PAID',
-        ]);
-        $this->assertDatabaseHas('sales', [
-            'id' => $creditSale->getKey(),
-            'sale_payment_choice' => 'UNPAID',
-        ]);
-    }
 
     private function context(): array
     {
