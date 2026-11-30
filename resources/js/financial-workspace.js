@@ -655,6 +655,25 @@ const formMarkup = (kind, data = {}) => {
 };
 const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : esc(value);
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
+const renderFinancialSummaryCard = ({ title, badge, amount, dateLabel, dateValue, customer, numberLabel, number, method, reference, description, createdAt }) => {
+    const meta = [
+        dateValue ? '<div><span class="text-secondary small">' + esc(dateLabel) + '</span><strong class="d-block">' + esc(dateValue) + '</strong></div>' : '',
+        method ? '<div><span class="text-secondary small">माध्यम</span><strong class="d-block">' + esc(method) + '</strong></div>' : '',
+    ].filter(Boolean).join('');
+    const optionalRows = [
+        reference ? detailRow('संदर्भ क्रमांक', reference) : '',
+        description ? detailRow('विवरण', description) : '',
+    ].filter(Boolean).join('');
+    return '<section class="card border-0 bg-primary-lt mb-4 financial-summary-card"><div class="card-body p-3 p-md-4">' +
+        '<div class="d-flex align-items-start justify-content-between gap-3 mb-3"><div><div class="text-secondary small mb-1">' + esc(title) + '</div><span class="badge bg-white text-primary">' + esc(badge) + '</span></div>' +
+        '<div class="text-end"><div class="text-secondary small">कुल राशि</div><div class="h1 mb-0 text-primary">' + money(amount) + '</div></div></div>' +
+        '<div class="row g-3 mb-3">' + meta + '</div>' +
+        '<div class="border-top pt-3"><div class="text-secondary small mb-1">ग्राहक</div><div class="fw-bold">' + detailValue(customer) + '</div>' +
+        '<div class="text-secondary small mt-2">' + esc(numberLabel) + '</div><div class="fw-semibold text-break">' + detailValue(number) + '</div></div>' +
+        (optionalRows ? '<div class="mt-3">' + optionalRows + '</div>' : '') +
+        (createdAt ? '<div class="text-secondary small border-top mt-3 pt-2">दर्ज किया गया: ' + esc(createdAt) + '</div>' : '') +
+        '</div></section>';
+};
 const renderSaleDetails = (sale) => {
     const customer = sale.customer || {};
     const allocations = (sale.allocation_items || []).filter((item) => item.payment?.payment_type !== 'SALE_DAY_AUTO');
@@ -773,17 +792,23 @@ const renderSaleDetails = (sale) => {
     ).join('');
 
     const revisionRows = revisions.map((revision) => '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td></tr>').join('');
-    return '<div class="financial-sale-details">' +
-        '<section class="mb-4"><h3 class="h4 mb-2">बिक्री जानकारी</h3>' +
-        detailRow('बिक्री क्रमांक', sale.sale_number) +
-        detailRow('ग्राहक', customer.name_hi || customer.name_original || customer.name_en) +
-        detailRow('ग्राहक स्थिति', customer.deleted_at ? 'हटाया गया' : customer.status) +
-        detailRow('बिक्री तारीख', date(sale.sale_date)) +
-        detailRow('राशि', money(sale.amount)) +
-        detailRow('भुगतान स्थिति', saleStatusLabel(sale.payment_status)) +
-        detailRow('लेट फीस का वार्षिक हिसाब', policyStatusLabel(sale.interest_settlement_status)) +
-        detailRow('विवरण', sale.description) +
-        detailRow('दर्ज होने का समय', sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
+    const saleEntry = ledgerEntries.find((entry) => entry.entry_kind === 'SALE');
+    const isCashSale = saleEntry?.sale_payment_choice === 'PAID';
+    const autoPayment = (sale.allocation_items || []).find((item) => item.payment?.payment_type === 'SALE_DAY_AUTO')?.payment;
+    const saleSummary = renderFinancialSummaryCard({
+        title: 'बिक्री जानकारी',
+        badge: isCashSale ? 'नगद बिक्री' : 'उधार बिक्री',
+        amount: sale.amount,
+        dateLabel: 'बिक्री की तारीख',
+        dateValue: date(sale.sale_date),
+        customer: customer.name_hi || customer.name_original || customer.name_en,
+        numberLabel: 'बिक्री क्रमांक',
+        number: sale.sale_number,
+        method: isCashSale && autoPayment?.payment_method ? paymentMethodLabel(autoPayment.payment_method) : null,
+        description: sale.description,
+        createdAt: sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : null,
+    });
+    return '<div class="financial-sale-details">' + saleSummary +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
@@ -860,18 +885,21 @@ const renderPaymentDetails = (payment) => {
             : '—';
         return '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + detailValue(revision.revision_type) + '</td><td>' + (revision.changed_at ? new Date(revision.changed_at).toLocaleString('en-IN') : '—') + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(snapshotLabel(oldSnapshot)) + '</td><td>' + detailValue(snapshotLabel(newSnapshot)) + '</td><td>' + detailValue(reversal.payment_number) + (reversal.payment_number ? ' · ' + money(reversal.amount) : '') + '</td><td>' + detailValue(replacement.payment_number) + (replacement.payment_number ? ' · ' + money(replacement.amount) : '') + '</td></tr>';
     }).join('');
-    return '<div class="financial-payment-details">' +
-        '<section class="mb-4"><h3 class="h4 mb-2">भुगतान जानकारी</h3>' +
-        detailRow('जमा क्रमांक', payment.payment_number) +
-        detailRow('ग्राहक', customer.name_hi || customer.name_original || customer.name_en) +
-        detailRow('ग्राहक स्थिति', customer.deleted_at ? 'हटाया गया' : customer.status) +
-        detailRow('भुगतान तारीख', date(payment.payment_date)) +
-        detailRow('राशि', money(payment.amount)) +
-        detailRow('माध्यम', paymentMethodLabel(payment.payment_method)) +
-        detailRow('संदर्भ क्रमांक', payment.reference_number) +
-        detailRow('प्रकार', paymentTypeLabel(payment.payment_type)) +
-        detailRow('विवरण', payment.description) +
-        detailRow('दर्ज होने का समय', payment.posted_at ? new Date(payment.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
+    const paymentSummary = renderFinancialSummaryCard({
+        title: 'भुगतान जानकारी',
+        badge: paymentTypeLabel(payment.payment_type) || 'भुगतान प्राप्त',
+        amount: payment.amount,
+        dateLabel: 'भुगतान की तारीख',
+        dateValue: date(payment.payment_date),
+        customer: customer.name_hi || customer.name_original || customer.name_en,
+        numberLabel: 'जमा क्रमांक',
+        number: payment.payment_number,
+        method: paymentMethodLabel(payment.payment_method),
+        reference: payment.reference_number,
+        description: payment.description,
+        createdAt: payment.posted_at ? new Date(payment.posted_at).toLocaleString('en-IN') : null,
+    });
+    return '<div class="financial-payment-details">' + paymentSummary +
         (payment.source_sale ? '<section class="mb-4"><h3 class="h4 mb-2">संबंधित Sale</h3>' + detailRow('बिक्री क्रमांक', payment.source_sale.sale_number) + detailRow('बिक्री तारीख / राशि', date(payment.source_sale.sale_date) + ' · ' + money(payment.source_sale.amount)) + detailRow('स्थिति', saleStatusLabel(payment.source_sale.payment_status)) + '</section>' : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस भुगतान से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
