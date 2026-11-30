@@ -813,16 +813,11 @@ const renderSaleDetails = (sale) => {
 };
 const renderPaymentDetails = (payment) => {
     const customer = payment.customer || {};
-    const allocation = payment.allocation || {};
     const items = allocation.items || [];
     const ledgerEntries = payment.ledger_entries || [];
     const revisions = payment.revisions || [];
     const transaction = payment.financial_transaction;
     const relatedPayment = payment.reversed_payment || payment.replacement_for_payment;
-    const allocationRows = items.map((item) => {
-        const sale = item.sale || {};
-        return '<tr><td>' + detailValue(sale.sale_number) + '</td><td>' + date(sale.sale_date) + '</td><td>' + detailValue(sale.payment_status ? saleStatusLabel(sale.payment_status) : '—') + '</td><td>' + detailValue(item.component_type) + '</td><td>' + money(item.amount) + '</td><td>' + detailValue(item.reverses_allocation_item_id || '—') + '</td></tr>';
-    }).join('');
     const allocationBySale = new Map();
     items.forEach((item) => {
         const sale = item.sale || {};
@@ -899,12 +894,6 @@ const renderPaymentDetails = (payment) => {
         detailRow('विवरण', payment.description) +
         detailRow('दर्ज होने का समय', payment.posted_at ? new Date(payment.posted_at).toLocaleString('en-IN') : '—') + '</section>' +
         (payment.source_sale ? '<section class="mb-4"><h3 class="h4 mb-2">संबंधित Sale</h3>' + detailRow('बिक्री क्रमांक', payment.source_sale.sale_number) + detailRow('बिक्री तारीख / राशि', date(payment.source_sale.sale_date) + ' · ' + money(payment.source_sale.amount)) + detailRow('स्थिति', saleStatusLabel(payment.source_sale.payment_status)) + '</section>' : '') +
-        '<section class="mb-4"><h3 class="h4 mb-2">पहले आए भुगतान का पहले समायोजन</h3>' +
-        detailRow('समायोजन क्रमांक', allocation.id) +
-        detailRow('समायोजन प्रकार', allocation.allocation_type) +
-        detailRow('समायोजन तारीख', allocation.allocation_effective_at ? new Date(allocation.allocation_effective_at).toLocaleString('en-IN') : '—') +
-        detailRow('कुल समायोजित राशि', allocation.total_allocated === null || allocation.total_allocated === undefined ? '—' : money(allocation.total_allocated)) +
-        (allocationRows ? '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table"><thead><tr><th>बिक्री</th><th>बिक्री तारीख</th><th>स्थिति</th><th>मद</th><th>Allocated</th><th>Reversed Item</th></tr></thead><tbody>' + allocationRows + '</tbody></table></div>' : '<p class="text-secondary small">इस भुगतान के लिए allocation item उपलब्ध नहीं है।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस भुगतान से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (ledgerRows ? '<div class="payment-lifecycle-timeline">' + ledgerRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
