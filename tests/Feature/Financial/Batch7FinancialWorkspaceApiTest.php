@@ -1055,6 +1055,10 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
+        app(SalePostingService::class)->post(
+            $owner, $customer, 'UNPAID', CarbonImmutable::parse('2026-11-20'),
+            '100.00', 'Payment correction visibility sale', 'batch-7-payment-reversal-visibility-sale',
+        );
         $payment = app(PaymentPostingService::class)->post(
             $owner, $customer, '25.00', CarbonImmutable::parse('2026-11-21'),
             'CASH', null, 'Payment correction visibility', 'batch-7-payment-reversal-visibility',
