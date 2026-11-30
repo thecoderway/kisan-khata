@@ -680,7 +680,7 @@ const renderSaleDetails = (sale) => {
     ).join('');
 
     const lifecycleGroups = new Map();
-    ledgerEntries.forEach((entry) => {
+    ledgerEntries.filter((entry) => entry.entry_kind !== 'INTEREST').forEach((entry) => {
         const kind = entry.entry_kind;
         let key = String(entry.id);
         if (kind === 'INTEREST') {
@@ -712,10 +712,6 @@ const renderSaleDetails = (sale) => {
         switch (group.kind) {
         case 'SALE':
             label = 'बिक्री दर्ज';
-            amountCents = debitCents || creditCents;
-            break;
-        case 'INTEREST':
-            label = 'लेट फीस जोड़ी गई';
             amountCents = debitCents || creditCents;
             break;
         case 'CAPITALIZATION':
@@ -772,13 +768,13 @@ const renderSaleDetails = (sale) => {
         (paymentRows
             ? '<section class="mb-4"><h3 class="h4 mb-2">अन्य भुगतानों का बिक्री के अनुसार समायोजन</h3>' +
                 '<p class="text-secondary small">हर भुगतान में से इस बिक्री के लिए जमा हुई कुल राशि दिखाई गई है।</p>' +
-                '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा क्रमांक</th><th>भुगतान तारीख</th><th>माध्यम</th><th class="text-end">इस बिक्री में जमा</th></tr></thead><tbody>' +
-                paymentRows +
+                '<div class="kk-data-table-wrap"><table class="table table-sm financial-table" style="width:100%;table-layout:fixed"><colgroup><col style="width:26%"><col style="width:20%"><col style="width:16%"><col style="width:38%"></colgroup><thead><tr><th style="overflow-wrap:anywhere">जमा क्रमांक</th><th>भुगतान तारीख</th><th>माध्यम</th><th class="text-end">इस बिक्री में जमा</th></tr></thead><tbody>' +
+                paymentRows.replaceAll('<td>', '<td style="overflow-wrap:anywhere">') +
                 '</tbody></table></div></section>'
             : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस बिक्री से जुड़े सभी लेखा-लेन-देन तारीख के क्रम में।</p>' +
-        (lifecycleRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>तारीख</th><th>क्या हुआ</th><th class="text-end">राशि</th></tr></thead><tbody>' + lifecycleRows + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
+        (lifecycleRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table" style="width:100%;table-layout:auto"><colgroup><col style="width:1%"><col><col style="width:1%"></colgroup><thead><tr><th style="white-space:nowrap">तारीख</th><th>क्या हुआ</th><th class="text-end" style="white-space:nowrap">राशि</th></tr></thead><tbody>' + lifecycleRows.replaceAll('<tr><td>', '<tr><td style="white-space:nowrap">') + '</tbody></table></div>' : '<p class="text-secondary small">Ledger entries उपलब्ध नहीं हैं।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section></div>';
 };
