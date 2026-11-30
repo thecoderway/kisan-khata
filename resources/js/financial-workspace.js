@@ -1067,17 +1067,17 @@ if (filtersForm) {
 document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
 document.getElementById('interest-history-customer')?.addEventListener('change', () => { interestHistoryPage = 1; refresh(); });
 document.getElementById('interest-history-refresh')?.addEventListener('click', () => { interestHistoryPage = 1; refresh(); });
+(document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('change', (event) => {
+    const pageSize = event.target.closest('[data-interest-page-size]');
+    if (!pageSize) return;
+    interestHistoryPageSize = Number(pageSize.value);
+    interestHistoryPage = 1;
+    refresh();
+});
 (document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('click', (event) => {
     const page = event.target.closest('[data-interest-page]');
     if (page && !page.disabled) {
         interestHistoryPage = Number(page.dataset.interestPage);
-        refresh();
-        return;
-    }
-    const pageSize = event.target.closest('[data-interest-page-size]');
-    if (pageSize) {
-        interestHistoryPageSize = Number(pageSize.value);
-        interestHistoryPage = 1;
         refresh();
         return;
     }
