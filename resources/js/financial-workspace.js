@@ -260,22 +260,41 @@ const loadLedger = async (signal) => {
     const id = document.getElementById('financial-customer')?.value;
     if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>उस ग्राहक की खाता-बही देखने के लिए ऊपर से चयन करें।</p></div>'; return; }
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
-    const rows = ledgerDisplayRows(payload.data || []).map((entry) => {
+    const displayEntries = ledgerDisplayRows(payload.data || []);
+    const rows = displayEntries.flatMap((entry) => {
         const transactionLabel = entry.display_label
             ? esc(entry.display_label)
             : entry.payment_number
                 ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
                 : entry.entry_kind === 'INTEREST'
-                    ? '<button type="button" class="btn btn-link btn-sm p-0 text-reset" data-interest-breakdown data-breakdown="' + esc(JSON.stringify(entry.sale_breakdown || [])) + '">' +
-                        'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)</button>'
+                    ? 'लेट फीस (' + Number(entry.sale_count || 0) + ' बिक्री)'
                     : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
-        return [
+        const row = [
             date(entry.effective_date), transactionLabel, componentLabel,
             money(entry.debit), money(entry.credit), money(entry.total_balance),
         ];
+        return entry.display_label === 'नगद बिक्री' ? [row, ['', '', '', '', '', '']] : [row];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
+    const feeDetails = displayEntries.filter((entry) => entry.entry_kind === 'INTEREST');
+    if (feeDetails.length) {
+        const sections = feeDetails.map((entry) => {
+            const detailRows = (entry.sale_breakdown || []).map((item) =>
+                '<tr><td>' + esc(item.sale_id) + '</td><td>' + date(item.interval_start_date) +
+                ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
+                '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
+                money(item.posted_interest) + '</td></tr>'
+            ).join('');
+            return '<section class="mx-3 mt-4"><h3 class="h4">' + esc(date(entry.effective_date)) +
+                ' की लेट फीस का विवरण</h3><strong>बिक्री-वार लेट फीस विवरण</strong>' +
+                '<div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
+                '<thead><tr><th>बिक्री ID</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
+                '<tbody>' + (detailRows || '<tr><td colspan="5">विवरण उपलब्ध नहीं है।</td></tr>') +
+                '</tbody></table></div></section>';
+        }).join('');
+        root.insertAdjacentHTML('beforeend', sections);
+    }
     const opening = payload.meta?.opening_balance;
     if (opening) {
         root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
@@ -318,8 +337,9 @@ const printCustomerLedger = async () => {
             const [whole, fraction = ''] = String(value || '0').split('.');
             return (BigInt(whole || '0') * 100n) + BigInt((fraction + '00').slice(0, 2));
         };
-        const totalDebit = rows.reduce((sum, row) => sum + cents(row.debit), 0n);
-        const totalCredit = rows.reduce((sum, row) => sum + cents(row.credit), 0n);
+        const displayRows = ledgerDisplayRows(rows);
+        const totalDebit = displayRows.reduce((sum, row) => sum + cents(row.debit), 0n);
+        const totalCredit = displayRows.reduce((sum, row) => sum + cents(row.credit), 0n);
         const moneyFromCents = (value) => money(Number(value) / 100);
         const transactionLabel = (entry) => {
             if (entry.payment_number) {
