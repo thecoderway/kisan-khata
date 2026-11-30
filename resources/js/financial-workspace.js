@@ -796,7 +796,8 @@ const openDrawer = (kind, data = {}) => {
 document.getElementById('financial-create')?.addEventListener('click', () => openDrawer(section === 'sales' ? 'sale' : 'payment'));
 document.getElementById('financial-ledger-print')?.addEventListener('click', printCustomerLedger);
 document.addEventListener('click', (event) => {
-    const action = event.target.closest('#financial-results [data-financial-action]');
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const action = target?.closest('#financial-results [data-financial-action]');
     if (action) {
         event.preventDefault();
         if (action.dataset.financialAction === 'view-sale') {
@@ -816,7 +817,7 @@ document.addEventListener('click', (event) => {
 
     currentPage = requestedPage;
     refresh({ history: 'push' });
-});
+}, true);
 
 root.addEventListener('click', (event) => {
     const feeToggle = event.target.closest('[data-ledger-fee-toggle]');
