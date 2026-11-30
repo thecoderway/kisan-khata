@@ -56,18 +56,21 @@ const ledgerDisplayRows = (entries = []) => {
 
     rows.forEach((sale) => {
         if (sale.entry_kind !== 'SALE' || Number(sale.debit) <= 0 || !sale.sale_id) return;
+
+        if (sale.sale_payment_choice !== 'PAID') return;
+
+        sale.display_label = 'नगद बिक्री';
+
         const payment = rows.find((entry) =>
             entry.entry_kind === 'PAYMENT'
             && !consumedPayments.has(entry.id)
             && entry.payment_type === 'SALE_DAY_AUTO'
-            && entry.payment_method === 'CASH'
             && entry.effective_date === sale.effective_date
             && (entry.sale_ids || []).some((saleId) => Number(saleId) === Number(sale.sale_id))
             && Number(entry.credit).toFixed(2) === Number(sale.debit).toFixed(2)
         );
         if (!payment) return;
 
-        sale.display_label = 'नगद बिक्री';
         sale.credit = payment.credit;
         sale.total_balance = payment.total_balance;
         sale.principal_balance = payment.principal_balance;
