@@ -145,6 +145,11 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         $this->assertCount(1, $interestRows);
         $this->assertCount(1, $capitalizationRows);
         $this->assertSame(2, $interestRows->first()['sale_count']);
+        $this->assertCount(2, $interestRows->first()['sale_breakdown']);
+        $this->assertEqualsCanonicalizing(
+            [$firstSale->getKey(), $secondSale->getKey()],
+            array_column($interestRows->first()['sale_breakdown'], 'sale_id'),
+        );
         $this->assertSame(2, $capitalizationRows->first()['sale_count']);
         $this->assertSame('INTEREST', $interestRows->first()['component']);
         $this->assertSame('MIXED', $capitalizationRows->first()['component']);
