@@ -62,6 +62,9 @@ class CustomerLedgerController extends Controller
         $saleNumbersById = Sale::query()
             ->whereIn('id', $saleIdsForDisplay)
             ->pluck('sale_number', 'id');
+        $salePaymentChoicesById = Sale::query()
+            ->whereIn('id', $saleIdsForDisplay)
+            ->pluck('sale_payment_choice', 'id');
 
         $groups = [];
         foreach ($entries as $entry) {
@@ -150,6 +153,9 @@ class CustomerLedgerController extends Controller
                 'sale_id' => $saleIds->count() === 1 ? (int) $saleIds->first() : null,
                 'sale_number' => $saleIds->count() === 1
                     ? $saleNumbersById->get((int) $saleIds->first())
+                    : null,
+                'sale_payment_choice' => $saleIds->count() === 1
+                    ? $salePaymentChoicesById->get((int) $saleIds->first())
                     : null,
                 'sale_ids' => $saleIds->map(fn ($id): int => (int) $id)->all(),
                 'ledger_entry_ids' => collect($rawEntries)->map(fn (LedgerEntry $item): int => (int) $item->getKey())->all(),
