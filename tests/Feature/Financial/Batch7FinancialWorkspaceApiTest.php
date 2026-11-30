@@ -1318,7 +1318,6 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         ]);
     }
 
-
     private function context(): array
     {
         $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
