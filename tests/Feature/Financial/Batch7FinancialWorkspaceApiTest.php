@@ -1299,7 +1299,6 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             ->assertJsonPath('meta.opening_balance.total', '100.00');
     }
 
-
     private function context(): array
     {
         $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
