@@ -152,7 +152,7 @@
             </x-slot:footer>
         </x-ui.action-drawer>
     @endif
-    @if (in_array($section, ['sales', 'payments'], true))
+    @if (in_array($section, ['sales', 'payments', 'ledger'], true))
         <x-ui.action-drawer id="financial-action-drawer" title="वित्तीय कार्रवाई" width="wide">
             <x-slot:footer>
                 <button type="button" class="btn btn-outline-secondary" data-drawer-close>रद्द करें</button>

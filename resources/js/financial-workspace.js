@@ -9,7 +9,7 @@ const section = config?.section;
 const api = config?.api;
 const csrf = config?.csrf;
 const filtersForm = document.getElementById('financial-filters');
-const drawerRoot = document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
+const getDrawerRoot = () => document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
 let customers = [];
 let currentShopPolicy = null;
 let interestHistoryPage = 1;
@@ -47,7 +47,84 @@ const customerLifecycleLabel = (customer) => {
 const financialComponentLabel = (value) => ({ PRINCIPAL: 'मूलधन', INTEREST: 'लेट फीस', MIXED: 'मूलधन + लेट फीस' }[value] || value || '—');
 const policyStatusLabel = (value) => ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल', ACTIVE: 'सक्रिय', INACTIVE: 'निष्क्रिय' }[value] || value || '—');
 const waterfallLabel = (value) => ({ PRINCIPAL_FIRST: 'पहले मूलधन', INTEREST_FIRST: 'पहले लेट फीस' }[value] || value || '—');
-const entryKindLabel = (value) => ({ SALE: 'उधार बिक्री', PAYMENT: 'जमा', PAYMENT_REVERSAL: 'जमा वापसी', REVERSAL: 'जमा वापसी', INTEREST: 'लेट फीस', INTEREST_CALCULATION: 'लेट फीस', INTEREST_ADJUSTMENT: 'लेट फीस में सुधार', INTEREST_SETTLEMENT: 'लेट फीस का वार्षिक हिसाब', OPENING_BALANCE: 'प्रारंभिक शेष' }[value] || (String(value || '').startsWith('INTEREST') ? 'लेट फीस' : String(value || '—').replaceAll('_', ' ')));
+const entryKindLabel = (value) => ({ SALE: 'उधार बिक्री', PAYMENT: 'जमा', PAYMENT_REVERSAL: 'जमा वापसी', REVERSAL: 'जमा वापसी', INTEREST: 'लेट फीस', INTEREST_CALCULATION: 'लेट फीस', INTEREST_ADJUSTMENT: 'लेट फीस में सुधार', INTEREST_SETTLEMENT: 'लेट फीस का वार्षिक हिसाब', CAPITALIZATION: 'लेट फीस का मूलधन में समायोजन', OPENING_BALANCE: 'प्रारंभिक शेष' }[value] || (String(value || '').startsWith('INTEREST') ? 'लेट फीस' : String(value || '—').replaceAll('_', ' ')));
+const ledgerDisplayRows = (entries = []) => {
+    const rows = entries
+        .filter((entry) => entry.entry_kind !== 'CAPITALIZATION')
+        .map((entry) => ({ ...entry }));
+    const consumedPayments = new Set();
+
+    rows.forEach((sale) => {
+        if (sale.entry_kind !== 'SALE' || Number(sale.debit) <= 0 || !sale.sale_id) return;
+
+        if (sale.sale_payment_choice !== 'PAID') return;
+
+        sale.display_label = 'नगद बिक्री';
+
+        const payment = rows.find((entry) =>
+            entry.entry_kind === 'PAYMENT'
+            && !consumedPayments.has(entry.id)
+            && entry.payment_type === 'SALE_DAY_AUTO'
+            && entry.effective_date === sale.effective_date
+            && (entry.sale_ids || []).some((saleId) => Number(saleId) === Number(sale.sale_id))
+            && Number(entry.credit).toFixed(2) === Number(sale.debit).toFixed(2)
+        );
+        if (!payment) return;
+
+        sale.credit = payment.credit;
+        sale.total_balance = payment.total_balance;
+        sale.principal_balance = payment.principal_balance;
+        sale.interest_balance = payment.interest_balance;
+        sale.ledger_entry_ids = [...(sale.ledger_entry_ids || []), ...(payment.ledger_entry_ids || [])];
+        consumedPayments.add(payment.id);
+    });
+
+    return rows.filter((entry) => !consumedPayments.has(entry.id));
+};
+const decimalToCents = (value) => {
+    const [whole, fraction = ''] = String(value ?? '0').split('.');
+    const sign = whole.startsWith('-') ? -1n : 1n;
+    const absoluteWhole = whole.replace(/^-/, '');
+    return sign * ((BigInt(absoluteWhole || '0') * 100n) + BigInt((fraction + '00').slice(0, 2)));
+};
+const centsToDecimal = (value) => {
+    const sign = value < 0n ? '-' : '';
+    const absolute = value < 0n ? -value : value;
+    return sign + (absolute / 100n).toString() + '.' + (absolute % 100n).toString().padStart(2, '0');
+};
+const groupSaleBreakdown = (items = []) => {
+    const groups = new Map();
+
+    items.forEach((item) => {
+        const key = JSON.stringify([
+            item.interval_start_date ?? null,
+            item.interval_end_date_exclusive ?? null,
+            Number(item.actual_days ?? 0),
+        ]);
+        const group = groups.get(key) || {
+            interval_start_date: item.interval_start_date,
+            interval_end_date_exclusive: item.interval_end_date_exclusive,
+            actual_days: item.actual_days,
+            sale_ids: [],
+            eligible_principal_cents: 0n,
+            posted_interest_cents: 0n,
+        };
+
+        if (item.sale_id !== null && item.sale_id !== undefined && !group.sale_ids.includes(Number(item.sale_id))) {
+            group.sale_ids.push(Number(item.sale_id));
+        }
+        group.eligible_principal_cents += decimalToCents(item.eligible_principal_basis);
+        group.posted_interest_cents += decimalToCents(item.posted_interest);
+        groups.set(key, group);
+    });
+
+    return [...groups.values()].map((group) => ({
+        ...group,
+        sale_ids: group.sale_ids,
+        eligible_principal_basis: centsToDecimal(group.eligible_principal_cents),
+        posted_interest: centsToDecimal(group.posted_interest_cents),
+    }));
+};
 const paymentTypeLabel = (value) => ({
     NORMAL: 'सामान्य जमा',
     SALE_DAY_AUTO: 'बिक्री के साथ स्वतः जमा',
@@ -127,7 +204,11 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
     }
     root.innerHTML = '<div class="kk-data-table-wrap" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
-        '</tr></thead><tbody>' + rows.map((row) => '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>').join('') +
+        '</tr></thead><tbody>' + rows.map((item) => {
+            const row = Array.isArray(item) ? item : item.cells;
+            return '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>' +
+                (Array.isArray(item) || !item.after ? '' : item.after);
+        }).join('') +
         '</tbody></table></div>';
 };
 const renderPagination = (meta = {}) => {
@@ -232,15 +313,52 @@ const loadLedger = async (signal) => {
     const id = document.getElementById('financial-customer')?.value;
     if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>उस ग्राहक की खाता-बही देखने के लिए ऊपर से चयन करें।</p></div>'; return; }
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
-    const rows = (payload.data || []).map((entry) => {
-        const transactionLabel = entry.payment_number
-            ? (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number)
-            : esc(entryKindLabel(entry.entry_kind));
+    const displayEntries = ledgerDisplayRows(payload.data || []);
+    let feeRowIndex = 0;
+    const rows = displayEntries.flatMap((entry) => {
+        const groupedBreakdown = entry.entry_kind === 'INTEREST'
+            ? groupSaleBreakdown(entry.sale_breakdown || [])
+            : [];
+        const feeDetailsId = 'ledger-fee-details-' + (++feeRowIndex);
+        const hasFeeDetails = entry.entry_kind === 'INTEREST' && groupedBreakdown.length > 0;
+        const saleId = entry.sale_id || (Array.isArray(entry.sale_ids) && entry.sale_ids.length === 1 ? entry.sale_ids[0] : null);
+        const transactionLabel = entry.display_label === 'नगद बिक्री' && saleId
+            ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(saleId) + '">' +
+                esc(entry.display_label) + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
+            : entry.payment_number && entry.payment_id
+                ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-payment" data-id="' + esc(entry.payment_id) + '">' +
+                    (entry.payment_type === 'REVERSAL' ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + esc(entry.payment_number) + '</button>'
+                : entry.entry_kind === 'SALE' && saleId
+                    ? '<button type="button" class="btn btn-link p-0 align-baseline" data-financial-action="view-sale" data-id="' + esc(saleId) + '">उधार बिक्री' + (entry.sale_number ? ' ' + esc(entry.sale_number) : '') + '</button>'
+                    : entry.display_label
+                        ? esc(entry.display_label)
+                        : entry.entry_kind === 'INTEREST'
+                        ? (hasFeeDetails
+                            ? '<button type="button" class="btn btn-link p-0 align-baseline" data-ledger-fee-toggle="' + feeDetailsId + '" aria-expanded="false" aria-controls="' + feeDetailsId + '">लेट फीस (' + groupedBreakdown.length + ' बिक्री) <span class="ti ti-chevron-down ms-1" aria-hidden="true"></span></button>'
+                            : 'लेट फीस (0 बिक्री)')
+                        : esc(entryKindLabel(entry.entry_kind));
         const componentLabel = esc(financialComponentLabel(entry.component));
-        return [
+        const row = [
             date(entry.effective_date), transactionLabel, componentLabel,
             money(entry.debit), money(entry.credit), money(entry.total_balance),
         ];
+        const detailRows = groupedBreakdown.map((item, index) =>
+            '<tr><td>' + (index + 1) + '</td><td>' + date(item.interval_start_date) +
+            ' – ' + date(item.interval_end_date_exclusive) + '</td><td>' + esc(item.actual_days) +
+            '</td><td>' + money(item.eligible_principal_basis) + '</td><td>' +
+            money(item.posted_interest) + '</td></tr>'
+        ).join('');
+        const detailTable = hasFeeDetails
+            ? '<tr id="' + feeDetailsId + '" data-ledger-fee-details="' + feeDetailsId + '" hidden><td colspan="6">' +
+                '<section class="py-2"><strong>' + esc(date(entry.effective_date)) +
+                ' की लेट फीस का विवरण</strong><div class="kk-data-table-wrap mt-2"><table class="table table-sm financial-table mb-0">' +
+                '<thead><tr><th>क्रमांक</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead>' +
+                '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
+            : '';
+        const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
+        return entry.display_label === 'नगद बिक्री'
+            ? [mainRow, ['', '', '', '', '', '']]
+            : [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
     const opening = payload.meta?.opening_balance;
@@ -285,8 +403,9 @@ const printCustomerLedger = async () => {
             const [whole, fraction = ''] = String(value || '0').split('.');
             return (BigInt(whole || '0') * 100n) + BigInt((fraction + '00').slice(0, 2));
         };
-        const totalDebit = rows.reduce((sum, row) => sum + cents(row.debit), 0n);
-        const totalCredit = rows.reduce((sum, row) => sum + cents(row.credit), 0n);
+        const displayRows = ledgerDisplayRows(rows);
+        const totalDebit = displayRows.reduce((sum, row) => sum + cents(row.debit), 0n);
+        const totalCredit = displayRows.reduce((sum, row) => sum + cents(row.credit), 0n);
         const moneyFromCents = (value) => money(Number(value) / 100);
         const transactionLabel = (entry) => {
             if (entry.payment_number) {
@@ -295,19 +414,36 @@ const printCustomerLedger = async () => {
                     || entry.payment_type === 'REVERSAL';
                 return (reversal ? 'भुगतान रिवर्सल' : 'भुगतान') + ' · ' + entry.payment_number;
             }
+            if (entry.entry_kind === 'SALE' && entry.sale_number) {
+                return 'उधार बिक्री ' + entry.sale_number;
+            }
+            if (entry.entry_kind === 'INTEREST') {
+                return 'लेट फीस (' + groupSaleBreakdown(entry.sale_breakdown || []).length + ' बिक्री)';
+            }
             return entryKindLabel(entry.entry_kind);
         };
         const componentLabel = (entry) => financialComponentLabel(entry.component);
-        const tableRows = rows.map((entry) => '<tr>' +
-            '<td>' + esc(date(entry.effective_date)) + '</td>' +
-            '<td>' + esc(transactionLabel(entry)) + '</td>' +
-            '<td>' + esc(componentLabel(entry)) + '</td>' +
-            '<td class="number">' + esc(money(entry.debit)) + '</td>' +
-            '<td class="number">' + esc(money(entry.credit)) + '</td>' +
-            '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
-            '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
-            '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
-            '</tr>').join('');
+        const tableRows = ledgerDisplayRows(rows).map((entry) => {
+            const breakdownRows = (entry.entry_kind === 'INTEREST' ? groupSaleBreakdown(entry.sale_breakdown || []) : []).map((item, index) =>
+                '<tr><td>' + (index + 1) + '</td><td>' + esc(date(item.interval_start_date)) +
+                ' – ' + esc(date(item.interval_end_date_exclusive)) + '</td><td class="number">' +
+                esc(item.actual_days) + '</td><td class="number">' + esc(money(item.eligible_principal_basis)) +
+                '</td><td class="number">' + esc(money(item.posted_interest)) + '</td></tr>'
+            ).join('');
+            const breakdown = breakdownRows
+                ? '<tr><td colspan="8"><strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong><br><strong>बिक्री-वार लेट फीस विवरण</strong><table><thead><tr><th>क्रमांक</th><th>अवधि</th><th>दिन</th><th>योग्य मूलधन</th><th>लेट फीस</th></tr></thead><tbody>' + breakdownRows + '</tbody></table></td></tr>'
+                : '';
+            return '<tr>' +
+                '<td>' + esc(date(entry.effective_date)) + '</td>' +
+                '<td>' + esc(entry.display_label || transactionLabel(entry)) + '</td>' +
+                '<td>' + esc(componentLabel(entry)) + '</td>' +
+                '<td class="number">' + esc(money(entry.debit)) + '</td>' +
+                '<td class="number">' + esc(money(entry.credit)) + '</td>' +
+                '<td class="number">' + esc(money(entry.principal_balance)) + '</td>' +
+                '<td class="number">' + esc(money(entry.interest_balance)) + '</td>' +
+                '<td class="number">' + esc(money(entry.total_balance)) + '</td>' +
+                '</tr>' + breakdown;
+        }).join('');
         const rangeLabel = from || to
             ? (from ? date(from) : 'शुरुआत से') + ' — ' + (to ? date(to) : 'आज तक')
             : 'सभी लेन-देन';
@@ -611,6 +747,7 @@ const renderPaymentDetails = (payment) => {
         '</div>';
 };
 const openPaymentDetails = async (paymentId) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
@@ -626,6 +763,7 @@ const openPaymentDetails = async (paymentId) => {
     }
 };
 const openSaleDetails = async (saleId) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
@@ -641,6 +779,7 @@ const openSaleDetails = async (saleId) => {
     }
 };
 const openDrawer = (kind, data = {}) => {
+    const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const title = kind === 'sale' ? 'नई बिक्री' : kind === 'payment' ? 'नया भुगतान' : kind === 'revise-sale' ? 'बिक्री विवरण संशोधन' : 'भुगतान सुधार';
@@ -661,6 +800,18 @@ const openDrawer = (kind, data = {}) => {
 document.getElementById('financial-create')?.addEventListener('click', () => openDrawer(section === 'sales' ? 'sale' : 'payment'));
 document.getElementById('financial-ledger-print')?.addEventListener('click', printCustomerLedger);
 document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const action = target?.closest('#financial-results [data-financial-action]');
+    if (action) {
+        event.preventDefault();
+        if (action.dataset.financialAction === 'view-sale') {
+            openSaleDetails(action.dataset.id);
+        } else if (action.dataset.financialAction === 'view-payment') {
+            openPaymentDetails(action.dataset.id);
+        }
+        return;
+    }
+
     const pageButton = event.target.closest('#financial-results [data-financial-page]');
     if (!pageButton) return;
 
@@ -670,27 +821,19 @@ document.addEventListener('click', (event) => {
 
     currentPage = requestedPage;
     refresh({ history: 'push' });
-});
+}, true);
 
 root.addEventListener('click', (event) => {
-    const action = event.target.closest('[data-financial-action]');
-    if (action) {
-        if (action.dataset.financialAction === 'view-sale') {
-            openSaleDetails(action.dataset.id);
-            return;
+    const feeToggle = event.target.closest('[data-ledger-fee-toggle]');
+    if (feeToggle) {
+        const details = root.querySelector('[data-ledger-fee-details="' + feeToggle.dataset.ledgerFeeToggle + '"]');
+        if (details) {
+            const expanded = feeToggle.getAttribute('aria-expanded') === 'true';
+            details.hidden = expanded;
+            feeToggle.setAttribute('aria-expanded', String(!expanded));
+            const icon = feeToggle.querySelector('.ti');
+            if (icon) icon.className = 'ti ' + (expanded ? 'ti-chevron-down' : 'ti-chevron-up') + ' ms-1';
         }
-        if (action.dataset.financialAction === 'view-payment') {
-            openPaymentDetails(action.dataset.id);
-            return;
-        }
-        openDrawer(action.dataset.financialAction, {
-            id: action.dataset.id,
-            customerId: action.dataset.customerId,
-            description: action.dataset.description,
-            paymentNumber: action.dataset.paymentNumber,
-            paymentAmount: action.dataset.paymentAmount,
-            customerName: action.dataset.customerName,
-        });
         return;
     }
     if (event.target.closest('[data-financial-retry]')) refresh();

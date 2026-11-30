@@ -4,7 +4,9 @@ namespace App\Modules\Financial\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\InterestCalculationItem;
 use App\Models\LedgerEntry;
+use App\Models\Sale;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,17 +35,48 @@ class CustomerLedgerController extends Controller
             ->where('shop_id', $customer->shop_id)
             ->where('customer_id', $customer->getKey())
             ->orderBy('effective_date')
+            ->orderBy('financial_transaction_id')
             ->orderBy('sequence_number')
             ->orderBy('id')
             ->get();
+
+        $interestEntryIds = $entries
+            ->where('entry_kind', 'INTEREST')
+            ->pluck('id')
+            ->all();
+        $interestItemsByLedgerEntry = InterestCalculationItem::query()
+            ->where('customer_id', $customer->getKey())
+            ->whereIn('ledger_entry_id', $interestEntryIds)
+            ->get([
+                'ledger_entry_id', 'sale_id', 'interval_start_date',
+                'interval_end_date_exclusive', 'actual_days',
+                'eligible_principal_basis', 'posted_interest',
+            ])
+            ->groupBy('ledger_entry_id');
+
+        $saleIdsForDisplay = $entries->pluck('sale_id')
+            ->merge($interestItemsByLedgerEntry->flatten()->pluck('sale_id'))
+            ->filter()
+            ->unique()
+            ->values();
+        $saleNumbersById = Sale::query()
+            ->whereIn('id', $saleIdsForDisplay)
+            ->pluck('sale_number', 'id');
+        $salePaymentChoicesById = Sale::query()
+            ->whereIn('id', $saleIdsForDisplay)
+            ->pluck('sale_payment_choice', 'id');
 
         $groups = [];
         foreach ($entries as $entry) {
             $isPayment = $entry->payment_id !== null
                 && in_array($entry->entry_kind, ['PAYMENT', 'REVERSAL'], true);
+            $isInterestPosting = $entry->payment_id === null
+                && in_array($entry->entry_kind, ['INTEREST', 'CAPITALIZATION'], true);
             $groupKey = $isPayment
                 ? $entry->entry_kind.':'.$entry->payment_id
-                : 'ledger:'.$entry->getKey();
+                : ($isInterestPosting
+                    ? $entry->entry_kind.':'.$entry->financial_transaction_id.':'.$entry->effective_date->toDateString()
+                    : 'ledger:'.$entry->getKey());
 
             if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
@@ -95,6 +128,20 @@ class CustomerLedgerController extends Controller
             $payment = $first->payment;
             $components = collect($rawEntries)->pluck('component')->unique()->values();
             $saleIds = collect($rawEntries)->pluck('sale_id')->filter()->unique()->values();
+            $interestItems = collect($rawEntries)
+                ->flatMap(fn (LedgerEntry $item) => $interestItemsByLedgerEntry->get($item->getKey(), collect()))
+                ->values();
+            if ($first->entry_kind === 'INTEREST' && $interestItems->isNotEmpty()) {
+                $saleIds = $interestItems->pluck('sale_id')->filter()->unique()->values();
+            }
+            $saleBreakdown = $interestItems->map(fn (InterestCalculationItem $item): array => [
+                'sale_id' => (int) $item->sale_id,
+                'interval_start_date' => $item->interval_start_date?->toDateString(),
+                'interval_end_date_exclusive' => $item->interval_end_date_exclusive?->toDateString(),
+                'actual_days' => (int) $item->actual_days,
+                'eligible_principal_basis' => (string) $item->eligible_principal_basis,
+                'posted_interest' => (string) $item->posted_interest,
+            ])->all();
 
             $displayRows[] = [
                 'id' => (int) $first->getKey(),
@@ -104,6 +151,12 @@ class CustomerLedgerController extends Controller
                     : $first->entry_kind,
                 'component' => $components->count() > 1 ? 'MIXED' : $first->component,
                 'sale_id' => $saleIds->count() === 1 ? (int) $saleIds->first() : null,
+                'sale_number' => $saleIds->count() === 1
+                    ? $saleNumbersById->get((int) $saleIds->first())
+                    : null,
+                'sale_payment_choice' => $saleIds->count() === 1
+                    ? $salePaymentChoicesById->get((int) $saleIds->first())
+                    : null,
                 'sale_ids' => $saleIds->map(fn ($id): int => (int) $id)->all(),
                 'ledger_entry_ids' => collect($rawEntries)->map(fn (LedgerEntry $item): int => (int) $item->getKey())->all(),
                 'payment_id' => $first->payment_id,
@@ -112,6 +165,10 @@ class CustomerLedgerController extends Controller
                 'payment_method' => $payment?->payment_method,
                 'description' => $payment?->description,
                 'allocation_count' => count($rawEntries),
+                'sale_count' => $first->entry_kind === 'INTEREST' && $interestItems->isNotEmpty()
+                    ? $interestItems->pluck('sale_id')->filter()->unique()->count()
+                    : $saleIds->count(),
+                'sale_breakdown' => $saleBreakdown,
                 'debit' => (string) $group['debit']->toScale(2),
                 'credit' => (string) $group['credit']->toScale(2),
                 'principal_debit' => (string) $group['principal_debit']->toScale(2),

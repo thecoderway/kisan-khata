@@ -60,6 +60,10 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             $owner, $first, '20.00', CarbonImmutable::parse('2026-11-21'),
             'CASH', null, 'Shop-wide Staff read test', 'batch-7-staff-payment',
         );
+        $cashSale = app(SalePostingService::class)->post(
+            $owner, $first, 'PAID', CarbonImmutable::parse('2026-11-22'),
+            '50.00', 'Shop-wide cash sale display test', 'batch-7-staff-cash-sale',
+        );
 
         $staff = User::factory()->create([
             'shop_id' => $shop->getKey(), 'role' => User::ROLE_STAFF, 'is_active' => true,
@@ -67,7 +71,15 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         Sanctum::actingAs($staff, ['app']);
 
         $this->getJson('/api/v1/customers/'.$first->getKey().'/ledger')->assertOk()
-            ->assertJsonFragment(['sale_id' => $sale->getKey()]);
+            ->assertJsonFragment([
+                'sale_id' => $sale->getKey(),
+                'sale_payment_choice' => 'UNPAID',
+            ]);
+        $this->getJson('/api/v1/customers/'.$first->getKey().'/ledger')->assertOk()
+            ->assertJsonFragment([
+                'sale_id' => $cashSale->getKey(),
+                'sale_payment_choice' => 'PAID',
+            ]);
         $this->getJson('/api/v1/customers/'.$secondId.'/ledger')->assertOk();
         $this->getJson('/api/v1/customers/'.$foreign->getKey().'/ledger')->assertNotFound();
         $this->getJson('/api/v1/sales')->assertOk()->assertJsonFragment(['sale_number' => $sale->sale_number]);
@@ -110,6 +122,61 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         $this->assertSame('PAYMENT', $paymentRows->first()['entry_kind']);
         $this->assertSame('70.00', $paymentRows->first()['principal_credit']);
         $this->assertSame(3, $response->json('meta.total'));
+    }
+
+    public function test_customer_ledger_consolidates_interest_and_capitalization_by_calculation_date(): void
+    {
+        [$shop, $owner, $customer] = $this->context();
+        $this->createPolicy($shop, $owner);
+        DB::table('interest_policy_versions')->where('shop_id', $shop->getKey())->update([
+            'monthly_rate_percent' => '3.00000000',
+            'grace_days' => 0,
+            'capitalization_enabled' => true,
+        ]);
+
+        $firstSale = app(SalePostingService::class)->post(
+            $owner, $customer, 'UNPAID', CarbonImmutable::parse('2026-11-01'),
+            '100.00', 'First interest sale', 'batch-consolidated-interest-first',
+        );
+        $secondSale = app(SalePostingService::class)->post(
+            $owner, $customer, 'UNPAID', CarbonImmutable::parse('2026-11-02'),
+            '200.00', 'Second interest sale', 'batch-consolidated-interest-second',
+        );
+
+        app(PaymentPostingService::class)->post(
+            $owner, $customer, '1.00', CarbonImmutable::parse('2026-11-30'),
+            'CASH', null, 'Trigger consolidated interest calculation',
+            'batch-consolidated-interest-trigger',
+        );
+
+        Sanctum::actingAs($owner, ['app']);
+        $response = $this->getJson('/api/v1/customers/'.$customer->getKey().'/ledger')->assertOk();
+        $interestRows = collect($response->json('data'))->where('entry_kind', 'INTEREST')->values();
+        $capitalizationRows = collect($response->json('data'))->where('entry_kind', 'CAPITALIZATION')->values();
+
+        $this->assertCount(1, $interestRows);
+        $this->assertCount(1, $capitalizationRows);
+        $this->assertSame(2, $interestRows->first()['sale_count']);
+        $this->assertCount(2, $interestRows->first()['sale_breakdown']);
+        $this->assertEqualsCanonicalizing(
+            [$firstSale->getKey(), $secondSale->getKey()],
+            array_column($interestRows->first()['sale_breakdown'], 'sale_id'),
+        );
+        $this->assertSame(2, $capitalizationRows->first()['sale_count']);
+        $this->assertSame('INTEREST', $interestRows->first()['component']);
+        $this->assertSame('MIXED', $capitalizationRows->first()['component']);
+        $this->assertSame($interestRows->first()['debit'], $capitalizationRows->first()['debit']);
+        $this->assertSame($interestRows->first()['debit'], $capitalizationRows->first()['credit']);
+        $this->assertEqualsCanonicalizing(
+            [$firstSale->getKey(), $secondSale->getKey()],
+            $interestRows->first()['sale_ids'],
+        );
+        $this->assertEqualsCanonicalizing(
+            [$firstSale->getKey(), $secondSale->getKey()],
+            $capitalizationRows->first()['sale_ids'],
+        );
+        $this->assertDatabaseCount('interest_calculation_items', 2);
+        $this->assertDatabaseCount('ledger_entries', 9);
     }
 
     public function test_first_party_web_session_can_use_stateful_financial_api(): void
