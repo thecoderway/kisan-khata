@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\InterestCalculationItem;
 use App\Models\LedgerEntry;
+use App\Models\Sale;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,15 @@ class CustomerLedgerController extends Controller
                 'eligible_principal_basis', 'posted_interest',
             ])
             ->groupBy('ledger_entry_id');
+
+        $saleIdsForDisplay = $entries->pluck('sale_id')
+            ->merge($interestItemsByLedgerEntry->flatten()->pluck('sale_id'))
+            ->filter()
+            ->unique()
+            ->values();
+        $saleNumbersById = Sale::query()
+            ->whereIn('id', $saleIdsForDisplay)
+            ->pluck('sale_number', 'id');
 
         $groups = [];
         foreach ($entries as $entry) {
@@ -138,6 +148,9 @@ class CustomerLedgerController extends Controller
                     : $first->entry_kind,
                 'component' => $components->count() > 1 ? 'MIXED' : $first->component,
                 'sale_id' => $saleIds->count() === 1 ? (int) $saleIds->first() : null,
+                'sale_number' => $saleIds->count() === 1
+                    ? $saleNumbersById->get((int) $saleIds->first())
+                    : null,
                 'sale_ids' => $saleIds->map(fn ($id): int => (int) $id)->all(),
                 'ledger_entry_ids' => collect($rawEntries)->map(fn (LedgerEntry $item): int => (int) $item->getKey())->all(),
                 'payment_id' => $first->payment_id,
