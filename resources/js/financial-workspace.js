@@ -138,6 +138,7 @@ const paymentTypeBadgeClass = (value) => ({
 }[value] || 'secondary');
 const interestPaymentStatusLabel = (payment) => ({
     NORMAL: 'सामान्य जमा',
+    SALE_DAY_AUTO: 'बिक्री के साथ नगद जमा',
     REVERSED: 'रिवर्स किया गया',
     REPLACED: 'रिवर्स करके नई जमा से बदला गया',
     REVERSAL: 'रिवर्सल जमा',
@@ -145,6 +146,7 @@ const interestPaymentStatusLabel = (payment) => ({
 }[payment?.status] || paymentTypeLabel(payment?.payment_type) || 'जमा');
 const interestPaymentStatusClass = (status) => ({
     NORMAL: 'success',
+    SALE_DAY_AUTO: 'info',
     REVERSED: 'danger',
     REPLACED: 'warning',
     REVERSAL: 'danger',
