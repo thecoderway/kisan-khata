@@ -8,6 +8,7 @@ use App\Models\InterestCalculationRun;
 use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -165,7 +166,7 @@ class InterestCalculationHistoryController extends Controller
 
     /**
      * @param  iterable<Payment|null>  $payments
-     * @return array{reversals:\Illuminate\Support\Collection,replacements:\Illuminate\Support\Collection}
+     * @return array{reversals:Collection,replacements:Collection}
      */
     private function relatedPaymentsFor(iterable $payments): array
     {
