@@ -227,9 +227,10 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('data.0.reference_number', 'REPORT-REPLACEMENT')
             ->assertJsonPath('data.0.description', 'Replacement receipt')
             ->assertJsonPath('data.0.replacement_for_payment_number', $original->payment_number)
+            ->assertJsonPath('summary.gross_receipts', '40.00')
             ->assertJsonPath('summary.normal_receipts', '20.00')
             ->assertJsonPath('summary.reversals', '20.00')
-            ->assertJsonPath('summary.net_collection', '0.00')
+            ->assertJsonPath('summary.net_collection', '20.00')
             ->assertJsonPath('summary.unverified_replacements', '20.00')
             ->assertJsonPath('summary.replacement_count', 1)
             ->assertJsonPath('summary.auto_settlements', '50.00');
