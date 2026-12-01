@@ -59,7 +59,16 @@ test('renders all report types with their own columns and escapes untrusted valu
         const html = buildFinancialReportPrintHtml({
             report,
             rows,
-            summary: { grand_total: '12.00', record_count: 1 },
+            summary: report === 'payments'
+                ? {
+                    normal_receipts: '10.00',
+                    reversals: '2.00',
+                    net_collection: '8.00',
+                    unverified_replacements: '1.00',
+                    replacement_count: 1,
+                    auto_settlements: '0.00',
+                }
+                : { grand_total: '12.00', record_count: 1 },
             filters: { customer: '<script>' },
             shopName: 'Test Shop',
         });
