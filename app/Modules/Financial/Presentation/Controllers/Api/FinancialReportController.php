@@ -34,6 +34,13 @@ class FinancialReportController extends Controller
 
         $shopId = $currentShop->require()->getKey();
         $history = DB::table('ledger_entries')->select('customer_id')->where('shop_id', $shopId)->groupBy('customer_id');
+        $lastInterestCalculations = DB::table('interest_calculation_runs')
+            ->select('customer_id')
+            ->selectRaw('MAX(cutoff_date_exclusive) AS last_interest_calculation_date')
+            ->where('shop_id', $shopId)
+            ->where('status', 'COMPLETED')
+            ->whereDate('cutoff_date_exclusive', '<=', $filters['as_of'])
+            ->groupBy('customer_id');
 
         $ledger = DB::table('ledger_entries')
             ->select('customer_id')
@@ -46,10 +53,12 @@ class FinancialReportController extends Controller
         $query = DB::table('customers as c')
             ->joinSub($history, 'history', fn ($join) => $join->on('history.customer_id', '=', 'c.id'))
             ->leftJoinSub($ledger, 'balances', fn ($join) => $join->on('balances.customer_id', '=', 'c.id'))
+            ->leftJoinSub($lastInterestCalculations, 'last_interest_calculation', fn ($join) => $join->on('last_interest_calculation.customer_id', '=', 'c.id'))
             ->where('c.shop_id', $shopId)
             ->select([
                 'c.id as customer_id', 'c.name_original', 'c.name_hi', 'c.name_en',
                 'c.mobile', 'c.status', 'c.deleted_at',
+                'last_interest_calculation.last_interest_calculation_date',
             ])
             ->selectRaw('CAST(COALESCE(balances.principal_balance, 0) AS DECIMAL(20,2)) AS principal')
             ->selectRaw('CAST(COALESCE(balances.interest_balance, 0) AS DECIMAL(20,2)) AS interest')
