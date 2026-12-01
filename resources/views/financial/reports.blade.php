@@ -222,22 +222,48 @@
             gross_receipts: 'कुल उधारी प्राप्त',
             reversals: 'पेमेंट रीवर्सल',
             net_collection: 'कुल शुद्ध उधारी प्राप्त',
-            replacement_count: 'बदली गई जमा (संख्या)',
+            replacement_count: 'बदली गई जमा',
             auto_settlements: 'बिक्री के नगद जमा',
         };
-        const paymentSummaryOrder = ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements'];
-        const entries = state.report === 'payments'
-            ? paymentSummaryOrder.filter((key) => Object.hasOwn(summary || {}, key)).map((key) => [key, summary[key]])
-            : Object.entries(summary || {});
-        $('report-summary').innerHTML = entries.map(([key, value]) =>
-            '<div class="d-inline-block me-4 mb-2' + (key === 'auto_settlements' ? ' deposit-summary-auto-settlement rounded border border-success-subtle bg-success-subtle text-success-emphasis p-2' : '') + '"><div class="' + (key === 'auto_settlements' ? 'small' : 'text-secondary small') + '">' +
-            (labels[key] || key) + '</div><strong>' +
-            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value))) +
-            '</strong></div>'
-        ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+        const displayValue = (key, value) => key === 'replacement_count'
+            ? safe(value)
+            : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value));
+        const card = (key, value, color, extra = '') =>
+            '<div class="rounded border p-3 ' + color + '" style="flex: 1 1 13rem; min-width: 13rem;">' +
+                '<div class="small fw-medium">' + labels[key] + '</div>' +
+                '<strong class="fs-5">' + displayValue(key, value) + '</strong>' +
+                extra +
+            '</div>';
+
         if (state.report === 'payments') {
-            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
+            const hasFormula = ['gross_receipts', 'reversals', 'net_collection']
+                .every((key) => Object.hasOwn(summary || {}, key));
+            const autoSettlement = Object.hasOwn(summary || {}, 'auto_settlements')
+                ? '<div class="mb-3">' +
+                    card('auto_settlements', summary.auto_settlements, 'border-success-subtle bg-success-subtle text-success-emphasis') +
+                  '</div>'
+                : '';
+            const replacementCount = Object.hasOwn(summary || {}, 'replacement_count')
+                ? '<div class="small mt-1">बदली गई जमा: <strong>' + displayValue('replacement_count', summary.replacement_count) + '</strong></div>'
+                : '';
+            const formula = hasFormula
+                ? '<div class="d-flex flex-wrap align-items-stretch gap-2">' +
+                    card('gross_receipts', summary.gross_receipts, 'border-primary-subtle bg-primary-subtle text-primary-emphasis') +
+                    '<div class="d-flex align-items-center justify-content-center px-1 fs-2 fw-bold text-secondary" aria-label="घटाएँ">−</div>' +
+                    card('reversals', summary.reversals, 'border-danger-subtle bg-danger-subtle text-danger-emphasis', replacementCount) +
+                    '<div class="d-flex align-items-center justify-content-center px-1 fs-2 fw-bold text-secondary" aria-label="बराबर">=</div>' +
+                    card('net_collection', summary.net_collection, 'border-success-subtle bg-success-subtle text-success-emphasis') +
+                  '</div>'
+                : '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+            const explanation = '<div class="alert alert-info mb-0 mt-3" role="note"><strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
+            $('report-summary').innerHTML = autoSettlement + formula + explanation;
+            return;
         }
+
+        $('report-summary').innerHTML = Object.entries(summary || {}).map(([key, value]) =>
+            '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
+            key + '</div><strong>' + displayValue(key, value) + '</strong></div>'
+        ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
     }
 
     function render(payload) {
