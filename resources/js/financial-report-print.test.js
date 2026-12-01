@@ -61,9 +61,10 @@ test('renders all report types with their own columns and escapes untrusted valu
             rows,
             summary: report === 'payments'
                 ? {
-                    normal_receipts: '10.00',
+                    gross_receipts: '11.00',
                     reversals: '2.00',
-                    net_collection: '8.00',
+                    net_collection: '9.00',
+                    normal_receipts: '10.00',
                     unverified_replacements: '1.00',
                     replacement_count: 1,
                     auto_settlements: '0.00',
@@ -86,7 +87,7 @@ test('renders all report types with their own columns and escapes untrusted valu
             assert.match(html, /UTR-123/);
             assert.match(html, /दुकान भुगतान/);
             assert.match(html, /पुरानी जमा: P-OLD/);
-            assert.match(html, /शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है।/);
+            assert.match(html, /कुल जमा प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं।/);
         }
         else if (report !== 'sales') assert.doesNotMatch(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
     }
