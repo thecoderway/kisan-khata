@@ -51,6 +51,58 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.gross_sales', '200.00');
     }
 
+    public function test_sales_report_shows_net_principal_collected_and_remaining_including_auto_payment_and_reversal(): void
+    {
+        [$shop, $owner, $customer] = $this->context();
+        $this->createPolicy($shop, $owner);
+
+        app(SalePostingService::class)->post(
+            $owner, $customer, Sale::PAYMENT_CHOICE_PAID,
+            CarbonImmutable::parse('2026-11-01'), '50.00', 'Paid report sale', 'report-summary-paid-sale',
+        );
+        $partialSale = app(SalePostingService::class)->post(
+            $owner, $customer, Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'), '100.00', 'Partial report sale', 'report-summary-partial-sale',
+        );
+        $payment = app(PaymentPostingService::class)->post(
+            $owner, $customer, '30.00', CarbonImmutable::parse('2026-11-02'),
+            'CASH', null, 'Partial principal receipt', 'report-summary-principal-payment',
+        );
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->getJson('/api/v1/reports/sales?per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('summary.sale_count', 2)
+            ->assertJsonPath('summary.gross_sales', '150.00')
+            ->assertJsonPath('summary.collected_amount', '80.00')
+            ->assertJsonPath('summary.remaining_amount', '70.00')
+            ->assertJsonPath('summary.paid_sales_amount', '50.00')
+            ->assertJsonPath('summary.partially_paid_sales_amount', '100.00')
+            ->assertJsonPath('summary.unpaid_sales_amount', '0.00');
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $partialSale->getKey(),
+            'payment_status' => Sale::PAYMENT_STATUS_PARTIALLY_PAID,
+        ]);
+
+        app(PaymentReversalService::class)->correct(
+            $owner, $customer, $payment, 'Reverse report test payment', 'report-summary-reversal',
+        );
+
+        $this->getJson('/api/v1/reports/sales')
+            ->assertOk()
+            ->assertJsonPath('summary.gross_sales', '150.00')
+            ->assertJsonPath('summary.collected_amount', '50.00')
+            ->assertJsonPath('summary.remaining_amount', '100.00')
+            ->assertJsonPath('summary.paid_sales_amount', '50.00')
+            ->assertJsonPath('summary.partially_paid_sales_amount', '0.00')
+            ->assertJsonPath('summary.unpaid_sales_amount', '100.00')
+            ->assertJsonPath('data.0.collected_amount', '0.00')
+            ->assertJsonPath('data.0.remaining_amount', '100.00');
+    }
+
     public function test_outstanding_report_uses_ledger_as_of_and_includes_zero_balance_customer(): void
     {
         [$shop, $owner, $customer] = $this->context();
