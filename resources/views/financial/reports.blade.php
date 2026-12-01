@@ -238,10 +238,12 @@
                 cell(r.name_hi || r.name_original || r.name_en) + cell(r.deleted_at ? 'हटाया गया' : reportStatusLabel(r.status)) +
                 cell(money(r.principal)) + cell(money(r.interest)) + cell(money(r.total)) + '</tr>').join('') || '<tr><td colspan="5" class="p-4 text-secondary">इस तारीख तक कोई वित्तीय इतिहास नहीं मिला।</td></tr>';
         } else if (report === 'sales') {
-            columns = ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'राशि'];
+            columns = ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
             $('report-body').innerHTML = rows.map((r) => '<tr>' + cell(r.sale_number) + cell(r.sale_date) +
-                cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(saleStatusLabel(r.payment_status)) + cell(money(r.amount)) + '</tr>').join('') || '<tr><td colspan="5" class="p-4 text-secondary">कोई बिक्री रिकॉर्ड नहीं मिला।</td></tr>';
+                cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(saleStatusLabel(r.payment_status)) +
+                cell(money(r.amount)) + cell(money(r.collected_amount)) + cell(money(r.remaining_amount)) + '</tr>').join('') ||
+                '<tr><td colspan="7" class="p-4 text-secondary">कोई बिक्री रिकॉर्ड नहीं मिला।</td></tr>';
         } else if (report === 'payments') {
             columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'लिंक'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
@@ -257,7 +259,23 @@
                 cell(r.monthly_rate_percent) + cell(money(r.eligible_principal_basis)) + cell(money(r.posted_interest)) + cell(r.ledger_entry_id) + '</tr>').join('') ||
                 '<tr><td colspan="11" class="p-4 text-secondary">लेट फीस की कोई पूर्ण गणना नहीं मिली।</td></tr>';
         }
-        summaryCards(payload.summary);
+        if (report === 'sales') {
+            const labels = {
+                sale_count: 'कुल बिक्री (संख्या)',
+                gross_sales: 'कुल बिक्री राशि',
+                collected_amount: 'कुल जमा राशि',
+                remaining_amount: 'कुल बाकी राशि',
+                paid_sales_amount: 'पूर्ण जमा बिक्री',
+                partially_paid_sales_amount: 'आंशिक जमा बिक्री',
+                unpaid_sales_amount: 'उधार बिक्री',
+            };
+            $('report-summary').innerHTML = Object.entries(payload.summary || {}).map(([key, value]) =>
+                '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' + (labels[key] || key) +
+                '</div><strong>' + (key === 'sale_count' ? safe(value) : money(value)) + '</strong></div>'
+            ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+        } else {
+            summaryCards(payload.summary);
+        }
         state.page = Number(payload.meta?.current_page || state.page);
         state.perPage = Number(payload.meta?.per_page || state.perPage);
         state.lastPage = Number(payload.meta?.last_page || 1);
