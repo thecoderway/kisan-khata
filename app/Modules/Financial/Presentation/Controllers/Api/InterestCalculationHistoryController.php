@@ -201,6 +201,7 @@ class InterestCalculationHistoryController extends Controller
 
         $status = match (true) {
             $payment->payment_type === Payment::TYPE_REVERSAL => 'REVERSAL',
+            $payment->payment_type === Payment::TYPE_SALE_DAY_AUTO => 'SALE_DAY_AUTO',
             $payment->replacement_for_payment_id !== null => 'REPLACEMENT',
             $replacement !== null => 'REPLACED',
             $reversal !== null => 'REVERSED',
