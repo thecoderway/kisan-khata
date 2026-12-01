@@ -277,9 +277,13 @@
             return;
         }
 
+        const summaryLabels = {
+            item_count: 'कुल गणना',
+            posted_interest_total: 'कुल दर्ज लेट फीस',
+        };
         $('report-summary').innerHTML = Object.entries(summary || {}).map(([key, value]) =>
             '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
-            key + '</div><strong>' + displayValue(key, value) + '</strong></div>'
+            (summaryLabels[key] || key) + '</div><strong>' + displayValue(key, value) + '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
     }
 
