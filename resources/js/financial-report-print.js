@@ -39,6 +39,15 @@ const escapeHtml = (value) => String(value ?? '—').replace(/[&<>"']/g, (charac
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
 }[character]));
 
+const paymentSummaryLabels = {
+    normal_receipts: 'सामान्य जमा (बदली गई जमा छोड़कर)',
+    reversals: 'जमा वापसी',
+    net_collection: 'शुद्ध सामान्य जमा (जमा वापसी घटाकर)',
+    unverified_replacements: 'बदली गई जमा की राशि',
+    replacement_count: 'बदली गई जमा (संख्या)',
+    auto_settlements: 'बिक्री के साथ स्वतः जमा',
+};
+
 const formatMoney = (value) => new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -82,7 +91,8 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
         const display = typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value)
             ? formatMoney(value)
             : escapeHtml(value);
-        return '<div class="summary-item"><span>' + escapeHtml(key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस')) +
+        const label = report === 'payments' ? (paymentSummaryLabels[key] || key) : key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस');
+        return '<div class="summary-item"><span>' + escapeHtml(label) +
             '</span><strong>' + display + '</strong></div>';
     }).join('');
 
