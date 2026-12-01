@@ -269,10 +269,11 @@
                 partially_paid_sales_amount: 'आंशिक जमा बिक्री का कुल मूल्य',
                 unpaid_sales_amount: 'बिना जमा बिक्री का कुल मूल्य',
             };
-            $('report-summary').innerHTML = Object.entries(payload.summary || {}).map(([key, value]) =>
+            $('report-summary').innerHTML = (Object.entries(payload.summary || {}).map(([key, value]) =>
                 '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' + (labels[key] || key) +
                 '</div><strong>' + (key === 'sale_count' ? safe(value) : money(value)) + '</strong></div>'
-            ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+            ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>') +
+                '<div class="alert alert-info mb-0 mt-2" role="note"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</div>';
         } else {
             summaryCards(payload.summary);
         }
