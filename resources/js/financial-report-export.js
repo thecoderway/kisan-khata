@@ -37,6 +37,15 @@ const definitions = {
     },
 };
 
+const paymentSummaryLabels = {
+    normal_receipts: 'सामान्य जमा (बदली गई जमा छोड़कर)',
+    reversals: 'जमा वापसी',
+    net_collection: 'शुद्ध सामान्य जमा (जमा वापसी घटाकर)',
+    unverified_replacements: 'बदली गई जमा की राशि',
+    replacement_count: 'बदली गई जमा (संख्या)',
+    auto_settlements: 'बिक्री के साथ स्वतः जमा',
+};
+
 const csvCell = (value) => {
     let text = String(value ?? '');
     const numeric = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(text);
@@ -55,7 +64,10 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
         ['तैयार किया गया', generatedAt.toISOString()],
         ['कुल रिकॉर्ड', rows.length],
         ...Object.entries(filters || {}).map(([key, value]) => ['फ़िल्टर: ' + key, value]),
-        ...Object.entries(summary || {}).map(([key, value]) => ['सारांश: ' + key.replace(/interest/gi, 'लेट फीस'), value]),
+        ...Object.entries(summary || {}).map(([key, value]) => [
+            'सारांश: ' + (report === 'payments' ? (paymentSummaryLabels[key] || key) : key.replace(/interest/gi, 'लेट फीस')),
+            value,
+        ]),
         ...(report === 'sales' ? [['जानकारी', 'इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
         ...(report === 'payments' ? [['जानकारी', 'शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है। बदली गई जमा अलग दिखाई जाती है और बिक्री के साथ स्वतः जमा अलग प्रकार की प्रविष्टि है।']] : []),
         [],
