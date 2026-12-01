@@ -311,6 +311,9 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.posted_interest_total', '0.00')
             ->assertJsonPath('data.0.posted_date', null);
 
+        // ResolveCurrentShop clears the request-scoped tenant context after each HTTP request.
+        app(CurrentShop::class)->set($shop);
+
         app(PaymentPostingService::class)->post(
             $owner, $customer, '10.00', CarbonImmutable::parse('2026-11-03'),
             'CASH', null, 'Interest report payment date', 'report-interest-payment-date',
