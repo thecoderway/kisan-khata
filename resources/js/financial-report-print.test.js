@@ -70,6 +70,8 @@ test('renders all report types with their own columns and escapes untrusted valu
         assert.match(html, /&lt;script&gt;/);
         assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
         assert.match(html, /कुल रिकॉर्ड: 1/);
+        if (report === 'sales') assert.match(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
+        else assert.doesNotMatch(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
     }
 });
 

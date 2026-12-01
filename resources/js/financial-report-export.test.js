@@ -21,6 +21,7 @@ test('exports metadata, filters, summary and all rows with UTF-8 BOM', () => {
     assert.match(csv, /S-1/);
     assert.match(csv, /S-2/);
     assert.match(csv, /2500\.00/);
+    assert.match(csv, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
 });
 
 test('quotes CSV fields and neutralizes formula-like untrusted text', () => {
