@@ -91,11 +91,41 @@ class FinancialReportController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $shopId = $currentShop->require()->getKey();
+        $principalCollections = DB::table('payment_allocation_items as pai')
+            ->join('payments as p', 'p.id', '=', 'pai.payment_id')
+            ->where('pai.component_type', 'PRINCIPAL')
+            ->whereNotNull('p.posted_at')
+            ->select('pai.sale_id', 'pai.customer_id', 'p.shop_id')
+            ->selectRaw('SUM(CASE WHEN pai.reverses_allocation_item_id IS NULL THEN pai.amount ELSE -pai.amount END) AS principal_collected')
+            ->groupBy('pai.sale_id', 'pai.customer_id', 'p.shop_id');
+        $saleDayCollections = DB::table('payments as p')
+            ->where('p.payment_type', Payment::TYPE_SALE_DAY_AUTO)
+            ->whereNotNull('p.source_sale_id')
+            ->whereNotNull('p.posted_at')
+            ->select('p.source_sale_id', 'p.shop_id')
+            ->selectRaw('SUM(p.amount) AS auto_collected')
+            ->groupBy('p.source_sale_id', 'p.shop_id');
+
+        $collectedExpression = "CASE
+            WHEN s.sale_payment_choice = 'PAID' THEN COALESCE(auto.auto_collected, 0)
+            ELSE COALESCE(principal.principal_collected, 0)
+        END";
+
         $query = DB::table('sales as s')
             ->join('customers as c', function ($join): void {
                 $join->on('c.id', '=', 's.customer_id')->on('c.shop_id', '=', 's.shop_id');
             })
-            ->where('s.shop_id', $currentShop->require()->getKey())
+            ->leftJoinSub($principalCollections, 'principal', function ($join): void {
+                $join->on('principal.sale_id', '=', 's.id')
+                    ->on('principal.customer_id', '=', 's.customer_id')
+                    ->on('principal.shop_id', '=', 's.shop_id');
+            })
+            ->leftJoinSub($saleDayCollections, 'auto', function ($join): void {
+                $join->on('auto.source_sale_id', '=', 's.id')
+                    ->on('auto.shop_id', '=', 's.shop_id');
+            })
+            ->where('s.shop_id', $shopId)
             ->whereNotNull('s.posted_at')
             ->select([
                 's.id', 's.sale_number', 's.sale_date', 's.description', 's.amount',
@@ -103,6 +133,8 @@ class FinancialReportController extends Controller
                 'c.name_original as customer_name', 'c.name_hi as customer_name_hi',
                 'c.name_en as customer_name_en', 'c.mobile as customer_mobile', 'c.deleted_at as customer_deleted_at',
             ])
+            ->selectRaw("CAST(($collectedExpression) AS DECIMAL(20,2)) AS collected_amount")
+            ->selectRaw("CAST((s.amount - ($collectedExpression)) AS DECIMAL(20,2)) AS remaining_amount")
             ->when(isset($filters['from']), fn (Builder $builder) => $builder->whereDate('s.sale_date', '>=', $filters['from']))
             ->when(isset($filters['to']), fn (Builder $builder) => $builder->whereDate('s.sale_date', '<=', $filters['to']))
             ->when(isset($filters['customer_id']), fn (Builder $builder) => $builder->where('s.customer_id', $filters['customer_id']))
@@ -110,17 +142,34 @@ class FinancialReportController extends Controller
             ->when(isset($filters['payment_status']), fn (Builder $builder) => $builder->where('s.payment_status', $filters['payment_status']))
             ->when(isset($filters['q']), function (Builder $builder) use ($filters): void {
                 $term = '%'.trim($filters['q']).'%';
-                $builder->where('s.sale_number', 'like', $term);
+                $builder->where(function (Builder $nested) use ($term): void {
+                    $nested->where('s.sale_number', 'like', $term)
+                        ->orWhere('c.name_original', 'like', $term)
+                        ->orWhere('c.name_hi', 'like', $term)
+                        ->orWhere('c.name_en', 'like', $term)
+                        ->orWhere('c.mobile', 'like', $term);
+                });
             });
 
         $summary = (clone $query)->reorder()->select([])->selectRaw('COUNT(*) AS sale_count')
-            ->selectRaw('COALESCE(SUM(s.amount), 0) AS gross_sales')->first();
+            ->selectRaw('COALESCE(SUM(s.amount), 0) AS gross_sales')
+            ->selectRaw("COALESCE(SUM($collectedExpression), 0) AS collected_amount")
+            ->selectRaw("COALESCE(SUM(s.amount - ($collectedExpression)), 0) AS remaining_amount")
+            ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'PAID' THEN s.amount ELSE 0 END), 0) AS paid_sales_amount")
+            ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'PARTIALLY_PAID' THEN s.amount ELSE 0 END), 0) AS partially_paid_sales_amount")
+            ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'UNPAID' THEN s.amount ELSE 0 END), 0) AS unpaid_sales_amount")
+            ->first();
         $paginator = $query->orderByDesc('s.sale_date')->orderByDesc('s.id')
             ->paginate((int) ($filters['per_page'] ?? 20));
 
         return $this->reportResponse($paginator, [
             'sale_count' => (int) $summary->sale_count,
             'gross_sales' => $this->decimal($summary->gross_sales),
+            'collected_amount' => $this->decimal($summary->collected_amount),
+            'remaining_amount' => $this->decimal($summary->remaining_amount),
+            'paid_sales_amount' => $this->decimal($summary->paid_sales_amount),
+            'partially_paid_sales_amount' => $this->decimal($summary->partially_paid_sales_amount),
+            'unpaid_sales_amount' => $this->decimal($summary->unpaid_sales_amount),
         ], $filters);
     }
 
