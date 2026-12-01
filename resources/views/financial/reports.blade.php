@@ -219,15 +219,16 @@
 
     function summaryCards(summary) {
         const labels = {
-            gross_receipts: 'कुल जमा प्राप्त',
-            reversals: 'जमा वापसी',
-            net_collection: 'कुल शुद्ध जमा प्राप्त',
-            normal_receipts: 'सामान्य जमा से प्राप्त रकम',
-            unverified_replacements: 'बदली गई जमा से नई प्राप्त रकम',
+            gross_receipts: 'कुल उधारी प्राप्त',
+            reversals: 'पेमेंट रीवर्सल',
+            net_collection: 'कुल शुद्ध उधारी प्राप्त',
             replacement_count: 'बदली गई जमा (संख्या)',
-            auto_settlements: 'बिक्री के साथ जमा',
+            auto_settlements: 'बिक्री के नगद जमा',
         };
-        const entries = Object.entries(summary || {});
+        const paymentSummaryOrder = ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements'];
+        const entries = state.report === 'payments'
+            ? paymentSummaryOrder.filter((key) => Object.hasOwn(summary || {}, key)).map((key) => [key, summary[key]])
+            : Object.entries(summary || {});
         $('report-summary').innerHTML = entries.map(([key, value]) =>
             '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
             (labels[key] || key) + '</div><strong>' +
@@ -235,7 +236,7 @@
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
         if (state.report === 'payments') {
-            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल जमा प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध जमा प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
+            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम शामिल है। पेमेंट रीवर्सल घटाने के बाद कुल शुद्ध उधारी प्राप्त दिखती है। बिक्री के नगद जमा इससे अलग दिखाए जाते हैं।</div>';
         }
     }
 
