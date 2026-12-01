@@ -324,10 +324,10 @@
                     cell(r.reference_number, struck) + cell(r.description, struck) + cell(relatedPayment) + '</tr>';
             }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
         } else {
-            columns = ['ग्राहक', 'बिक्री', 'कारण / जमा तारीख', 'गणना', 'गणना की अवधि', 'कुल दिन', 'लेट फीस दर', 'गणना का मूलधन', 'दर्ज लेट फीस'];
+            columns = ['ग्राहक', 'बिक्री', 'कारण / तारीख', 'गणना', 'गणना की अवधि', 'कुल दिन', 'लेट फीस दर', 'गणना का मूलधन', 'दर्ज लेट फीस'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
             $('report-body').innerHTML = rows.map((r) => '<tr>' + cell(r.customer_name_hi || r.customer_name || r.customer_name_en) +
-                cell(r.sale_number) + cell(r.trigger_type === 'CUSTOMER_PAYMENT' ? formatDate(r.trigger_payment_date) : 'वार्षिक हिसाब') + cell(reportStatusLabel(r.run_status)) +
+                cell(r.sale_number) + cell(r.trigger_type === 'CUSTOMER_PAYMENT' ? 'ग्राहक से जमा मिलने पर / ' + formatDate(r.trigger_payment_date) : 'वार्षिक हिसाब') + cell(reportStatusLabel(r.run_status)) +
                 cell(formatPeriod(r.interval_start_date, r.interval_end_date_exclusive)) + cell(r.actual_days) +
                 cell(formatRate(r.monthly_rate_percent)) + cell(money(r.eligible_principal_basis)) + cell(money(r.posted_interest)) + '</tr>').join('') ||
                 '<tr><td colspan="9" class="p-4 text-secondary">लेट फीस की कोई पूर्ण गणना नहीं मिली।</td></tr>';
