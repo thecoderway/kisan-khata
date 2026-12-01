@@ -1,6 +1,7 @@
 import { customerDisplayLabels, fetchFinancialCustomers } from './financial-customer-directory';
 import { fetchAllLedgerPages } from './financial-ledger-print';
 import { syncVillageFilterLabel } from './village-filter';
+import { dispatchFinancialAction } from './financial-action-dispatch';
 
 const config = window.KKFinancialWorkspace;
 const root = document.getElementById('financial-results');
@@ -1027,19 +1028,18 @@ document.addEventListener('click', (event) => {
     const action = target?.closest('#financial-results [data-financial-action]');
     if (action) {
         event.preventDefault();
-        if (action.dataset.financialAction === 'view-sale') {
-            openSaleDetails(action.dataset.id);
-        } else if (action.dataset.financialAction === 'view-payment') {
-            openPaymentDetails(action.dataset.id);
-        } else if (action.dataset.financialAction === 'correct-payment') {
-            openDrawer('correct-payment', {
-                id: action.dataset.id,
-                customerId: action.dataset.customerId,
-                paymentNumber: action.dataset.paymentNumber,
-                paymentAmount: action.dataset.paymentAmount,
-                customerName: action.dataset.customerName,
-            });
-        }
+        dispatchFinancialAction(action.dataset.financialAction, action.dataset, {
+            viewSale: openSaleDetails,
+            viewPayment: openPaymentDetails,
+            reviseSale: (data) => openDrawer('revise-sale', data),
+            correctPayment: (data) => openDrawer('correct-payment', {
+                id: data.id,
+                customerId: data.customerId,
+                paymentNumber: data.paymentNumber,
+                paymentAmount: data.paymentAmount,
+                customerName: data.customerName,
+            }),
+        });
         return;
     }
 
