@@ -236,7 +236,7 @@
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
         if (state.report === 'payments') {
-            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम शामिल है। पेमेंट रीवर्सल घटाने के बाद कुल शुद्ध उधारी प्राप्त दिखती है। बिक्री के नगद जमा इससे अलग दिखाए जाते हैं।</div>';
+            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
         }
     }
 
