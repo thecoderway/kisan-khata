@@ -267,13 +267,16 @@ class FinancialReportController extends Controller
         $paginator = $query->orderByDesc('p.payment_date')->orderByDesc('p.id')
             ->paginate((int) ($filters['per_page'] ?? 20));
         $normal = BigDecimal::of((string) $summaryRows->normal_receipts);
+        $replacements = BigDecimal::of((string) $summaryRows->unverified_replacements);
         $reversals = BigDecimal::of((string) $summaryRows->reversals);
-        $netCollection = $normal->minus($reversals)->toScale(2, RoundingMode::HalfUp)->__toString();
+        $grossReceipts = $normal->plus($replacements)->toScale(2, RoundingMode::HalfUp);
+        $netCollection = $grossReceipts->minus($reversals)->toScale(2, RoundingMode::HalfUp)->__toString();
 
         return $this->reportResponse($paginator, [
-            'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
+            'gross_receipts' => $this->decimal($grossReceipts->__toString()),
             'reversals' => $this->decimal($summaryRows->reversals),
             'net_collection' => $this->decimal($netCollection),
+            'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),
             'replacement_count' => (int) $summaryRows->replacement_count,
             'auto_settlements' => $this->decimal($summaryRows->auto_settlements),
