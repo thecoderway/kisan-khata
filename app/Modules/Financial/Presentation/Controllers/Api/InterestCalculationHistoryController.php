@@ -162,9 +162,10 @@ class InterestCalculationHistoryController extends Controller
             ],
         ]);
     }
+
     /**
      * @param  iterable<Payment|null>  $payments
-     * @return array{reversals:\\Illuminate\\Support\\Collection,replacements:\\Illuminate\\Support\\Collection}
+     * @return array{reversals:\Illuminate\Support\Collection,replacements:\Illuminate\Support\Collection}
      */
     private function relatedPaymentsFor(iterable $payments): array
     {
@@ -231,5 +232,4 @@ class InterestCalculationHistoryController extends Controller
             'payment_type' => $payment->payment_type,
         ];
     }
-
 }
