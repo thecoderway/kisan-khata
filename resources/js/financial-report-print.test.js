@@ -87,6 +87,8 @@ test('renders all report types with their own columns and escapes untrusted valu
             assert.match(html, /कुल शुद्ध उधारी प्राप्त/);
             assert.match(html, /बदली गई जमा \(संख्या\)/);
             assert.match(html, /बिक्री के नगद जमा/);
+            assert.match(html, /summary-item--auto-settlement/);
+            assert.match(html, /background:#ecfdf5;border-color:#86efac;color:#166534/);
             assert.doesNotMatch(html, /सामान्य जमा से प्राप्त रकम|बदली गई जमा से नई प्राप्त रकम/);
             assert.match(html, /UTR-123/);
             assert.match(html, /दुकान भुगतान/);
