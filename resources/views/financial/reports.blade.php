@@ -265,7 +265,7 @@
                     : (r.replacement_for_payment_number ? 'पुरानी जमा: ' + r.replacement_for_payment_number : '—');
                 const rowClass = r.payment_type === 'REVERSAL' ? ' class="table-warning"' : '';
                 return '<tr' + rowClass + '>' + cell(r.payment_number) + cell(r.payment_date) +
-                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(paymentTypeLabel(r.payment_type)) +
+                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(r.replacement_for_payment_number ? 'बदली गई जमा' : paymentTypeLabel(r.payment_type)) +
                     cell(paymentMethodLabel(r.payment_method)) + cell(money(r.amount)) + cell(r.reference_number) +
                     cell(r.description) + cell(relatedPayment) + '</tr>';
             }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
