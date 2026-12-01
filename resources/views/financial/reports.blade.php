@@ -230,9 +230,9 @@
             ? paymentSummaryOrder.filter((key) => Object.hasOwn(summary || {}, key)).map((key) => [key, summary[key]])
             : Object.entries(summary || {});
         $('report-summary').innerHTML = entries.map(([key, value]) =>
-            '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
+            '<div class="d-inline-block me-4 mb-2' + (key === 'auto_settlements' ? ' deposit-summary-auto-settlement rounded border border-success-subtle bg-success-subtle text-success-emphasis p-2' : '') + '"><div class="' + (key === 'auto_settlements' ? 'small' : 'text-secondary small') + '">' +
             (labels[key] || key) + '</div><strong>' +
-            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value))) +
+            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\\d+\\.\\d{2}$/.test(value) ? money(value) : safe(value))) +
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
         if (state.report === 'payments') {
