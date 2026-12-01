@@ -11,8 +11,16 @@ const reportDefinitions = {
     },
     payments: {
         title: 'जमा रजिस्टर',
-        columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'लिंक'],
-        values: (row, money) => [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type), ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method), money(row.amount), row.reversed_payment_number || row.replacement_for_payment_number],
+        columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'],
+        values: (row, money) => {
+            const relatedPayment = row.reversed_payment_number
+                ? 'वापस की गई जमा: ' + row.reversed_payment_number
+                : (row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '—');
+            return [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en,
+                ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type),
+                ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
+                money(row.amount), row.reference_number, row.description, relatedPayment];
+        },
     },
     interest: {
         title: 'लेट फीस रिपोर्ट',
@@ -80,7 +88,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
 
     const reportNote = report === 'sales'
         ? '<section class="report-note"><strong>जानकारी:</strong> इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
-        : '';
+        : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है। बदली गई जमा अलग दिखाई जाती है और बिक्री के साथ स्वतः जमा अलग प्रकार की प्रविष्टि है।</section>' : '');
 
     const filterItems = Object.entries(filters || {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
         .map(([key, value]) => '<div><span>' + escapeHtml(key.replaceAll('_', ' ')) + '</span><strong>' + escapeHtml(value) + '</strong></div>')
