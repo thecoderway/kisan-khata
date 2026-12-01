@@ -17,7 +17,7 @@ const reportDefinitions = {
                 ? 'वापस की गई जमा: ' + row.reversed_payment_number
                 : (row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '—');
             return [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en,
-                ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type),
+                (row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type)),
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 money(row.amount), row.reference_number, row.description, relatedPayment];
         },
