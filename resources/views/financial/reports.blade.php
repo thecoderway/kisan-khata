@@ -140,7 +140,7 @@
     const state = { page: 1, perPage: 20, lastPage: 1, report: 'outstanding' };
     const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
     const formatDate = (value) => {
-        const match = String(value || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
         return match ? Number(match[3]) + '/' + Number(match[2]) + '/' + match[1] : safe(value);
     };
     const formatRate = (value) => {
