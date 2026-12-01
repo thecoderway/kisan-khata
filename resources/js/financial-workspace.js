@@ -136,6 +136,35 @@ const paymentTypeBadgeClass = (value) => ({
     SALE_DAY_AUTO: 'info',
     REVERSAL: 'danger',
 }[value] || 'secondary');
+const interestPaymentStatusLabel = (payment) => ({
+    NORMAL: 'सामान्य जमा',
+    SALE_DAY_AUTO: 'बिक्री के साथ नगद जमा',
+    REVERSED: 'रिवर्स किया गया',
+    REPLACED: 'रिवर्स करके नई जमा से बदला गया',
+    REVERSAL: 'रिवर्सल जमा',
+    REPLACEMENT: 'बदली हुई नई जमा',
+}[payment?.status] || paymentTypeLabel(payment?.payment_type) || 'जमा');
+const interestPaymentStatusClass = (status) => ({
+    NORMAL: 'success',
+    SALE_DAY_AUTO: 'info',
+    REVERSED: 'danger',
+    REPLACED: 'warning',
+    REVERSAL: 'danger',
+    REPLACEMENT: 'info',
+}[status] || 'secondary');
+const renderInterestPayment = (payment) => {
+    if (!payment) return '<span class="text-secondary">इस गणना से संबंधित जमा उपलब्ध नहीं है।</span>';
+    const related = [
+        payment.original ? 'मूल जमा #' + esc(payment.original.id) + ' · ' + esc(payment.original.number || '—') : '',
+        payment.reversal ? 'रिवर्सल #' + esc(payment.reversal.id) + ' · ' + esc(payment.reversal.number || '—') : '',
+        payment.replacement ? 'नई जमा #' + esc(payment.replacement.id) + ' · ' + esc(payment.replacement.number || '—') : '',
+    ].filter(Boolean).join(' · ');
+    return '<div class="interest-history-payment"><strong>#' + esc(payment.id) + ' · ' + esc(payment.number || '—') + '</strong>' +
+        '<div class="text-secondary small">' + date(payment.date) + ' · ' + money(payment.amount) + '</div>' +
+        '<div class="d-flex flex-wrap gap-1 mt-1"><span class="badge bg-' + interestPaymentStatusClass(payment.status) + '-lt">' + esc(interestPaymentStatusLabel(payment)) + '</span>' +
+        '<span class="badge bg-' + paymentTypeBadgeClass(payment.payment_type) + '-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span></div>' +
+        (related ? '<div class="text-secondary small mt-1">' + related + '</div>' : '') + '</div>';
+};
 const showMessage = (message, kind = 'success') => {
     window.dispatchEvent(new CustomEvent('kk-toast:show', {
         detail: { message, variant: kind === 'error' ? 'error' : 'success' },
@@ -549,7 +578,9 @@ const loadInterestHistory = async (signal) => {
         const lastRecord = total ? Math.min(page * perPage, total) : 0;
         const table = rows.map((run) => '<tr>' +
             '<td><strong>#' + esc(run.id) + '</strong><div class="text-secondary small">' + date(run.cutoff_date_exclusive) + '</div></td>' +
-            '<td>' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'नियत तारीख पर वार्षिक हिसाब') + '</td>' +
+            '<td>' + (run.trigger_type === 'CUSTOMER_PAYMENT'
+                ? '<div>जमा मिलने पर</div>' + renderInterestPayment(run.payment)
+                : 'नियत तारीख पर वार्षिक हिसाब') + '</td>' +
             '<td><span class="badge bg-' + (run.status === 'COMPLETED' ? 'success' : run.status === 'FAILED' ? 'danger' : 'warning') + '-lt">' + esc(run.status === 'COMPLETED' ? 'हिसाब पूरा' : policyStatusLabel(run.status)) + '</span></td>' +
             '<td><strong>' + esc(run.items_count) + '</strong> बिक्री जाँची<div class="text-secondary small">' + esc(run.charged_items_count ?? 0) + ' बिक्री पर लेट फीस लगी</div></td>' +
             '<td class="text-end"><strong>' + money(run.posted_interest_total) + '</strong></td>' +
@@ -580,6 +611,7 @@ const loadInterestRunDetail = async (runId) => {
             '<td>' + (item.capitalization_enabled ? 'नीति में अनुमति थी' : 'नीति में अनुमति नहीं थी') + '</td></tr>').join('');
         const chargedCount = (run.items || []).filter((item) => Number(item.posted_interest) > 0).length;
         target.innerHTML = '<section class="content-card p-3"><div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><div><h3 class="h4 mb-1">गणना क्रमांक #' + esc(run.id) + '</h3><p class="text-secondary small mb-0">' + esc(run.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'नियत तारीख पर वार्षिक हिसाब') + ' · हिसाब की सीमा तारीख (शामिल नहीं): ' + date(run.cutoff_date_exclusive) + ' · ' + esc(run.status === 'COMPLETED' ? 'हिसाब पूरा' : policyStatusLabel(run.status)) + '</p><p class="text-secondary small mb-0">' + (run.items || []).length + ' बिक्री जाँची गईं · ' + chargedCount + ' पर लेट फीस लगी</p></div></div>' +
+            (run.trigger_type === 'CUSTOMER_PAYMENT' ? '<section class="border rounded p-3 mb-3"><h4 class="h5 mb-2">जिस जमा पर यह हिसाब शुरू हुआ</h4>' + renderInterestPayment(run.payment) + '</section>' : '') +
             '<p class="small text-secondary">जिन बिक्री पर ₹0.00 है, उनका भी हिसाब दिखाया गया है। इसका अर्थ है कि उस अवधि में उन पर लेट फीस दर्ज नहीं हुई।</p>' +
             '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>बिक्री और तारीख</th><th>हिसाब की अवधि (अंतिम तारीख शामिल नहीं)</th><th class="text-end">हिसाब के दिन</th><th class="text-end">छूट के दिन</th><th class="text-end">मासिक लेट फीस दर</th><th class="text-end">जिस बकाया पर हिसाब हुआ</th><th class="text-end">गणना राशि</th><th class="text-end">लगी हुई लेट फीस</th><th>मूलधन में जोड़ने की नीति</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9">इस गणना में कोई बिक्री शामिल नहीं थी।</td></tr>') + '</tbody></table></div>' +
             '<h4 class="h5 mt-3">नीति और खाता-बही का विवरण</h4>' +
