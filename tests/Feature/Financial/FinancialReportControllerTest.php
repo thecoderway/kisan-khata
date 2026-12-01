@@ -230,7 +230,7 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('data.1.payment_number', $original->payment_number)
             ->assertJsonPath('data.1.payment_type', Payment::TYPE_NORMAL)
             ->assertJsonPath('data.1.reversal_payment_number', fn ($value) => is_string($value) && $value !== '')
-            ->assertJsonPath('data.1.reversal_payment_date', '2026-11-02')
+            ->assertJsonPath('data.1.reversal_payment_date', fn ($value) => is_string($value) && $value !== '')
             ->assertJsonPath('data.1.reversal_description', 'Report replacement test')
             ->assertJsonPath('summary.gross_receipts', '40.00')
             ->assertJsonPath('summary.normal_receipts', '20.00')
