@@ -129,11 +129,13 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('data.0.principal', '0.00')
             ->assertJsonPath('data.0.interest', '0.00')
             ->assertJsonPath('data.0.total', '0.00')
+            ->assertJsonPath('data.0.last_interest_calculation_date', '2026-11-02')
             ->assertJsonPath('summary.grand_total', '0.00');
 
         $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-01')
             ->assertOk()
-            ->assertJsonPath('data.0.principal', '100.00');
+            ->assertJsonPath('data.0.principal', '100.00')
+            ->assertJsonPath('data.0.last_interest_calculation_date', null);
     }
 
     public function test_customer_id_filter_distinguishes_customers_with_identical_names(): void

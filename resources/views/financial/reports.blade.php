@@ -294,9 +294,20 @@
         if (report === 'outstanding') {
             columns = ['ग्राहक', 'स्थिति', 'मूलधन', 'लेट फीस', 'कुल'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
-            $('report-body').innerHTML = rows.map((r) => '<tr>' +
-                cell(r.name_hi || r.name_original || r.name_en) + cell(r.deleted_at ? 'हटाया गया' : reportStatusLabel(r.status)) +
-                cell(money(r.principal)) + cell(money(r.interest)) + cell(money(r.total)) + '</tr>').join('') || '<tr><td colspan="5" class="p-4 text-secondary">इस तारीख तक कोई वित्तीय इतिहास नहीं मिला।</td></tr>';
+            $('report-body').innerHTML = rows.map((r) => {
+                const calculationDate = r.last_interest_calculation_date;
+                const explanation = calculationDate
+                    ? 'दिखाई गई लेट फीस की गणना दिनांक ' + formatDate(calculationDate) +
+                        ' के अनुसार है। इस तारीख के बाद की बिक्री और बकाया पर नई लेट फीस की गणना इसमें शामिल नहीं है।'
+                    : 'अभी तक लेट फीस की गणना नहीं हुई है।';
+                const escapedExplanation = explanation.replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+                }[ch]));
+                return '<tr>' +
+                    cell(r.name_hi || r.name_original || r.name_en) + cell(r.deleted_at ? 'हटाया गया' : reportStatusLabel(r.status)) +
+                    cell(money(r.principal)) + cell(money(r.interest)) + cell(money(r.total)) + '</tr>' +
+                    '<tr><td colspan="5" class="text-danger small pt-0 pb-2">' + escapedExplanation + '</td></tr>';
+            }).join('') || '<tr><td colspan="5" class="p-4 text-secondary">इस तारीख तक कोई वित्तीय इतिहास नहीं मिला।</td></tr>';
         } else if (report === 'sales') {
             columns = ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
