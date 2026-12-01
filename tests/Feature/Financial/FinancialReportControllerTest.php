@@ -310,6 +310,16 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.item_count', 1)
             ->assertJsonPath('summary.posted_interest_total', '0.00')
             ->assertJsonPath('data.0.posted_date', null);
+
+        app(PaymentPostingService::class)->post(
+            $owner, $customer, '10.00', CarbonImmutable::parse('2026-11-03'),
+            'CASH', null, 'Interest report payment date', 'report-interest-payment-date',
+        );
+
+        $this->getJson('/api/v1/reports/interest?customer_id='.$customer->getKey())
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.1.trigger_payment_date', '2026-11-03');
     }
 
     public function test_reports_are_shop_scoped_and_interest_report_is_owner_only(): void
