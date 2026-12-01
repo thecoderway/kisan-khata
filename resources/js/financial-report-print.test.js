@@ -82,14 +82,17 @@ test('renders all report types with their own columns and escapes untrusted valu
         assert.match(html, /कुल रिकॉर्ड: 1/);
         if (report === 'sales') assert.match(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
         if (report === 'payments') {
-            assert.match(html, /कुल जमा प्राप्त/);
-            assert.match(html, /बदली गई जमा से नई प्राप्त रकम/);
-            assert.match(html, /कुल शुद्ध जमा प्राप्त/);
+            assert.match(html, /कुल उधारी प्राप्त/);
+            assert.match(html, /पेमेंट रीवर्सल/);
+            assert.match(html, /कुल शुद्ध उधारी प्राप्त/);
+            assert.match(html, /बदली गई जमा \(संख्या\)/);
+            assert.match(html, /बिक्री के नगद जमा/);
+            assert.doesNotMatch(html, /सामान्य जमा से प्राप्त रकम|बदली गई जमा से नई प्राप्त रकम/);
             assert.match(html, /UTR-123/);
             assert.match(html, /दुकान भुगतान/);
             assert.match(html, /पुरानी जमा: P-OLD/);
             assert.match(html, /बदली गई जमा/);
-            assert.match(html, /कुल जमा प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं।/);
+            assert.match(html, /कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम शामिल है। पेमेंट रीवर्सल घटाने के बाद कुल शुद्ध उधारी प्राप्त दिखती है। बिक्री के नगद जमा इससे अलग दिखाए जाते हैं।/);
         }
         else if (report !== 'sales') assert.doesNotMatch(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
     }
