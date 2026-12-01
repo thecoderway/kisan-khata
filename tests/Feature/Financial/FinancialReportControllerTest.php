@@ -228,6 +228,7 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.reversals', '20.00')
             ->assertJsonPath('summary.net_collection', '0.00')
             ->assertJsonPath('summary.unverified_replacements', '20.00')
+            ->assertJsonPath('summary.replacement_count', 1)
             ->assertJsonPath('summary.auto_settlements', '50.00');
     }
 
