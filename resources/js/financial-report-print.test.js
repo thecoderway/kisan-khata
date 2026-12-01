@@ -51,7 +51,7 @@ test('renders all report types with their own columns and escapes untrusted valu
     const cases = [
         ['outstanding', [{ name_hi: '<ग्राहक>', principal: '10.00', interest: '2.00', total: '12.00' }], 'लेट फीस'],
         ['sales', [{ sale_number: 'S-1', customer_name: '<script>alert(1)</script>', amount: '10.00' }], 'बिक्री नंबर'],
-        ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', payment_method: 'UPI', amount: '10.00', reference_number: 'UTR-123', description: 'दुकान भुगतान', replacement_for_payment_number: 'P-OLD' }], 'संदर्भ नंबर'],
+        ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', payment_method: 'UPI', amount: '10.00', reference_number: 'UTR-123', description: 'दुकान भुगतान', replacement_for_payment_number: 'P-OLD', reversal_payment_number: 'P-REV', reversal_payment_date: '2026-11-03', reversal_amount: '10.00', reversal_description: 'गलत जमा वापस' }], 'संदर्भ नंबर'],
         ['interest', [{ sale_number: 'S-1', posted_interest: '2.00', eligible_principal_basis: '10.00' }], 'दर्ज राशि लेट फीस'],
     ];
 
@@ -94,6 +94,10 @@ test('renders all report types with their own columns and escapes untrusted valu
             assert.match(html, /दुकान भुगतान/);
             assert.match(html, /पुरानी जमा: P-OLD/);
             assert.match(html, /बदली गई जमा/);
+            assert.match(html, /payment-row--reversed/);
+            assert.match(html, /text-decoration:line-through/);
+            assert.match(html, /जमा वापसी: P-REV · तारीख: 2026-11-03 · राशि: ₹10\.00 · कारण: गलत जमा वापस/);
+            assert.match(html, /सामान्य जमा · वापस/);
             assert.match(html, /कुल <strong>कुल उधारी प्राप्त<\/strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त<\/strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।/);
         }
         else if (report !== 'sales') assert.doesNotMatch(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
