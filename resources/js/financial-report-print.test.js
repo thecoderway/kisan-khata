@@ -51,7 +51,7 @@ test('renders all report types with their own columns and escapes untrusted valu
     const cases = [
         ['outstanding', [{ name_hi: '<ग्राहक>', principal: '10.00', interest: '2.00', total: '12.00' }], 'लेट फीस'],
         ['sales', [{ sale_number: 'S-1', customer_name: '<script>alert(1)</script>', amount: '10.00' }], 'बिक्री नंबर'],
-        ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', amount: '10.00' }], 'जमा नंबर'],
+        ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', payment_method: 'UPI', amount: '10.00', reference_number: 'UTR-123', description: 'दुकान भुगतान', replacement_for_payment_number: 'P-OLD' }], 'संदर्भ नंबर'],
         ['interest', [{ sale_number: 'S-1', posted_interest: '2.00', eligible_principal_basis: '10.00' }], 'दर्ज राशि लेट फीस'],
     ];
 
@@ -71,6 +71,12 @@ test('renders all report types with their own columns and escapes untrusted valu
         assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
         assert.match(html, /कुल रिकॉर्ड: 1/);
         if (report === 'sales') assert.match(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
+        if (report === 'payments') {
+            assert.match(html, /UTR-123/);
+            assert.match(html, /दुकान भुगतान/);
+            assert.match(html, /पुरानी जमा: P-OLD/);
+            assert.match(html, /शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है।/);
+        }
         else assert.doesNotMatch(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
     }
 });
