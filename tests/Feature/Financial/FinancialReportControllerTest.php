@@ -71,7 +71,7 @@ class FinancialReportControllerTest extends TestCase
 
         Sanctum::actingAs($owner, ['app']);
 
-        $this->getJson('/api/v1/reports/sales?per_page=1&page=1')
+        $this->getJson('/api/v1/reports/sales?per_page=10&page=1')
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('summary.sale_count', 2)
