@@ -40,12 +40,13 @@ const escapeHtml = (value) => String(value ?? '—').replace(/[&<>"']/g, (charac
 }[character]));
 
 const paymentSummaryLabels = {
-    normal_receipts: 'सामान्य जमा (बदली गई जमा छोड़कर)',
+    gross_receipts: 'कुल जमा प्राप्त',
     reversals: 'जमा वापसी',
-    net_collection: 'शुद्ध सामान्य जमा (जमा वापसी घटाकर)',
-    unverified_replacements: 'बदली गई जमा की राशि',
+    net_collection: 'कुल शुद्ध जमा प्राप्त',
+    normal_receipts: 'सामान्य जमा से प्राप्त रकम',
+    unverified_replacements: 'बदली गई जमा से नई प्राप्त रकम',
     replacement_count: 'बदली गई जमा (संख्या)',
-    auto_settlements: 'बिक्री के साथ स्वतः जमा',
+    auto_settlements: 'बिक्री के साथ जमा',
 };
 
 const formatMoney = (value) => new Intl.NumberFormat('en-IN', {
@@ -98,7 +99,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
 
     const reportNote = report === 'sales'
         ? '<section class="report-note"><strong>जानकारी:</strong> इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
-        : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है। बदली गई जमा अलग दिखाई जाती है और बिक्री के साथ स्वतः जमा अलग प्रकार की प्रविष्टि है।</section>' : '');
+        : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> कुल जमा प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध जमा प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</section>' : '');
 
     const filterItems = Object.entries(filters || {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
         .map(([key, value]) => '<div><span>' + escapeHtml(key.replaceAll('_', ' ')) + '</span><strong>' + escapeHtml(value) + '</strong></div>')
