@@ -5,6 +5,7 @@ namespace App\Modules\Financial\Presentation\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\InterestCalculationRun;
+use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -36,12 +37,16 @@ class InterestCalculationHistoryController extends Controller
             ])
             ->withSum('items', 'posted_interest')
             ->with([
-                'triggerPayment:id,payment_number,payment_date,amount',
+                'triggerPayment:id,payment_number,payment_date,amount,payment_type,reversal_of_payment_id,replacement_for_payment_id',
+                'triggerPayment.reversedPayment:id,payment_number,payment_date,amount,payment_type',
+                'triggerPayment.replacementForPayment:id,payment_number,payment_date,amount,payment_type',
                 'settlementRun:id,settlement_date,status',
             ])
             ->orderByDesc('cutoff_date_exclusive')
             ->orderByDesc('id')
             ->paginate((int) ($filters['per_page'] ?? 20));
+
+        $paymentDetails = $this->relatedPaymentsFor($runs->getCollection()->pluck('triggerPayment')->filter());
 
         return response()->json([
             'data' => $runs->getCollection()->map(fn (InterestCalculationRun $run): array => [
@@ -54,12 +59,7 @@ class InterestCalculationHistoryController extends Controller
                 'items_count' => (int) $run->items_count,
                 'charged_items_count' => (int) $run->charged_items_count,
                 'posted_interest_total' => (string) ($run->items_sum_posted_interest ?? '0.00'),
-                'payment' => $run->triggerPayment ? [
-                    'id' => (int) $run->triggerPayment->getKey(),
-                    'number' => $run->triggerPayment->payment_number,
-                    'date' => $run->triggerPayment->payment_date?->toDateString(),
-                    'amount' => (string) $run->triggerPayment->amount,
-                ] : null,
+                'payment' => $this->paymentDisplayData($run->triggerPayment, $paymentDetails),
                 'settlement' => $run->settlementRun ? [
                     'id' => (int) $run->settlementRun->getKey(),
                     'date' => $run->settlementRun->settlement_date?->toDateString(),
@@ -83,7 +83,9 @@ class InterestCalculationHistoryController extends Controller
         $calculationRun = InterestCalculationRun::query()
             ->where('customer_id', $customer->getKey())
             ->with([
-                'triggerPayment:id,payment_number,payment_date,amount',
+                'triggerPayment:id,payment_number,payment_date,amount,payment_type,reversal_of_payment_id,replacement_for_payment_id',
+                'triggerPayment.reversedPayment:id,payment_number,payment_date,amount,payment_type',
+                'triggerPayment.replacementForPayment:id,payment_number,payment_date,amount,payment_type',
                 'settlementRun:id,settlement_date,status',
                 'items.sale:id,sale_number,sale_date,amount',
                 'items.shopPolicyVersion:id,version_number,effective_from,effective_to,monthly_rate_percent,grace_days,capitalization_enabled,payment_waterfall',
@@ -93,6 +95,8 @@ class InterestCalculationHistoryController extends Controller
             ])
             ->findOrFail($run);
 
+        $paymentDetails = $this->relatedPaymentsFor(collect([$calculationRun->triggerPayment])->filter());
+
         return response()->json([
             'data' => [
                 'id' => (int) $calculationRun->getKey(),
@@ -101,12 +105,7 @@ class InterestCalculationHistoryController extends Controller
                 'cutoff_date_exclusive' => $calculationRun->cutoff_date_exclusive?->toDateString(),
                 'started_at' => $calculationRun->started_at?->toIso8601String(),
                 'completed_at' => $calculationRun->completed_at?->toIso8601String(),
-                'payment' => $calculationRun->triggerPayment ? [
-                    'id' => (int) $calculationRun->triggerPayment->getKey(),
-                    'number' => $calculationRun->triggerPayment->payment_number,
-                    'date' => $calculationRun->triggerPayment->payment_date?->toDateString(),
-                    'amount' => (string) $calculationRun->triggerPayment->amount,
-                ] : null,
+                'payment' => $this->paymentDisplayData($calculationRun->triggerPayment, $paymentDetails),
                 'settlement' => $calculationRun->settlementRun ? [
                     'id' => (int) $calculationRun->settlementRun->getKey(),
                     'date' => $calculationRun->settlementRun->settlement_date?->toDateString(),
@@ -163,4 +162,73 @@ class InterestCalculationHistoryController extends Controller
             ],
         ]);
     }
+    /**
+     * @param  iterable<Payment|null>  $payments
+     * @return array{reversals:\\Illuminate\\Support\\Collection,replacements:\\Illuminate\\Support\\Collection}
+     */
+    private function relatedPaymentsFor(iterable $payments): array
+    {
+        $paymentIds = collect($payments)->filter()->map(fn (Payment $payment): int => (int) $payment->getKey())->unique()->values();
+
+        $related = $paymentIds->isEmpty()
+            ? collect()
+            : Payment::query()
+                ->where(fn ($query) => $query
+                    ->whereIn('reversal_of_payment_id', $paymentIds)
+                    ->orWhereIn('replacement_for_payment_id', $paymentIds))
+                ->get([
+                    'id', 'payment_number', 'payment_date', 'amount', 'payment_type',
+                    'reversal_of_payment_id', 'replacement_for_payment_id',
+                ]);
+
+        return [
+            'reversals' => $related->whereNotNull('reversal_of_payment_id')->keyBy('reversal_of_payment_id'),
+            'replacements' => $related->whereNotNull('replacement_for_payment_id')->keyBy('replacement_for_payment_id'),
+        ];
+    }
+
+    private function paymentDisplayData(?Payment $payment, array $related): ?array
+    {
+        if ($payment === null) {
+            return null;
+        }
+
+        $reversal = $related['reversals']->get((int) $payment->getKey());
+        $replacement = $related['replacements']->get((int) $payment->getKey());
+        $original = $payment->payment_type === Payment::TYPE_REVERSAL
+            ? $payment->reversedPayment
+            : ($payment->replacement_for_payment_id ? $payment->replacementForPayment : null);
+
+        $status = match (true) {
+            $payment->payment_type === Payment::TYPE_REVERSAL => 'REVERSAL',
+            $payment->replacement_for_payment_id !== null => 'REPLACEMENT',
+            $replacement !== null => 'REPLACED',
+            $reversal !== null => 'REVERSED',
+            default => 'NORMAL',
+        };
+
+        return [
+            'id' => (int) $payment->getKey(),
+            'number' => $payment->payment_number,
+            'date' => $payment->payment_date?->toDateString(),
+            'amount' => (string) $payment->amount,
+            'payment_type' => $payment->payment_type,
+            'status' => $status,
+            'reversal' => $reversal ? $this->paymentReference($reversal) : null,
+            'replacement' => $replacement ? $this->paymentReference($replacement) : null,
+            'original' => $original ? $this->paymentReference($original) : null,
+        ];
+    }
+
+    private function paymentReference(Payment $payment): array
+    {
+        return [
+            'id' => (int) $payment->getKey(),
+            'number' => $payment->payment_number,
+            'date' => $payment->payment_date?->toDateString(),
+            'amount' => (string) $payment->amount,
+            'payment_type' => $payment->payment_type,
+        ];
+    }
+
 }
