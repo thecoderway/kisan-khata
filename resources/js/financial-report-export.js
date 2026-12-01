@@ -13,8 +13,22 @@ const definitions = {
     },
     payments: {
         title: 'जमा रजिस्टर',
-        columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'लिंक'],
-        values: (row) => [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type), ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method), row.amount, row.reversed_payment_number || row.replacement_for_payment_number],
+        columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'],
+        values: (row) => {
+            const reversalDetails = row.reversal_payment_number
+                ? 'जमा वापसी: ' + row.reversal_payment_number + ' · तारीख: ' + row.reversal_payment_date +
+                    ' · राशि: ' + row.reversal_amount + ' · कारण: ' + (row.reversal_description || '—')
+                : '';
+            const relatedPayment = [
+                reversalDetails,
+                row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '',
+            ].filter(Boolean).join(' · ') || '—';
+            const typeLabel = row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type);
+            return [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en,
+                row.reversal_payment_number ? typeLabel + ' · वापस' : typeLabel,
+                ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
+                row.amount, row.reference_number, row.description, relatedPayment];
+        },
     },
     interest: {
         title: 'लेट फीस रिपोर्ट',
@@ -27,6 +41,14 @@ const definitions = {
             row.customer_policy_version_id, row.ledger_entry_id,
         ],
     },
+};
+
+const paymentSummaryLabels = {
+    gross_receipts: 'कुल उधारी प्राप्त',
+    reversals: 'पेमेंट रीवर्सल',
+    net_collection: 'कुल शुद्ध उधारी प्राप्त',
+    replacement_count: 'बदली गई जमा (संख्या)',
+    auto_settlements: 'बिक्री के नगद जमा',
 };
 
 const csvCell = (value) => {
@@ -47,8 +69,16 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
         ['तैयार किया गया', generatedAt.toISOString()],
         ['कुल रिकॉर्ड', rows.length],
         ...Object.entries(filters || {}).map(([key, value]) => ['फ़िल्टर: ' + key, value]),
-        ...Object.entries(summary || {}).map(([key, value]) => ['सारांश: ' + key.replace(/interest/gi, 'लेट फीस'), value]),
+        ...(report === 'payments'
+            ? ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements']
+                .filter((key) => Object.hasOwn(summary || {}, key))
+                .map((key) => ['सारांश: ' + paymentSummaryLabels[key], summary[key]])
+            : Object.entries(summary || {}).map(([key, value]) => [
+                'सारांश: ' + key.replace(/interest/gi, 'लेट फीस'),
+                value,
+            ])),
         ...(report === 'sales' ? [['जानकारी', 'इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
+        ...(report === 'payments' ? [['जानकारी', 'कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध उधारी प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।']] : []),
         [],
         definition.columns,
         ...rows.map(definition.values),

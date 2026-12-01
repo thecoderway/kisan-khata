@@ -72,3 +72,24 @@ test('neutralizes spreadsheet formulas after leading whitespace and control char
     }
     assert.ok(csv.includes('"-123.45"'));
 });
+
+test('exports deposit references and explains the summary amounts', () => {
+    const csv = buildFinancialReportCsv({
+        report: 'payments',
+        rows: [{
+            payment_number: 'P-2', payment_date: '2026-11-02', customer_name_hi: 'राम',
+            payment_type: 'NORMAL', payment_method: 'UPI', amount: '20.00',
+            reference_number: 'UTR-456', description: 'UPI से जमा',
+            reversal_payment_number: 'P-REV-2', reversal_payment_date: '2026-11-03',
+            reversal_amount: '20.00', reversal_description: 'गलत जमा वापस',
+            replacement_for_payment_number: 'P-1',
+        }],
+        summary: { normal_receipts: '20.00', reversals: '0.00', net_collection: '20.00', unverified_replacements: '20.00', replacement_count: 1, auto_settlements: '0.00' },
+        filters: {},
+    });
+
+    for (const value of ['संदर्भ नंबर', 'विवरण', 'संबंधित जमा', 'कुल उधारी प्राप्त', 'पेमेंट रीवर्सल', 'कुल शुद्ध उधारी प्राप्त', 'बदली गई जमा (संख्या)', 'बिक्री के नगद जमा', 'UTR-456', 'UPI से जमा', 'पुरानी जमा: P-1', 'बदली गई जमा · वापस', 'जमा वापसी: P-REV-2 · तारीख: 2026-11-03 · राशि: 20.00 · कारण: गलत जमा वापस', 'कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध उधारी प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।']) {
+        assert.ok(csv.includes(value));
+    }
+    assert.doesNotMatch(csv, /सामान्य जमा से प्राप्त रकम|बदली गई जमा से नई प्राप्त रकम/);
+});

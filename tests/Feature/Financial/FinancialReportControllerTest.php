@@ -4,6 +4,7 @@ namespace Tests\Feature\Financial;
 
 use App\Models\Customer;
 use App\Models\InterestSettlementRun;
+use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
@@ -223,11 +224,21 @@ class FinancialReportControllerTest extends TestCase
 
         $this->getJson('/api/v1/reports/payments?from=2026-11-01&to=2026-11-02')
             ->assertOk()
-            ->assertJsonPath('meta.total', 4)
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.reference_number', 'REPORT-REPLACEMENT')
+            ->assertJsonPath('data.0.description', 'Replacement receipt')
+            ->assertJsonPath('data.0.replacement_for_payment_number', $original->payment_number)
+            ->assertJsonPath('data.1.payment_number', $original->payment_number)
+            ->assertJsonPath('data.1.payment_type', Payment::TYPE_NORMAL)
+            ->assertJsonPath('data.1.reversal_payment_number', fn ($value) => is_string($value) && $value !== '')
+            ->assertJsonPath('data.1.reversal_payment_date', fn ($value) => is_string($value) && $value !== '')
+            ->assertJsonPath('data.1.reversal_description', 'Reversal of '.$original->payment_number.': Report replacement test')
+            ->assertJsonPath('summary.gross_receipts', '40.00')
             ->assertJsonPath('summary.normal_receipts', '20.00')
             ->assertJsonPath('summary.reversals', '20.00')
-            ->assertJsonPath('summary.net_collection', '0.00')
+            ->assertJsonPath('summary.net_collection', '20.00')
             ->assertJsonPath('summary.unverified_replacements', '20.00')
+            ->assertJsonPath('summary.replacement_count', 1)
             ->assertJsonPath('summary.auto_settlements', '50.00');
     }
 

@@ -199,14 +199,24 @@ class FinancialReportController extends Controller
             ->leftJoin('payments as replacement_for', function ($join): void {
                 $join->on('replacement_for.id', '=', 'p.replacement_for_payment_id')->on('replacement_for.shop_id', '=', 'p.shop_id');
             })
+            ->leftJoin('payments as reversal', function ($join): void {
+                $join->on('reversal.reversal_of_payment_id', '=', 'p.id')
+                    ->on('reversal.shop_id', '=', 'p.shop_id')
+                    ->whereNotNull('reversal.posted_at');
+            })
             ->where('p.shop_id', $shopId)
             ->whereNotNull('p.posted_at')
+            ->where('p.payment_type', '!=', Payment::TYPE_REVERSAL)
             ->select([
                 'p.id', 'p.payment_number', 'p.payment_date', 'p.payment_type',
                 'p.payment_method', 'p.reference_number', 'p.description', 'p.amount',
                 'p.reversal_of_payment_id', 'p.replacement_for_payment_id',
                 'original.payment_number as reversed_payment_number',
                 'replacement_for.payment_number as replacement_for_payment_number',
+                'reversal.payment_number as reversal_payment_number',
+                'reversal.payment_date as reversal_payment_date',
+                'reversal.amount as reversal_amount',
+                'reversal.description as reversal_description',
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 'c.mobile as customer_mobile', 'c.deleted_at as customer_deleted_at',
@@ -216,12 +226,19 @@ class FinancialReportController extends Controller
             ->when(isset($filters['customer_id']), fn (Builder $builder) => $builder->where('p.customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn (Builder $builder) => $builder->where('c.village_code', $filters['village_code']))
             ->when(isset($filters['payment_method']), fn (Builder $builder) => $builder->where('p.payment_method', $filters['payment_method']))
-            ->when(isset($filters['payment_type']), fn (Builder $builder) => $builder->where('p.payment_type', $filters['payment_type']))
+            ->when(isset($filters['payment_type']), function (Builder $builder) use ($filters): void {
+                if ($filters['payment_type'] === Payment::TYPE_REVERSAL) {
+                    $builder->whereNotNull('reversal.id');
+                } else {
+                    $builder->where('p.payment_type', $filters['payment_type']);
+                }
+            })
             ->when(isset($filters['q']), function (Builder $builder) use ($filters): void {
                 $term = '%'.trim($filters['q']).'%';
                 $builder->where(function (Builder $nested) use ($term): void {
                     $nested->where('p.payment_number', 'like', $term)
-                        ->orWhere('p.reference_number', 'like', $term);
+                        ->orWhere('p.reference_number', 'like', $term)
+                        ->orWhere('reversal.payment_number', 'like', $term);
                 });
             });
 
@@ -249,6 +266,7 @@ class FinancialReportController extends Controller
         $summaryRows = (clone $totals)->selectRaw("
             COALESCE(SUM(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NULL THEN p.amount ELSE 0 END), 0) AS normal_receipts,
             COALESCE(SUM(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NOT NULL THEN p.amount ELSE 0 END), 0) AS unverified_replacements,
+            COUNT(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NOT NULL THEN 1 END) AS replacement_count,
             COALESCE(SUM(CASE
                 WHEN p.payment_type = 'REVERSAL'
                     AND EXISTS (
@@ -266,14 +284,18 @@ class FinancialReportController extends Controller
         $paginator = $query->orderByDesc('p.payment_date')->orderByDesc('p.id')
             ->paginate((int) ($filters['per_page'] ?? 20));
         $normal = BigDecimal::of((string) $summaryRows->normal_receipts);
+        $replacements = BigDecimal::of((string) $summaryRows->unverified_replacements);
         $reversals = BigDecimal::of((string) $summaryRows->reversals);
-        $netCollection = $normal->minus($reversals)->toScale(2, RoundingMode::HalfUp)->__toString();
+        $grossReceipts = $normal->plus($replacements)->toScale(2, RoundingMode::HalfUp);
+        $netCollection = $grossReceipts->minus($reversals)->toScale(2, RoundingMode::HalfUp)->__toString();
 
         return $this->reportResponse($paginator, [
-            'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
+            'gross_receipts' => $this->decimal($grossReceipts->__toString()),
             'reversals' => $this->decimal($summaryRows->reversals),
             'net_collection' => $this->decimal($netCollection),
+            'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),
+            'replacement_count' => (int) $summaryRows->replacement_count,
             'auto_settlements' => $this->decimal($summaryRows->auto_settlements),
         ], $filters);
     }

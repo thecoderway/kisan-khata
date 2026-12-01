@@ -140,7 +140,7 @@
     const state = { page: 1, perPage: 20, lastPage: 1, report: 'outstanding' };
     const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
     const safe = (value) => String(value ?? '—');
-    const cell = (value) => '<td>' + safe(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])) + '</td>';
+    const cell = (value, className = '') => '<td' + (className ? ' class="' + className + '"' : '') + '>' + safe(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])) + '</td>';
     const show = (id, yes) => $(id).classList.toggle('d-none', !yes);
     const saleStatusLabel = (value) => ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[value] || value || '—');
     const paymentMethodLabel = (value) => ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[value] || value || '—');
@@ -218,13 +218,26 @@
     }
 
     function summaryCards(summary) {
-        const entries = Object.entries(summary || {});
+        const labels = {
+            gross_receipts: 'कुल उधारी प्राप्त',
+            reversals: 'पेमेंट रीवर्सल',
+            net_collection: 'कुल शुद्ध उधारी प्राप्त',
+            replacement_count: 'बदली गई जमा (संख्या)',
+            auto_settlements: 'बिक्री के नगद जमा',
+        };
+        const paymentSummaryOrder = ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements'];
+        const entries = state.report === 'payments'
+            ? paymentSummaryOrder.filter((key) => Object.hasOwn(summary || {}, key)).map((key) => [key, summary[key]])
+            : Object.entries(summary || {});
         $('report-summary').innerHTML = entries.map(([key, value]) =>
-            '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
-            key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस') + '</div><strong>' +
-            (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value)) +
+            '<div class="d-inline-block me-4 mb-2' + (key === 'auto_settlements' ? ' deposit-summary-auto-settlement rounded border border-success-subtle bg-success-subtle text-success-emphasis p-2' : '') + '"><div class="' + (key === 'auto_settlements' ? 'small' : 'text-secondary small') + '">' +
+            (labels[key] || key) + '</div><strong>' +
+            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value))) +
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+        if (state.report === 'payments') {
+            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
+        }
     }
 
     function render(payload) {
@@ -245,11 +258,28 @@
                 cell(money(r.amount)) + cell(money(r.collected_amount)) + cell(money(r.remaining_amount)) + '</tr>').join('') ||
                 '<tr><td colspan="7" class="p-4 text-secondary">कोई बिक्री रिकॉर्ड नहीं मिला।</td></tr>';
         } else if (report === 'payments') {
-            columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'लिंक'];
+            columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
-            $('report-body').innerHTML = rows.map((r) => '<tr>' + cell(r.payment_number) + cell(r.payment_date) +
-                cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(paymentTypeLabel(r.payment_type)) +
-                cell(paymentMethodLabel(r.payment_method)) + cell(money(r.amount)) + cell(r.reversed_payment_number || r.replacement_for_payment_number) + '</tr>').join('') || '<tr><td colspan="7" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
+            $('report-body').innerHTML = rows.map((r) => {
+                const reversalDetails = r.reversal_payment_number
+                    ? 'जमा वापसी: ' + r.reversal_payment_number + ' · तारीख: ' + r.reversal_payment_date +
+                        ' · राशि: ' + money(r.reversal_amount) + ' · कारण: ' + (r.reversal_description || '—')
+                    : '';
+                const relatedPayment = [
+                    reversalDetails,
+                    r.replacement_for_payment_number ? 'पुरानी जमा: ' + r.replacement_for_payment_number : '',
+                ].filter(Boolean).join(' · ') || '—';
+                const reversed = Boolean(r.reversal_payment_number);
+                const struck = reversed ? 'text-decoration-line-through' : '';
+                const rowClass = reversed ? ' class="table-danger"' : '';
+                const typeLabel = r.replacement_for_payment_number ? 'बदली गई जमा' : paymentTypeLabel(r.payment_type);
+                return '<tr' + rowClass + '>' +
+                    cell(r.payment_number, struck) + cell(r.payment_date, struck) +
+                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en, struck) +
+                    cell(reversed ? typeLabel + ' · वापस' : typeLabel, struck) +
+                    cell(paymentMethodLabel(r.payment_method), struck) + cell(money(r.amount), struck) +
+                    cell(r.reference_number, struck) + cell(r.description, struck) + cell(relatedPayment) + '</tr>';
+            }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
         } else {
             columns = ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज लेट फीस', 'खाता-बही क्रमांक'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
