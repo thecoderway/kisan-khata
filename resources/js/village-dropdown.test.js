@@ -11,11 +11,20 @@ function createHarness(rect, viewportHeight = 800) {
         getBoundingClientRect: () => rect,
         setAttribute(name, value) { this.attributes[name] = value; },
     };
+    const body = {
+        append(element) {
+            element.parentNode = this;
+            element.isConnected = true;
+        },
+    };
     const menu = {
         style: {},
         hidden: false,
         scrollHeight: 96,
+        parentNode: null,
+        isConnected: false,
     };
+    input.ownerDocument = { body };
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
     globalThis.document = {};
@@ -46,12 +55,30 @@ test('village suggestions open below the input and expose expanded state', () =>
         const setOpen = attachVillageDropdown(harness.input, harness.menu);
         setOpen(true);
 
+        assert.equal(harness.menu.parentNode, harness.input.ownerDocument.body);
         assert.equal(harness.menu.hidden, false);
         assert.equal(harness.menu.style.display, 'block');
         assert.equal(harness.menu.style.left, '100px');
         assert.equal(harness.menu.style.width, '300px');
         assert.equal(harness.menu.style.top, '149px');
         assert.equal(harness.input.attributes['aria-expanded'], 'true');
+    } finally {
+        harness.restore();
+    }
+});
+
+
+test('village suggestions preserve their existing container when already connected', () => {
+    const harness = createHarness({ left: 100, top: 100, right: 400, bottom: 144, width: 300 });
+    const existingContainer = { append() {} };
+    harness.menu.parentNode = existingContainer;
+    harness.menu.isConnected = true;
+
+    try {
+        attachVillageDropdown(harness.input, harness.menu);
+
+        assert.equal(harness.menu.parentNode, existingContainer);
+        assert.equal(harness.menu.isConnected, true);
     } finally {
         harness.restore();
     }
