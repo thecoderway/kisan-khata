@@ -424,6 +424,50 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         $this->getJson('/api/v1/financial-audit')->assertForbidden();
     }
 
+    public function test_interest_history_exposes_trigger_payment_reversal_and_replacement_status(): void
+    {
+        [$shop, $owner, $customer] = $this->context();
+        $this->createPolicy($shop, $owner);
+
+        app(SalePostingService::class)->post(
+            $owner, $customer, 'UNPAID', CarbonImmutable::parse('2026-11-01'),
+            '100.00', 'History payment context sale', 'history-payment-context-sale',
+        );
+        $payment = app(PaymentPostingService::class)->post(
+            $owner, $customer, '25.00', CarbonImmutable::parse('2026-11-25'),
+            'CASH', null, 'History payment context trigger', 'history-payment-context-payment',
+        );
+
+        app(PaymentReversalService::class)->correct(
+            $owner,
+            $customer,
+            $payment,
+            'Correct the recorded amount',
+            'history-payment-context-correction',
+            ['amount' => '20.00', 'payment_method' => 'CASH'],
+        );
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $index = $this->getJson('/api/v1/customers/'.$customer->getKey().'/interest-history')->assertOk();
+        $originalRun = collect($index->json('data'))->firstWhere('payment.id', $payment->getKey());
+
+        $this->assertNotNull($originalRun);
+        $this->assertSame('REPLACED', $originalRun['payment']['status']);
+        $this->assertSame('NORMAL', $originalRun['payment']['payment_type']);
+        $this->assertNotNull($originalRun['payment']['reversal']['id']);
+        $this->assertNotNull($originalRun['payment']['replacement']['id']);
+
+        $detail = $this->getJson(
+            '/api/v1/customers/'.$customer->getKey().'/interest-history/'.$originalRun['id'],
+        )->assertOk();
+
+        $this->assertSame('REPLACED', $detail->json('data.payment.status'));
+        $this->assertSame($payment->getKey(), $detail->json('data.payment.id'));
+        $this->assertNotNull($detail->json('data.payment.reversal.id'));
+        $this->assertNotNull($detail->json('data.payment.replacement.id'));
+    }
+
     public function test_interest_calculation_history_api_is_owner_only_for_index_and_show(): void
     {
         [$shop, $owner, $customer] = $this->context();
