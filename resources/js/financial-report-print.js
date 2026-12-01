@@ -13,11 +13,17 @@ const reportDefinitions = {
         title: 'जमा रजिस्टर',
         columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'],
         values: (row, money) => {
-            const relatedPayment = row.reversed_payment_number
-                ? 'वापस की गई जमा: ' + row.reversed_payment_number
-                : (row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '—');
+            const reversalDetails = row.reversal_payment_number
+                ? 'जमा वापसी: ' + row.reversal_payment_number + ' · तारीख: ' + row.reversal_payment_date +
+                    ' · राशि: ' + money(row.reversal_amount) + ' · कारण: ' + (row.reversal_description || '—')
+                : '';
+            const relatedPayment = [
+                reversalDetails,
+                row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '',
+            ].filter(Boolean).join(' · ') || '—';
+            const typeLabel = row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type);
             return [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en,
-                (row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type)),
+                row.reversal_payment_number ? typeLabel + ' · वापस' : typeLabel,
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 money(row.amount), row.reference_number, row.description, relatedPayment];
         },
@@ -111,7 +117,13 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
 
     const header = '<thead><tr>' + definition.columns.map((column) => '<th>' + escapeHtml(column) + '</th>').join('') + '</tr></thead>';
     const body = rows.length
-        ? rows.map((row) => '<tr>' + definition.values(row, formatMoney).map((value) => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('')
+        ? rows.map((row) => {
+            const values = definition.values(row, formatMoney);
+            const reversed = report === 'payments' && Boolean(row.reversal_payment_number);
+            return '<tr' + (reversed ? ' class="payment-row--reversed"' : '') + '>' +
+                values.map((value, index) => '<td' + (reversed && index < values.length - 1 ? ' class="payment-original-value"' : '') +
+                    '>' + escapeHtml(value) + '</td>').join('') + '</tr>';
+        }).join('')
         : '<tr><td class="empty" colspan="' + definition.columns.length + '">चुने गए फ़िल्टर के लिए कोई रिकॉर्ड उपलब्ध नहीं है।</td></tr>';
 
     return '<!doctype html><html lang="hi"><head><meta charset="utf-8">' +
@@ -121,7 +133,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
         '*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;color:#172033;margin:0;font-size:10px}' +
         'h1{font-size:21px;margin:3px 0 5px}.muted{color:#64748b}.header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:2px solid #166534;padding-bottom:12px;margin-bottom:14px}' +
         '.filters,.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.filters div,.summary-item{border:1px solid #dbe3ec;border-radius:5px;padding:7px;min-width:0}.summary-item--auto-settlement{background:#ecfdf5;border-color:#86efac;color:#166534}.summary-item--auto-settlement span,.summary-item--auto-settlement strong{color:#166534}.filters span,.summary-item span{display:block;color:#64748b;font-size:9px;text-transform:capitalize}.filters strong,.summary-item strong{display:block;margin-top:3px;font-size:11px;overflow-wrap:anywhere}.report-note{border:1px solid #bfdbfe;background:#eff6ff;border-radius:5px;padding:9px 11px;margin:12px 0;color:#1e3a8a;font-size:10px;line-height:1.5}' +
-        'table{width:100%;border-collapse:collapse;font-size:9px}thead{display:table-header-group}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-weight:700}tr{break-inside:avoid}.empty{text-align:center;padding:18px}.footer{display:flex;justify-content:space-between;margin-top:12px;color:#64748b;font-size:9px}' +
+        'table{width:100%;border-collapse:collapse;font-size:9px}thead{display:table-header-group}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-weight:700}tr{break-inside:avoid}.payment-row--reversed td.payment-original-value{background:#fef2f2;color:#991b1b;text-decoration:line-through}.payment-row--reversed td:last-child{background:#fef2f2;color:#991b1b}.empty{text-align:center;padding:18px}.footer{display:flex;justify-content:space-between;margin-top:12px;color:#64748b;font-size:9px}' +
         '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}' +
         '</style></head><body>' +
         '<header class="header"><div><div class="muted">' + escapeHtml(shopName) + ' · KISAN KHATA</div><h1>' + escapeHtml(definition.title) + '</h1><div class="muted">यह रिपोर्ट सिस्टम में उपलब्ध दर्ज वित्तीय रिकॉर्ड पर आधारित है।</div></div>' +
