@@ -227,7 +227,7 @@
         };
         const displayValue = (key, value) => key === 'replacement_count'
             ? safe(value)
-            : (typeof value === 'string' && /^-?\\d+\\.\\d{2}$/.test(value) ? money(value) : safe(value));
+            : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value));
         const card = (key, value, color, extra = '') =>
             '<div class="rounded border p-3 ' + color + '" style="flex: 1 1 13rem; min-width: 13rem;">' +
                 '<div class="small fw-medium">' + labels[key] + '</div>' +
