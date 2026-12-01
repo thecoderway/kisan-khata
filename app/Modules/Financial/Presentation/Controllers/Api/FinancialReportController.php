@@ -199,14 +199,24 @@ class FinancialReportController extends Controller
             ->leftJoin('payments as replacement_for', function ($join): void {
                 $join->on('replacement_for.id', '=', 'p.replacement_for_payment_id')->on('replacement_for.shop_id', '=', 'p.shop_id');
             })
+            ->leftJoin('payments as reversal', function ($join): void {
+                $join->on('reversal.reversal_of_payment_id', '=', 'p.id')
+                    ->on('reversal.shop_id', '=', 'p.shop_id')
+                    ->whereNotNull('reversal.posted_at');
+            })
             ->where('p.shop_id', $shopId)
             ->whereNotNull('p.posted_at')
+            ->where('p.payment_type', '!=', Payment::TYPE_REVERSAL)
             ->select([
                 'p.id', 'p.payment_number', 'p.payment_date', 'p.payment_type',
                 'p.payment_method', 'p.reference_number', 'p.description', 'p.amount',
                 'p.reversal_of_payment_id', 'p.replacement_for_payment_id',
                 'original.payment_number as reversed_payment_number',
                 'replacement_for.payment_number as replacement_for_payment_number',
+                'reversal.payment_number as reversal_payment_number',
+                'reversal.payment_date as reversal_payment_date',
+                'reversal.amount as reversal_amount',
+                'reversal.description as reversal_description',
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 'c.mobile as customer_mobile', 'c.deleted_at as customer_deleted_at',
@@ -216,12 +226,19 @@ class FinancialReportController extends Controller
             ->when(isset($filters['customer_id']), fn (Builder $builder) => $builder->where('p.customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn (Builder $builder) => $builder->where('c.village_code', $filters['village_code']))
             ->when(isset($filters['payment_method']), fn (Builder $builder) => $builder->where('p.payment_method', $filters['payment_method']))
-            ->when(isset($filters['payment_type']), fn (Builder $builder) => $builder->where('p.payment_type', $filters['payment_type']))
+            ->when(isset($filters['payment_type']), function (Builder $builder) use ($filters): void {
+                if ($filters['payment_type'] === Payment::TYPE_REVERSAL) {
+                    $builder->whereNotNull('reversal.id');
+                } else {
+                    $builder->where('p.payment_type', $filters['payment_type']);
+                }
+            })
             ->when(isset($filters['q']), function (Builder $builder) use ($filters): void {
                 $term = '%'.trim($filters['q']).'%';
                 $builder->where(function (Builder $nested) use ($term): void {
                     $nested->where('p.payment_number', 'like', $term)
-                        ->orWhere('p.reference_number', 'like', $term);
+                        ->orWhere('p.reference_number', 'like', $term)
+                        ->orWhere('reversal.payment_number', 'like', $term);
                 });
             });
 
