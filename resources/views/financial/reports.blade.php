@@ -218,13 +218,24 @@
     }
 
     function summaryCards(summary) {
+        const labels = {
+            normal_receipts: 'सामान्य जमा',
+            reversals: 'जमा वापसी',
+            net_collection: 'शुद्ध सामान्य जमा',
+            unverified_replacements: 'बदली गई जमा की राशि',
+            replacement_count: 'बदली गई जमा (संख्या)',
+            auto_settlements: 'बिक्री के साथ स्वतः जमा',
+        };
         const entries = Object.entries(summary || {});
         $('report-summary').innerHTML = entries.map(([key, value]) =>
             '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
-            key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस') + '</div><strong>' +
-            (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value)) +
+            (labels[key] || key) + '</div><strong>' +
+            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\\d+\\.\\d{2}$/.test(value) ? money(value) : safe(value))) +
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
+        if (state.report === 'payments') {
+            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है। बदली गई जमा अलग दिखाई जाती है, इसे शुद्ध सामान्य जमा में शामिल नहीं किया गया है। बिक्री के साथ स्वतः जमा नकद/UPI से मिली सामान्य जमा से अलग है।</div>';
+        }
     }
 
     function render(payload) {
@@ -245,11 +256,18 @@
                 cell(money(r.amount)) + cell(money(r.collected_amount)) + cell(money(r.remaining_amount)) + '</tr>').join('') ||
                 '<tr><td colspan="7" class="p-4 text-secondary">कोई बिक्री रिकॉर्ड नहीं मिला।</td></tr>';
         } else if (report === 'payments') {
-            columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'लिंक'];
+            columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
-            $('report-body').innerHTML = rows.map((r) => '<tr>' + cell(r.payment_number) + cell(r.payment_date) +
-                cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(paymentTypeLabel(r.payment_type)) +
-                cell(paymentMethodLabel(r.payment_method)) + cell(money(r.amount)) + cell(r.reversed_payment_number || r.replacement_for_payment_number) + '</tr>').join('') || '<tr><td colspan="7" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
+            $('report-body').innerHTML = rows.map((r) => {
+                const relatedPayment = r.reversed_payment_number
+                    ? 'वापस की गई जमा: ' + r.reversed_payment_number
+                    : (r.replacement_for_payment_number ? 'पुरानी जमा: ' + r.replacement_for_payment_number : '—');
+                const rowClass = r.payment_type === 'REVERSAL' ? ' class="table-warning"' : '';
+                return '<tr' + rowClass + '>' + cell(r.payment_number) + cell(r.payment_date) +
+                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(paymentTypeLabel(r.payment_type)) +
+                    cell(paymentMethodLabel(r.payment_method)) + cell(money(r.amount)) + cell(r.reference_number) +
+                    cell(r.description) + cell(relatedPayment) + '</tr>';
+            }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
         } else {
             columns = ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज लेट फीस', 'खाता-बही क्रमांक'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
