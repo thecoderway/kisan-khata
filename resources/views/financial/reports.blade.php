@@ -255,7 +255,7 @@
                     card('net_collection', summary.net_collection, 'border-success-subtle bg-success-subtle text-success-emphasis') +
                   '</div>'
                 : '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
-            const explanation = '<div class="alert alert-info mb-0 mt-3" role="note">कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
+            const explanation = '<div class="alert alert-info mb-0 mt-3" role="note"><strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
             $('report-summary').innerHTML = autoSettlement + formula + explanation;
             return;
         }
