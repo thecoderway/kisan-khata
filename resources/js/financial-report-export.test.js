@@ -72,3 +72,21 @@ test('neutralizes spreadsheet formulas after leading whitespace and control char
     }
     assert.ok(csv.includes('"-123.45"'));
 });
+
+test('exports deposit references and explains the summary amounts', () => {
+    const csv = buildFinancialReportCsv({
+        report: 'payments',
+        rows: [{
+            payment_number: 'P-2', payment_date: '2026-11-02', customer_name_hi: 'राम',
+            payment_type: 'NORMAL', payment_method: 'UPI', amount: '20.00',
+            reference_number: 'UTR-456', description: 'UPI से जमा',
+            replacement_for_payment_number: 'P-1',
+        }],
+        summary: { normal_receipts: '20.00', reversals: '0.00', net_collection: '20.00', unverified_replacements: '20.00', replacement_count: 1, auto_settlements: '0.00' },
+        filters: {},
+    });
+
+    for (const value of ['संदर्भ नंबर', 'विवरण', 'संबंधित जमा', 'UTR-456', 'UPI से जमा', 'पुरानी जमा: P-1', 'शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है।']) {
+        assert.ok(csv.includes(value));
+    }
+});
