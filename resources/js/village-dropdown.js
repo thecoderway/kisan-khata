@@ -1,6 +1,9 @@
 export function attachVillageDropdown(input, menu) {
     if (!input || !menu) return () => {};
 
+    const body = input.ownerDocument?.body;
+    if (body && menu.parentNode !== body) body.append(menu);
+
     Object.assign(menu.style, {
         position: 'fixed',
         zIndex: '1300',
