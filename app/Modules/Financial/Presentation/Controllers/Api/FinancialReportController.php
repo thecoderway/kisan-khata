@@ -249,6 +249,7 @@ class FinancialReportController extends Controller
         $summaryRows = (clone $totals)->selectRaw("
             COALESCE(SUM(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NULL THEN p.amount ELSE 0 END), 0) AS normal_receipts,
             COALESCE(SUM(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NOT NULL THEN p.amount ELSE 0 END), 0) AS unverified_replacements,
+            COUNT(CASE WHEN p.payment_type = 'NORMAL' AND p.replacement_for_payment_id IS NOT NULL THEN 1 END) AS replacement_count,
             COALESCE(SUM(CASE
                 WHEN p.payment_type = 'REVERSAL'
                     AND EXISTS (
@@ -274,6 +275,7 @@ class FinancialReportController extends Controller
             'reversals' => $this->decimal($summaryRows->reversals),
             'net_collection' => $this->decimal($netCollection),
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),
+            'replacement_count' => (int) $summaryRows->replacement_count,
             'auto_settlements' => $this->decimal($summaryRows->auto_settlements),
         ], $filters);
     }
