@@ -48,6 +48,7 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
         ['कुल रिकॉर्ड', rows.length],
         ...Object.entries(filters || {}).map(([key, value]) => ['फ़िल्टर: ' + key, value]),
         ...Object.entries(summary || {}).map(([key, value]) => ['सारांश: ' + key.replace(/interest/gi, 'लेट फीस'), value]),
+        ...(report === 'sales' ? [['जानकारी', 'इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
         [],
         definition.columns,
         ...rows.map(definition.values),
