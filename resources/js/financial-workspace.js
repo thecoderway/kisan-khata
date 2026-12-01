@@ -158,7 +158,7 @@ const renderInterestPayment = (payment) => {
         payment.original ? 'मूल जमा #' + esc(payment.original.id) + ' · ' + esc(payment.original.number || '—') : '',
         payment.reversal ? 'रिवर्सल #' + esc(payment.reversal.id) + ' · ' + esc(payment.reversal.number || '—') : '',
         payment.replacement ? 'नई जमा #' + esc(payment.replacement.id) + ' · ' + esc(payment.replacement.number || '—') : '',
-    ].filter(Boolean).join('<div class="text-secondary small">' ) ;
+    ].filter(Boolean).join(' · ');
     return '<div class="interest-history-payment"><strong>#' + esc(payment.id) + ' · ' + esc(payment.number || '—') + '</strong>' +
         '<div class="text-secondary small">' + date(payment.date) + ' · ' + money(payment.amount) + '</div>' +
         '<div class="d-flex flex-wrap gap-1 mt-1"><span class="badge bg-' + interestPaymentStatusClass(payment.status) + '-lt">' + esc(interestPaymentStatusLabel(payment)) + '</span>' +
