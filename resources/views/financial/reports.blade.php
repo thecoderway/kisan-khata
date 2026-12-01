@@ -219,12 +219,13 @@
 
     function summaryCards(summary) {
         const labels = {
-            normal_receipts: 'सामान्य जमा (बदली गई जमा छोड़कर)',
+            gross_receipts: 'कुल जमा प्राप्त',
             reversals: 'जमा वापसी',
-            net_collection: 'शुद्ध सामान्य जमा (जमा वापसी घटाकर)',
-            unverified_replacements: 'बदली गई जमा की राशि',
+            net_collection: 'कुल शुद्ध जमा प्राप्त',
+            normal_receipts: 'सामान्य जमा से प्राप्त रकम',
+            unverified_replacements: 'बदली गई जमा से नई प्राप्त रकम',
             replacement_count: 'बदली गई जमा (संख्या)',
-            auto_settlements: 'बिक्री के साथ स्वतः जमा',
+            auto_settlements: 'बिक्री के साथ जमा',
         };
         const entries = Object.entries(summary || {});
         $('report-summary').innerHTML = entries.map(([key, value]) =>
@@ -234,7 +235,7 @@
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
         if (state.report === 'payments') {
-            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">शुद्ध सामान्य जमा में सामान्य जमा से जमा वापसी घटाई जाती है। बदली गई जमा अलग दिखाई जाती है, इसे शुद्ध सामान्य जमा में शामिल नहीं किया गया है। बिक्री के साथ स्वतः जमा ग्राहक द्वारा की गई सामान्य जमा से अलग है।</div>';
+            $('report-summary').innerHTML += '<div class="alert alert-info mb-0 mt-2" role="note">कुल जमा प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध जमा प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</div>';
         }
     }
 
