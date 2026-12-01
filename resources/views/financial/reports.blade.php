@@ -140,7 +140,7 @@
     const state = { page: 1, perPage: 20, lastPage: 1, report: 'outstanding' };
     const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
     const safe = (value) => String(value ?? '—');
-    const cell = (value) => '<td>' + safe(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])) + '</td>';
+    const cell = (value, className = '') => '<td' + (className ? ' class="' + className + '"' : '') + '>' + safe(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])) + '</td>';
     const show = (id, yes) => $(id).classList.toggle('d-none', !yes);
     const saleStatusLabel = (value) => ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[value] || value || '—');
     const paymentMethodLabel = (value) => ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[value] || value || '—');
@@ -261,14 +261,24 @@
             columns = ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
             $('report-body').innerHTML = rows.map((r) => {
-                const relatedPayment = r.reversed_payment_number
-                    ? 'वापस की गई जमा: ' + r.reversed_payment_number
-                    : (r.replacement_for_payment_number ? 'पुरानी जमा: ' + r.replacement_for_payment_number : '—');
-                const rowClass = r.payment_type === 'REVERSAL' ? ' class="table-warning"' : '';
-                return '<tr' + rowClass + '>' + cell(r.payment_number) + cell(r.payment_date) +
-                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en) + cell(r.replacement_for_payment_number ? 'बदली गई जमा' : paymentTypeLabel(r.payment_type)) +
-                    cell(paymentMethodLabel(r.payment_method)) + cell(money(r.amount)) + cell(r.reference_number) +
-                    cell(r.description) + cell(relatedPayment) + '</tr>';
+                const reversalDetails = r.reversal_payment_number
+                    ? 'जमा वापसी: ' + r.reversal_payment_number + ' · तारीख: ' + r.reversal_payment_date +
+                        ' · राशि: ' + money(r.reversal_amount) + ' · कारण: ' + (r.reversal_description || '—')
+                    : '';
+                const relatedPayment = [
+                    reversalDetails,
+                    r.replacement_for_payment_number ? 'पुरानी जमा: ' + r.replacement_for_payment_number : '',
+                ].filter(Boolean).join(' · ') || '—';
+                const reversed = Boolean(r.reversal_payment_number);
+                const struck = reversed ? 'text-decoration-line-through' : '';
+                const rowClass = reversed ? ' class="table-danger"' : '';
+                const typeLabel = r.replacement_for_payment_number ? 'बदली गई जमा' : paymentTypeLabel(r.payment_type);
+                return '<tr' + rowClass + '>' +
+                    cell(r.payment_number, struck) + cell(r.payment_date, struck) +
+                    cell(r.customer_name_hi || r.customer_name || r.customer_name_en, struck) +
+                    cell(reversed ? typeLabel + ' · वापस' : typeLabel, struck) +
+                    cell(paymentMethodLabel(r.payment_method), struck) + cell(money(r.amount), struck) +
+                    cell(r.reference_number, struck) + cell(r.description, struck) + cell(relatedPayment) + '</tr>';
             }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
         } else {
             columns = ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज लेट फीस', 'खाता-बही क्रमांक'];
