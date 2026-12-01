@@ -87,6 +87,9 @@ class FinancialReportControllerTest extends TestCase
             'payment_status' => Sale::PAYMENT_STATUS_PARTIALLY_PAID,
         ]);
 
+        // ResolveCurrentShop clears the request-scoped tenant context after each HTTP request.
+        app(CurrentShop::class)->set($shop);
+
         app(PaymentReversalService::class)->correct(
             $owner, $customer, $payment, 'Reverse report test payment', 'report-summary-reversal',
         );
