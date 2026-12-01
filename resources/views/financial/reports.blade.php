@@ -230,7 +230,7 @@
         $('report-summary').innerHTML = entries.map(([key, value]) =>
             '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
             (labels[key] || key) + '</div><strong>' +
-            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\\d+\\.\\d{2}$/.test(value) ? money(value) : safe(value))) +
+            (key === 'replacement_count' ? safe(value) : (typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value) ? money(value) : safe(value))) +
             '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
         if (state.report === 'payments') {
