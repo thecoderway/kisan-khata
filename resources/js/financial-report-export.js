@@ -15,11 +15,17 @@ const definitions = {
         title: 'जमा रजिस्टर',
         columns: ['जमा नंबर', 'तारीख', 'ग्राहक', 'प्रकार', 'माध्यम', 'राशि', 'संदर्भ नंबर', 'विवरण', 'संबंधित जमा'],
         values: (row) => {
-            const relatedPayment = row.reversed_payment_number
-                ? 'वापस की गई जमा: ' + row.reversed_payment_number
-                : (row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '—');
+            const reversalDetails = row.reversal_payment_number
+                ? 'जमा वापसी: ' + row.reversal_payment_number + ' · तारीख: ' + row.reversal_payment_date +
+                    ' · राशि: ' + row.reversal_amount + ' · कारण: ' + (row.reversal_description || '—')
+                : '';
+            const relatedPayment = [
+                reversalDetails,
+                row.replacement_for_payment_number ? 'पुरानी जमा: ' + row.replacement_for_payment_number : '',
+            ].filter(Boolean).join(' · ') || '—';
+            const typeLabel = row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type);
             return [row.payment_number, row.payment_date, row.customer_name_hi || row.customer_name || row.customer_name_en,
-                (row.replacement_for_payment_number ? 'बदली गई जमा' : ({ NORMAL: 'सामान्य जमा', REVERSAL: 'जमा वापसी', SALE_DAY_AUTO: 'बिक्री के दिन स्वतः जमा' }[row.payment_type] || row.payment_type)),
+                row.reversal_payment_number ? typeLabel + ' · वापस' : typeLabel,
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 row.amount, row.reference_number, row.description, relatedPayment];
         },
