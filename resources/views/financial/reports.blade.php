@@ -139,6 +139,23 @@
     const $ = (id) => document.getElementById(id);
     const state = { page: 1, perPage: 20, lastPage: 1, report: 'outstanding' };
     const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
+    const formatDate = (value) => {
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return match ? Number(match[3]) + '/' + Number(match[2]) + '/' + match[1] : safe(value);
+    };
+    const formatPeriod = (start, endExclusive) => {
+        const end = String(endExclusive || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!end) return formatDate(start) + ' – ' + formatDate(endExclusive);
+        const inclusiveEnd = new Date(Date.UTC(Number(end[1]), Number(end[2]) - 1, Number(end[3]) - 1));
+        const endDate = inclusiveEnd.getUTCFullYear() + '-' +
+            String(inclusiveEnd.getUTCMonth() + 1).padStart(2, '0') + '-' +
+            String(inclusiveEnd.getUTCDate()).padStart(2, '0');
+        return formatDate(start) + ' – ' + formatDate(endDate);
+    };
+    const formatRate = (value) => {
+        const rate = Number(value);
+        return Number.isFinite(rate) ? rate.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '% प्रतिमाह' : '—';
+    };
     const safe = (value) => String(value ?? '—');
     const cell = (value, className = '') => '<td' + (className ? ' class="' + className + '"' : '') + '>' + safe(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])) + '</td>';
     const show = (id, yes) => $(id).classList.toggle('d-none', !yes);
@@ -260,9 +277,13 @@
             return;
         }
 
+        const summaryLabels = {
+            item_count: 'कुल गणना',
+            posted_interest_total: 'कुल दर्ज लेट फीस',
+        };
         $('report-summary').innerHTML = Object.entries(summary || {}).map(([key, value]) =>
             '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' +
-            key + '</div><strong>' + displayValue(key, value) + '</strong></div>'
+            (summaryLabels[key] || key) + '</div><strong>' + displayValue(key, value) + '</strong></div>'
         ).join('') || '<span class="text-secondary">कोई सारांश उपलब्ध नहीं।</span>';
     }
 
@@ -307,13 +328,13 @@
                     cell(r.reference_number, struck) + cell(r.description, struck) + cell(relatedPayment) + '</tr>';
             }).join('') || '<tr><td colspan="9" class="p-4 text-secondary">कोई जमा रिकॉर्ड नहीं मिला।</td></tr>';
         } else {
-            columns = ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज लेट फीस', 'खाता-बही क्रमांक'];
+            columns = ['ग्राहक', 'बिक्री', 'कारण / तारीख', 'गणना', 'गणना की अवधि', 'कुल दिन', 'लेट फीस दर', 'गणना का मूलधन', 'दर्ज लेट फीस'];
             $('report-head').innerHTML = '<tr>' + columns.map((x) => '<th>' + x + '</th>').join('') + '</tr>';
             $('report-body').innerHTML = rows.map((r) => '<tr>' + cell(r.customer_name_hi || r.customer_name || r.customer_name_en) +
-                cell(r.sale_number) + cell(r.trigger_type === 'CUSTOMER_PAYMENT' ? 'ग्राहक से जमा मिलने पर' : 'वार्षिक हिसाब') + cell(reportStatusLabel(r.run_status)) + cell(r.cutoff_date_exclusive) +
-                cell(r.interval_start_date + ' – ' + r.interval_end_date_exclusive) + cell(r.actual_days) +
-                cell(r.monthly_rate_percent) + cell(money(r.eligible_principal_basis)) + cell(money(r.posted_interest)) + cell(r.ledger_entry_id) + '</tr>').join('') ||
-                '<tr><td colspan="11" class="p-4 text-secondary">लेट फीस की कोई पूर्ण गणना नहीं मिली।</td></tr>';
+                cell(r.sale_number) + cell(r.trigger_type === 'CUSTOMER_PAYMENT' ? 'ग्राहक से जमा मिलने पर / ' + formatDate(r.trigger_payment_date) : 'वार्षिक हिसाब') + cell(reportStatusLabel(r.run_status)) +
+                cell(formatPeriod(r.interval_start_date, r.interval_end_date_exclusive)) + cell(r.actual_days) +
+                cell(formatRate(r.monthly_rate_percent)) + cell(money(r.eligible_principal_basis)) + cell(money(r.posted_interest)) + '</tr>').join('') ||
+                '<tr><td colspan="9" class="p-4 text-secondary">लेट फीस की कोई पूर्ण गणना नहीं मिली।</td></tr>';
         }
         if (report === 'sales') {
             const labels = {

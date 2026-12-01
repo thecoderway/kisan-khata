@@ -322,6 +322,11 @@ class FinancialReportController extends Controller
             ->join('customers as c', function ($join): void {
                 $join->on('c.id', '=', 'i.customer_id')->on('c.shop_id', '=', 'i.shop_id');
             })
+            ->leftJoin('payments as trigger_payment', function ($join): void {
+                $join->on('trigger_payment.id', '=', 'r.trigger_payment_id')
+                    ->on('trigger_payment.shop_id', '=', 'r.shop_id')
+                    ->on('trigger_payment.customer_id', '=', 'r.customer_id');
+            })
             ->leftJoin('ledger_entries as le', function ($join): void {
                 $join->on('le.id', '=', 'i.ledger_entry_id')->on('le.shop_id', '=', 'i.shop_id')
                     ->on('le.customer_id', '=', 'i.customer_id')
@@ -349,6 +354,7 @@ class FinancialReportController extends Controller
                 'i.id', 'i.customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 's.sale_number', 's.sale_date', 'r.trigger_type', 'r.status as run_status',
+                'trigger_payment.payment_date as trigger_payment_date',
                 'r.cutoff_date_exclusive', 'i.interval_start_date',
                 'i.interval_end_date_exclusive', 'i.actual_days', 'i.grace_days_applied',
                 'i.monthly_rate_percent', 'i.eligible_principal_basis',

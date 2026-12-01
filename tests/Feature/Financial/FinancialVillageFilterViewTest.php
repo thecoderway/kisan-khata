@@ -105,6 +105,16 @@ class FinancialVillageFilterViewTest extends TestCase
             ->assertSee('ब्यावरा, ब्यावरा, राजगढ़')
             ->assertSee('नरसिंहगढ़, नरसिंहगढ़, राजगढ़')
             ->assertSee('data-customer-filter-search', false)
-            ->assertSee('data-customer-select="report-customer"', false);
+            ->assertSee('data-customer-select="report-customer"', false)
+            ->assertSee('item_count: \'कुल गणना\'', false)
+            ->assertSee('posted_interest_total: \'कुल दर्ज लेट फीस\'', false)
+            ->assertSee('कारण / तारीख')
+            ->assertSee('ग्राहक से जमा मिलने पर / ')
+            ->assertSee('r.trigger_type === \'CUSTOMER_PAYMENT\' ? \'ग्राहक से जमा मिलने पर / \' + formatDate(r.trigger_payment_date)', false)
+            ->assertSee('गणना की अवधि')
+            ->assertSee('लेट फीस दर')
+            ->assertSee('const formatDate = (value)', false)
+            ->assertDontSee('अंतिम तिथि (शामिल नहीं)')
+            ->assertDontSee('खाता-बही क्रमांक');
     }
 }
