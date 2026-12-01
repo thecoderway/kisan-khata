@@ -265,9 +265,9 @@
                 gross_sales: 'कुल बिक्री राशि',
                 collected_amount: 'कुल जमा राशि',
                 remaining_amount: 'कुल बाकी राशि',
-                paid_sales_amount: 'पूर्ण जमा बिक्री राशि',
-                partially_paid_sales_amount: 'आंशिक जमा बिक्री राशि',
-                unpaid_sales_amount: 'उधार बिक्री राशि',
+                paid_sales_amount: 'पूर्ण जमा बिक्री का कुल मूल्य',
+                partially_paid_sales_amount: 'आंशिक जमा बिक्री का कुल मूल्य',
+                unpaid_sales_amount: 'बिना जमा बिक्री का कुल मूल्य',
             };
             $('report-summary').innerHTML = Object.entries(payload.summary || {}).map(([key, value]) =>
                 '<div class="d-inline-block me-4 mb-2"><div class="text-secondary small">' + (labels[key] || key) +
