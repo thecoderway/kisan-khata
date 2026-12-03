@@ -1,7 +1,7 @@
 # Geographic Master Data and Import Runbook
 
 **Status:** Implemented and imported  
-**Last verified:** 2026-11-24  
+**Last verified:** 2026-12-03  
 **Dataset:** Madhya Pradesh Local Government Directory (LGD) village snapshot  
 **Snapshot date:** 21-04-2026
 
