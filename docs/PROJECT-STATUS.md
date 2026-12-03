@@ -344,6 +344,8 @@ This section is the current action list; dated delivery notes later in this file
 
 ## 13. Phase 5 status — 2026-11-27 (updated after PR #60 and manual testing)
 
+> **Historical snapshot — superseded:** This dated section records the status as it stood on 2026-11-27. It is not the current Phase 5 status. The later acceptance record in Section 27 and the current phase table in Section 4 govern; Phase 5 is accepted for its delivered scope.
+
 **Current delivery baseline:** Phase 5 financial implementation and automated acceptance through Batch 8.8 are merged into `main`; PRs #53–#56 and #60 add subsequent UI, customer lifecycle and legacy Interest Policy follow-ups. The current `main` HEAD is `340f74302605899719514d2a6d1d39fe76db41b5`. The Product Owner reports that all manual browser tests performed so far are passing. The controlled Projection Mismatch/Repair test has also passed in the local Demo Shop. Phase 5 remains OPEN only for explicit Product Owner final sign-off; production readiness is a separate later phase.
 
 Controlling decision: `docs/decisions/ADR-0012-approved-financial-rules.md`.
