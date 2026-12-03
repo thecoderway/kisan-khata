@@ -55,7 +55,8 @@ const salesSummaryLabels = {
 
 const paymentSummaryLabels = {
     gross_receipts: 'कुल उधारी प्राप्त',
-    reversals: 'पेमेंट रीवर्सल',
+    reversals: 'पेमेंट रीवर्सल राशि',
+    reversal_count: 'रीवर्सल (संख्या)',
     net_collection: 'कुल शुद्ध उधारी प्राप्त',
     replacement_count: 'बदली गई जमा (संख्या)',
     auto_settlements: 'बिक्री के नगद जमा',
@@ -80,7 +81,7 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
         ['कुल रिकॉर्ड', rows.length],
         ...Object.entries(filters || {}).map(([key, value]) => ['फ़िल्टर: ' + key, value]),
         ...(report === 'payments'
-            ? ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements']
+            ? ['gross_receipts', 'reversals', 'reversal_count', 'net_collection', 'replacement_count', 'auto_settlements']
                 .filter((key) => Object.hasOwn(summary || {}, key))
                 .map((key) => ['सारांश: ' + paymentSummaryLabels[key], summary[key]])
             : Object.entries(summary || {}).map(([key, value]) => [
