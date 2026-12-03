@@ -74,8 +74,26 @@
                         'villages' => $villages,
                     ])
                 </div>
-                <div><label class="form-label" for="financial-from">तारीख से</label><input class="form-control" type="date" id="financial-from" name="from"></div>
-                <div><label class="form-label" for="financial-to">तारीख तक</label><input class="form-control" type="date" id="financial-to" name="to"></div>
+                <div>
+                    <label class="form-label" for="financial-period">तारीख की अवधि</label>
+                    <select class="form-select" id="financial-period" name="period">
+                        <option value="today">आज</option>
+                        <option value="this_month">इस माह</option>
+                        <option value="last_3_months">पिछले 3 माह</option>
+                        <option value="last_6_months" selected>पिछले 6 माह</option>
+                        <option value="this_year">इस साल</option>
+                        <option value="last_2_years">पिछले 2 साल</option>
+                        <option value="custom">कस्टम तारीख</option>
+                    </select>
+                </div>
+                <div data-financial-custom-date hidden>
+                    <label class="form-label" for="financial-from">तारीख से</label>
+                    <input class="form-control" type="date" id="financial-from" name="from">
+                </div>
+                <div data-financial-custom-date hidden>
+                    <label class="form-label" for="financial-to">तारीख तक</label>
+                    <input class="form-control" type="date" id="financial-to" name="to">
+                </div>
                 @if ($section === 'sales')
                     <div><label class="form-label" for="financial-status">भुगतान स्थिति</label><select class="form-select" id="financial-status" name="payment_status"><option value="">सभी स्थितियाँ</option><option value="UNPAID">उधार</option><option value="PARTIALLY_PAID">आंशिक जमा</option><option value="PAID">जमा पूर्ण</option></select></div>
                 @else
