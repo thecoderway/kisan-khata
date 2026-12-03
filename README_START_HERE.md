@@ -1,101 +1,74 @@
+# Kisan Khata — Project Guide
 
-# Kisan Khata — Project Starter Kit
+Kisan Khata is an actively developed Laravel-based, cloud-oriented, multi-tenant SaaS application for Indian merchants who sell goods to farmers on credit and collect payments later. This repository contains the application, tests, database migrations, reference data and project documentation; it is not a starter kit.
 
-Kisan Khata is a cloud-based, multi-tenant SaaS application for small-town Indian merchants who sell products to farmers on credit and collect payments later.
+## Product vision
 
-## Product Vision
+Provide small-town merchants—especially agricultural input, seed, fertilizer, pesticide, cloth and electronics retailers—with a simple Hindi/English digital customer ledger for credit sales, collections, outstanding balances and late-fee history.
 
-Provide a simple digital accounting and credit ledger system for:
+## Current technology baseline
 
-- Cloth merchants
-- Electronics merchants
-- Agricultural input and fertilizer shops
-- Seed and pesticide retailers
-- Other small-town merchants
+- Backend: Laravel / PHP (see `composer.json` and Docker configuration for exact versions).
+- Database: MySQL 8.4 in the current development/CI environment.
+- UI: Laravel Blade, Tabler, Alpine.js and Vite.
+- Architecture: Modular Monolith; shared-database multi-tenancy.
+- Delivery: web-first; versioned APIs exist, but Android readiness is not complete.
+- Languages: Hindi and English UI/data support, subject to the approved customer-data model.
 
-The system should replace manual notebooks and help merchants maintain accurate customer balances, credit sales, payments, interest calculations and crop-season settlements.
+## Documentation authority and reading order
 
-## Technology Direction
+Before changing code, read the relevant approved documents and decisions:
 
-- Backend: Laravel (PHP)
-- Database: MySQL
-- Frontend: Blade, Bootstrap 5 and Alpine.js (initial proposed stack)
-- Hosting: Cloud
-- Architecture: Modular Monolith
-- Tenancy: Shared database with tenant isolation
-- Phase 1: Responsive Web Application
-- Phase 2: Android Application using versioned APIs
-- Languages: Hindi and English
-- Business model: SaaS Subscription
+1. `docs/01-product-requirements.md`
+2. `docs/02-business-rules.md`
+3. `docs/03-accounting-engine.md`
+4. `docs/04-database-architecture.md`
+5. `docs/05-multi-tenancy.md`
+6. `docs/06-security.md`
+7. `docs/07-ui-ux-guidelines.md`
+8. `docs/08-api-architecture.md`
+9. `docs/09-testing-strategy.md`
+10. `docs/10-development-roadmap.md`
+11. `docs/11-geographic-master-data.md`
+12. `docs/PROJECT-STATUS.md`
+13. Relevant accepted ADRs under `docs/decisions/`.
+14. `CLAUDE.md` and applicable `.claude/` instructions.
 
-## Important Financial Principles
+**Authority rule:** accepted ADRs govern the decisions they cover; ADR-0012 controls approved financial rules where older documents conflict. The roadmap defines phase numbering. `PROJECT-STATUS.md` records observed delivery and acceptance, not new product requirements.
 
-1. Never use PHP floating-point numbers for financial calculations.
-2. Use DECIMAL database columns and precise decimal arithmetic.
-3. Keep principal and interest separately identifiable.
-4. Do not silently modify posted financial transactions.
-5. Use reversal and replacement entries for corrections.
-6. Every payment must have a recorded allocation.
-7. Every financial operation must be auditable.
-8. Never calculate interest using assumptions that have not been approved.
-9. Never allow one shop to access another shop's data.
-10. All financial operations must be transactional and concurrency-safe.
+## Financial and data-integrity principles
 
-## Before Development
+1. Never use PHP floating-point arithmetic for authoritative money calculations.
+2. Use appropriate MySQL DECIMAL storage and decimal-safe calculations.
+3. Keep sale principal and late-fee amounts distinguishable.
+4. Do not silently edit or delete posted financial transactions; use approved correction/reversal workflows.
+5. Preserve payment allocation history and consolidated customer-facing payment presentation.
+6. Follow ADR-0012 and the accounting documents; do not invent rates, grace periods, rounding, settlement dates or allocation rules.
+7. Keep every financial operation transactional, idempotent, concurrency-safe and auditable.
+8. Enforce shop tenant boundaries and server-side role authorization.
 
-Read these documents in order:
+## Current project status (2026-12-03)
 
-1. docs/01-product-requirements.md
-2. docs/02-business-rules.md
-3. docs/03-accounting-engine.md
-4. docs/04-database-architecture.md
-5. docs/05-multi-tenancy.md
-6. docs/06-security.md
-7. docs/07-ui-ux-guidelines.md
-8. docs/08-api-architecture.md
-9. docs/09-testing-strategy.md
-10. docs/10-development-roadmap.md
+- Phases 5–9 and 11 are accepted for their delivered scopes.
+- Dashboard financial summary cards were merged through PR #116.
+- Customer search/select UI correction is merged (`edd46b5`).
+- Phase 10 Crop-Season Settlement remains deferred.
+- Subscription system, API finalization/Android readiness, production readiness and Android application remain future work.
+- No production deployment, live SMS delivery or production configuration is claimed.
 
-Then read CLAUDE.md and all applicable files inside .claude/.
+For detailed evidence, limitations and next-phase direction, read `docs/PROJECT-STATUS.md` and `docs/10-development-roadmap.md`.
 
-## Important: Unresolved Business Decisions
+## Development workflow
 
-Do not invent or silently assume these rules:
+1. Confirm current Git branch, working tree, `main` synchronization and open PR/CI state.
+2. Inspect existing implementation before proposing changes.
+3. Read relevant requirements, roadmap sections and ADRs.
+4. Identify affected modules, database objects, authorization and tenant boundaries.
+5. Present a focused implementation plan and obtain approval where required.
+6. Implement only approved scope and add regression tests.
+7. Run relevant tests, Pint and frontend build as applicable; report actual output.
+8. Update technical documentation and project status in the same delivery.
+9. Create a reviewable PR. Do not merge until the Product Owner explicitly approves.
+10. After merge, synchronize local `main`, remove temporary branches and verify a clean main-only state.
 
-- Whether the example interest rate 2.00 means 2% per month.
-- Whether the interest-free period means one calendar month or 30 days.
-- Whether interest is calculated daily or monthly.
-- Whether partial months attract full or proportional interest.
-- Whether interest compounds.
-- Whether interest applies to principal only or principal plus unpaid interest.
-- Whether payments are allocated to interest first or principal first.
-- How crop-season settlements affect existing balances.
-- Whether settlement interest is crystallized or recalculated.
-
-Record these questions in the appropriate decision documents.
-
-Ask the product owner before implementing unresolved financial rules.
-
-## Development Instructions
-
-Use a step-by-step development approach.
-
-For every development phase:
-
-1. Inspect the existing codebase.
-2. Read the relevant documentation.
-3. Propose an implementation plan.
-4. Identify affected database tables and services.
-5. Implement the feature.
-6. Write automated tests.
-7. Run relevant tests.
-8. Review security and tenant isolation.
-9. Update PROJECT-STATUS.md.
-
-Do not implement the entire application in one large operation.
-
-## Project Status
-
-Initial documentation and architecture setup.
-
-Implementation has not been approved merely because this starter kit exists.
+Never run destructive database operations, change financial policy, or claim production readiness without explicit approval and evidence.
