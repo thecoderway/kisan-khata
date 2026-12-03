@@ -235,17 +235,15 @@ Phase 4 implementation and merged-scope verification are recorded as complete. T
 
 ## 6. Remaining official phases — scope summary
 
-1. **Phase 5 — Financial Foundation:** decimal-safe money, consolidated outstanding, ledger posting, excess-payment rejection, immutable audit history, idempotency, transaction atomicity and concurrency protection. This is a prerequisite for production sales/payments.
-3. **Phase 6 — Credit Sales:** sale creation/posting/list/details, optional crop/season tag and private bill attachment, Owner-only corrections with before/after audit.
-4. **Phase 7 — Payments:** consolidated payment processing, interest through payment date, internal FIFO allocation, excess-payment rejection, idempotency and concurrency protection.
-5. **Phase 8 — Customer Ledger:** complete running account, sales/payments/interest/settlements/corrections, filters and printable Hindi/English ledger.
-6. **Phase 9 — Interest Engine:** policy management/versioning, actual-days/30 basis, grace period, capitalization and calculation history. Finalize unresolved date, rounding and capitalization parameters with Product Owner before implementation.
-7. **Phase 10 — Crop-Season Settlement:** full/partial settlement, carry-forward, history, audit and duplicate prevention. **Deferred to a future release by Product Owner instruction; do not start.**
-8. **Phase 11 — Reports, Printing and Exports:** COMPLETE / ACCEPTED (2026-11-28), Batches 11A–11E merged and user acceptance passed. See Section 35 for delivery and acceptance evidence. Reports remain read-only; Phase 10 settlement reporting remains excluded.
-9. **Phase 12 — Subscription System:** shop-level plans, trial, monthly/annual billing, renewal/expiry, three-day grace period, read-only enforcement and Owner data export. Do not invent pricing/entitlements.
-10. **Phase 13 — API Finalization and Android Readiness:** complete approved versioned REST API, auth/customer/sales/payment/ledger/interest/settlement/file endpoints, documentation and integration tests. Current auth routes are under `/api`; approved architecture specifies `/api/v1`, so versioning remains outstanding.
-11. **Phase 14 — Production Readiness:** hosting, HTTPS, secure configuration, encrypted off-site backup, restore tests, monitoring, logging, security/performance review and deployment/recovery procedures.
-12. **Phase 15 — Android Application:** native Android workflows using the same backend business logic, secure token storage and integration tests. Offline synchronization is not in initial scope and requires separate approval.
+Phases **5–9 and 11 are complete/accepted for their delivered scopes**. They are not remaining implementation work. The current open roadmap is:
+
+- **Phase 10 — Crop-Season Settlement:** deferred to a future release by explicit Product Owner instruction; do not start without reactivation.
+- **Phase 12 — Subscription System:** not started; plans, trial, billing, renewal/expiry and entitlements require approved commercial rules.
+- **Phase 13 — API Finalization and Android Readiness:** partially prepared by existing versioned API foundations; contract finalization, documentation, integration coverage and Android readiness remain incomplete.
+- **Phase 14 — Production Readiness:** not started; hosting, HTTPS/secrets, backup/restore, monitoring, security/performance review and deployment/recovery procedures remain.
+- **Phase 15 — Android Application:** not started; native workflows and integration remain future scope.
+
+Phase 1 remains partially implemented against its full acceptance criteria; Phases 2–4 are complete for their accepted scopes. See the phase table in Section 4 for the authoritative phase-by-phase status.
 
 ## 7. Explicitly deferred integration
 
