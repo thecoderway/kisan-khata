@@ -7,7 +7,7 @@
     <div class="page-heading" data-customer-detail data-customer-index-url="{{ route('customers.index') }}">
         <div>
             <span class="eyebrow">ग्राहक विवरण</span>
-            <h1>{{ $customer->name_hi ?: $customer->name_original }}</h1>
+            <h1>{{ $customer->name_original }}{{ $location?->villageNameLocal || $location?->villageNameEnglish ? ' '.($location?->villageNameLocal ?: $location?->villageNameEnglish) : '' }}</h1>
             <p>{{ $customer->mobile ?: 'मोबाइल नंबर दर्ज नहीं है' }}</p>
             @if ($customer->status === 'inactive')
                 <span class="badge bg-warning-lt">निष्क्रिय ग्राहक</span>
@@ -67,15 +67,14 @@
         </div>
     @endif
 
-    <section class="content-card form-card">
-        <div class="row g-4">
-            <div class="col-md-6"><span class="text-secondary small">मूल नाम</span><div class="fw-semibold">{{ $customer->name_original }}</div></div>
-            <div class="col-md-6"><span class="text-secondary small">अंग्रेज़ी नाम</span><div class="fw-semibold">{{ $customer->name_en ?: '—' }}</div></div>
-            <div class="col-md-6"><span class="text-secondary small">हिंदी नाम</span><div class="fw-semibold">{{ $customer->name_hi ?: '—' }}</div></div>
-            <div class="col-md-6"><span class="text-secondary small">मोबाइल</span><div class="fw-semibold">{{ $customer->mobile ?: '—' }}</div></div>
-            <div class="col-md-6"><span class="text-secondary small">गाँव</span><div class="fw-semibold">{{ $location?->villageNameLocal ?: $location?->villageNameEnglish ?: '—' }}</div></div>
+    <section data-customer-settlement-history
+        data-ledger-url="{{ url('/api/v1/customers/'.$customer->getKey().'/ledger') }}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h2 mb-0">ग्राहक का पूरा हिसाब</h2>
+            <span class="text-secondary small">हर भुगतान पर नया हिसाब-खंड</span>
         </div>
-        <div class="form-actions"><a href="{{ route('customers.index') }}" class="btn btn-outline-secondary">ग्राहक सूची</a></div>
+        <p class="text-secondary" data-settlement-status role="status" aria-live="polite">ग्राहक का पुराना हिसाब लोड हो रहा है…</p>
+        <div data-settlement-sections></div>
     </section>
 @endsection
 
@@ -86,4 +85,8 @@
             <button type="submit" form="customer-form" class="btn btn-primary kk-primary">सेव करें <i class="ti ti-check ms-1"></i></button>
         </x-slot:footer>
     </x-ui.action-drawer>
+@endpush
+
+@push('scripts')
+    @vite('resources/js/customer-payment-settlement-history.js')
 @endpush
