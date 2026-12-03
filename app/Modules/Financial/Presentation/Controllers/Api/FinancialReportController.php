@@ -287,6 +287,17 @@ class FinancialReportController extends Controller
                             AND reversed_original.replacement_for_payment_id IS NULL
                     )
                 THEN p.amount ELSE 0 END), 0) AS reversals,
+            COUNT(CASE
+                WHEN p.payment_type = 'REVERSAL'
+                    AND EXISTS (
+                        SELECT 1
+                        FROM payments AS reversed_original
+                        WHERE reversed_original.id = p.reversal_of_payment_id
+                            AND reversed_original.shop_id = p.shop_id
+                            AND reversed_original.payment_type = 'NORMAL'
+                            AND reversed_original.replacement_for_payment_id IS NULL
+                    )
+                THEN 1 END) AS reversal_count,
             COALESCE(SUM(CASE WHEN p.payment_type = 'SALE_DAY_AUTO' THEN p.amount ELSE 0 END), 0) AS auto_settlements
         ")->first();
 
@@ -301,6 +312,7 @@ class FinancialReportController extends Controller
         return $this->reportResponse($paginator, [
             'gross_receipts' => $this->decimal($grossReceipts->__toString()),
             'reversals' => $this->decimal($summaryRows->reversals),
+            'reversal_count' => (int) $summaryRows->reversal_count,
             'net_collection' => $this->decimal($netCollection),
             'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),
