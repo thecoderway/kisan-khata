@@ -144,10 +144,12 @@
                     rows: [],
                     payment: null,
                 };
-                let awaitingCapitalization = false;
+                let awaitingSettlementAdjustments = false;
 
                 rows.forEach((row) => {
-                    if (awaitingCapitalization && row.entry_kind !== 'CAPITALIZATION') {
+                    const isSettlementAdjustment = ['INTEREST', 'CAPITALIZATION'].includes(row.entry_kind);
+
+                    if (awaitingSettlementAdjustments && !isSettlementAdjustment) {
                         sections.push(current);
                         current = {
                             openingBalance: current.closingBalance,
@@ -155,7 +157,7 @@
                             rows: [],
                             payment: null,
                         };
-                        awaitingCapitalization = false;
+                        awaitingSettlementAdjustments = false;
                     }
 
                     current.rows.push(row);
@@ -163,7 +165,7 @@
 
                     if (row.entry_kind === 'PAYMENT' && row.payment_type === 'NORMAL') {
                         current.payment = row;
-                        awaitingCapitalization = true;
+                        awaitingSettlementAdjustments = true;
                     }
                 });
 
@@ -171,7 +173,7 @@
                     sections.push(current);
                 }
 
-                if (awaitingCapitalization) {
+                if (awaitingSettlementAdjustments) {
                     sections.push({
                         openingBalance: current.closingBalance,
                         closingBalance: current.closingBalance,
