@@ -3,7 +3,7 @@
 **Last Updated:** 2026-12-03  
 **Status Snapshot Base:** `main` after PR #116 (Dashboard Financial Summary Cards) merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`.  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) is complete and Product Owner accepted on 2026-11-28. All five batch PRs are merged; exact-head CI and user-confirmed browser/reconciliation/security acceptance are recorded below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** Phases 5–9 are accepted for their delivered scopes. Phase 10 Crop-Season Settlement remains deferred and is not part of Phase 11. Phase 11 Reports, Printing and Exports (11A–11E) is COMPLETE / ACCEPTED as of 2026-11-28. Report APIs/UI, browser print/PDF, CSV export, formula-injection hardening, tenant/role security and financial reconciliation are merged and user-accepted. No production deployment or release is claimed.
+**Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -74,7 +74,7 @@ The initial Docker/modular-monolith foundation and initial shop identity/authent
 | Phase 8 | Customer Ledger | **COMPLETE — Product Owner accepted 2026-11-27.** Batches 8A–8C merged through PRs #69–#71; exact-head CI passed; Product Owner confirmed all Batch 8D browser, print/PDF, ledger, balance, filter, pagination and regression checks passed. |
 | Phase 9 | Interest Engine | **COMPLETE / ACCEPTED — 2026-11-27.** PR #73 merged as `6a9146c496b82143a7813683ed32a178eb60efb3`; exact-head CI passed. Product Owner confirmed UI, calculation breakdown, filters and pagination. Browser before/after DB comparison was not independently performed; automated read-only regression tests passed. |
 | Phase 10 | Crop-Season Settlement | **DEFERRED TO FUTURE RELEASE — NOT STARTED.** Product Owner explicitly deferred this phase on 2026-11-27. Do not schedule or resume without explicit reactivation. |
-| Phase 11 | Reports, Printing and Exports | **COMPLETE / ACCEPTED — 2026-11-28.** Batches 11A–11E merged (PRs #76–#80; 11A implementation PR #76, 11B #77, 11C #78, 11D #79, 11E #80; planning/deferral PR #75). Exact-head CI passed for each implementation PR. Product Owner confirmed report UI, pagination, customer selection, ledger/outstanding comparison, all four print/PDF exports, all four CSV exports, formula-injection protection, negative amount preservation, tenant/role controls, financial reconciliation and read-only behavior. Local `main` sync confirmed at PR #80 merge; SQL backup preserved. No production release implied. |
+| Phase 11 | Reports, Printing and Exports | **Historically COMPLETE / ACCEPTED — 2026-11-28; Report Centre subsequently retired.** Batches 11A–11E were merged and accepted (PRs #76–#80; exact-head CI and Product Owner browser/reconciliation/security acceptance are recorded in the historical delivery section). On 2026-12-03, the Financial Report Centre was removed in commit `b92db45` (PR #113). Sales and Payment Registers remain active and have their own summaries plus filtered print/CSV actions (PR #112); do not describe the retired Report Centre or its report pages as currently available. No production release implied. |
 | Phase 12 | Subscription System | Not started |
 | Phase 13 | API Finalization and Android Readiness | Versioned tenant-scoped financial API foundations exist from Phase 5 Batch 7; API contract finalization and Android readiness remain incomplete |
 | Phase 14 | Production Readiness | Not started |
@@ -830,3 +830,8 @@ Product Owner confirmed the following local browser checks passed:
 - Madhya Pradesh village master data is committed application data and is imported by a dedicated migration on a fresh database. The current committed master contains 57,513 records; see `docs/11-geographic-master-data.md`.
 
 **Release boundary:** these merges and local/CI checks do not claim production deployment, live SMS delivery, subscription billing, crop-season settlement, Android readiness or production configuration.
+
+
+## 37. Post-acceptance reporting scope change (2026-12-03)
+
+The Phase 11 Report Centre delivery and acceptance recorded in Section 35 are historical facts. The later merged commit `b92db45` (PR #113, “Remove financial report centre”) removed the standalone Financial Report Centre and its report-only pages/code. Do not present those retired report pages as current functionality. The Sales and Payment Registers remain active: PR #112 added register summaries and filtered print/CSV actions. This change does not reactivate Phase 10 Crop-Season Settlement, and no new accounting or posting rules are implied.
