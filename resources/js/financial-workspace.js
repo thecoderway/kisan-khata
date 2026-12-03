@@ -703,7 +703,7 @@ const loadAllWorkspaceReportRows = () => {
     return fetchAllReportPages((url) => fetch(url, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
-    }), api + '/reports/' + report, filters);
+    }), api + '/registers/' + report, filters);
 };
 exportButton?.addEventListener('click', async () => {
     exportButton.disabled = true;
