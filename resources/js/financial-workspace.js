@@ -325,8 +325,6 @@ const customerOptions = () => {
 
 const reportQuery = () => {
     const params = new URLSearchParams(buildQuery());
-    params.delete('page');
-    params.delete('per_page');
     params.delete('sort');
     return params;
 };
@@ -344,7 +342,7 @@ const renderPaymentsSummary = (summary) => {
     if (!summaryRoot) return;
     summaryRoot.innerHTML = '<div class="row g-3">' +
         summaryCard('कुल जमा प्राप्त', money(summary.gross_receipts), 'सामान्य और बदली गई जमा') +
-        summaryCard('रीवर्सल', money(summary.reversals), 'वापस की गई जमा') +
+        summaryCard('रीवर्सल', money(summary.reversals), (summary.reversal_count || 0) + ' जमा वापस') +
         summaryCard('शुद्ध जमा', money(summary.net_collection), 'कुल प्राप्त में से रीवर्सल घटाकर') +
         summaryCard('बदली गई जमा', (summary.replacement_count || 0) + ' जमा', money(summary.unverified_replacements)) +
         summaryCard('बिक्री के साथ स्वतः जमा', money(summary.auto_settlements), 'अलग से दर्ज बिक्री-जमा') +
