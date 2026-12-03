@@ -8,7 +8,7 @@ test('exports metadata, filters, summary and all rows with UTF-8 BOM', () => {
         shopName: 'Test Shop',
         generatedAt: new Date('2026-11-28T10:00:00.000Z'),
         filters: { from: '2026-11-01', customer: 'राम' },
-        summary: { sale_count: 2, gross_sales: '2500.00' },
+        summary: { sale_count: 2, gross_sales: '2500.00', collected_amount: '800.00', remaining_amount: '1700.00' },
         rows: [
             { sale_number: 'S-1', sale_date: '2026-11-01', customer_name_hi: 'राम', payment_status: 'UNPAID', amount: '1000.00' },
             { sale_number: 'S-2', sale_date: '2026-11-02', customer_name_hi: 'श्याम', payment_status: 'PAID', amount: '1500.00' },
@@ -17,7 +17,9 @@ test('exports metadata, filters, summary and all rows with UTF-8 BOM', () => {
 
     assert.ok(csv.startsWith('\uFEFF'));
     assert.match(csv, /Test Shop/);
-    assert.match(csv, /सारांश: gross_sales/);
+    assert.match(csv, /सारांश: कुल बिक्री राशि/);
+    assert.match(csv, /सारांश: जमा राशि/);
+    assert.match(csv, /सारांश: बाकी राशि/);
     assert.match(csv, /S-1/);
     assert.match(csv, /S-2/);
     assert.match(csv, /2500\.00/);
