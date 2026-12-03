@@ -33,7 +33,6 @@
             <a href="{{ route('financial.workspace', ['section' => 'sales']) }}" class="{{ request()->route('section') === 'sales' ? 'active' : '' }}"><i class="ti ti-receipt"></i><span>बिक्री</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'payments']) }}" class="{{ request()->route('section') === 'payments' ? 'active' : '' }}"><i class="ti ti-cash"></i><span>जमा / भुगतान</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'ledger']) }}" class="{{ request()->route('section') === 'ledger' ? 'active' : '' }}"><i class="ti ti-book-2"></i><span>ग्राहक खाता-बही</span></a>
-            <a href="{{ route('financial.workspace', ['section' => 'reports']) }}" class="{{ request()->route('section') === 'reports' ? 'active' : '' }}"><i class="ti ti-chart-bar"></i><span>वित्तीय रिपोर्ट</span></a>
             @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('financial.workspace', ['section' => 'interest-history']) }}" class="{{ request()->route('section') === 'interest-history' ? 'active' : '' }}"><i class="ti ti-history"></i><span>लेट फीस इतिहास</span></a>
             @endif
