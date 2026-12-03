@@ -96,7 +96,5 @@ class FinancialVillageFilterViewTest extends TestCase
             ->assertDontSee('interest-history-customer', false)
             ->assertDontSee('interest-history-refresh', false);
         $this->assertSame(1, substr_count($ledgerResponse->getContent(), 'id="financial-ledger-print"'));
-
-
     }
 }
