@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-03  
 **Status Snapshot Base:** `main` after PR #116 (Dashboard Financial Summary Cards) merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`.  
-**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) is complete and Product Owner accepted on 2026-11-28. All five batch PRs are merged; exact-head CI and user-confirmed browser/reconciliation/security acceptance are recorded below. Phase 10 Crop-Season Settlement remains explicitly deferred.
+**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
 **Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
