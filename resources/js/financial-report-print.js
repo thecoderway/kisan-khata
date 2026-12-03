@@ -1,4 +1,4 @@
-const reportDefinitions = {
+const registerDefinitions = {
     sales: {
         title: 'बिक्री रजिस्टर',
         columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
@@ -55,7 +55,7 @@ const formatMoney = (value) => new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 2,
 }).format(Number(value || 0));
 
-export const fetchAllReportPages = async (fetchPage, endpoint, filters, perPage = 100) => {
+export const fetchAllRegisterPages = async (fetchPage, endpoint, filters, perPage = 100) => {
     const params = new URLSearchParams(filters);
     params.set('page', '1');
     params.set('per_page', String(perPage));
@@ -83,8 +83,8 @@ export const fetchAllReportPages = async (fetchPage, endpoint, filters, perPage 
     return { rows, summary };
 };
 
-export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, shopName = 'Kisan Khata', generatedAt = new Date() }) => {
-    const definition = reportDefinitions[report];
+export const buildFinancialRegisterPrintHtml = ({ report, rows, summary, filters, shopName = 'Kisan Khata', generatedAt = new Date() }) => {
+    const definition = registerDefinitions[report];
     if (!definition) throw new Error('चुनी गई रिपोर्ट प्रिंट के लिए उपलब्ध नहीं है।');
 
     const summaryEntries = report === 'payments'
