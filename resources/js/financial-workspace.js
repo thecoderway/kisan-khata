@@ -2,7 +2,7 @@ import { customerDisplayLabels, fetchFinancialCustomers } from './financial-cust
 import { fetchAllLedgerPages } from './financial-ledger-print';
 import { syncVillageFilterLabel } from './village-filter';
 import { dispatchFinancialAction } from './financial-action-dispatch';
-import { fetchAllReportPages, buildFinancialReportPrintHtml } from './financial-report-print';
+import { fetchAllRegisterPages, buildFinancialRegisterPrintHtml } from './financial-report-print';
 import { buildFinancialReportCsv } from './financial-report-export';
 
 const config = window.KKFinancialWorkspace;
@@ -700,7 +700,7 @@ const reportFilterLabels = (filters) => {
 const loadAllWorkspaceReportRows = () => {
     const report = section === 'sales' ? 'sales' : 'payments';
     const filters = currentReportFilters();
-    return fetchAllReportPages((url) => fetch(url, {
+    return fetchAllRegisterPages((url) => fetch(url, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
     }), api + '/registers/' + report, filters);
@@ -741,7 +741,7 @@ printButton?.addEventListener('click', async () => {
         const report = section === 'sales' ? 'sales' : 'payments';
         const filters = currentReportFilters();
         const { rows, summary } = await loadAllWorkspaceReportRows();
-        const html = buildFinancialReportPrintHtml({
+        const html = buildFinancialRegisterPrintHtml({
             report, rows, summary, filters: reportFilterLabels(filters), shopName: config.shopName || 'Kisan Khata',
         });
         printWindow.document.open();
