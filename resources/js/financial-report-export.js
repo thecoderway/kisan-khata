@@ -8,8 +8,8 @@ const definitions = {
     },
     sales: {
         title: 'बिक्री रजिस्टर',
-        columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'राशि'],
-        values: (row) => [row.sale_number, row.sale_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[row.payment_status] || row.payment_status), row.amount],
+        columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
+        values: (row) => [row.sale_number, row.sale_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[row.payment_status] || row.payment_status), row.amount, row.collected_amount, row.remaining_amount],
     },
     payments: {
         title: 'जमा रजिस्टर',
@@ -43,9 +43,20 @@ const definitions = {
     },
 };
 
+const salesSummaryLabels = {
+    sale_count: 'कुल बिक्री (संख्या)',
+    gross_sales: 'कुल बिक्री राशि',
+    collected_amount: 'जमा राशि',
+    remaining_amount: 'बाकी राशि',
+    paid_sales_amount: 'जमा पूर्ण बिक्री',
+    partially_paid_sales_amount: 'आंशिक जमा बिक्री',
+    unpaid_sales_amount: 'उधार बिक्री',
+};
+
 const paymentSummaryLabels = {
     gross_receipts: 'कुल उधारी प्राप्त',
-    reversals: 'पेमेंट रीवर्सल',
+    reversals: 'पेमेंट रीवर्सल राशि',
+    reversal_count: 'रीवर्सल (संख्या)',
     net_collection: 'कुल शुद्ध उधारी प्राप्त',
     replacement_count: 'बदली गई जमा (संख्या)',
     auto_settlements: 'बिक्री के नगद जमा',
@@ -70,14 +81,14 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
         ['कुल रिकॉर्ड', rows.length],
         ...Object.entries(filters || {}).map(([key, value]) => ['फ़िल्टर: ' + key, value]),
         ...(report === 'payments'
-            ? ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements']
+            ? ['gross_receipts', 'reversals', 'reversal_count', 'net_collection', 'replacement_count', 'auto_settlements']
                 .filter((key) => Object.hasOwn(summary || {}, key))
                 .map((key) => ['सारांश: ' + paymentSummaryLabels[key], summary[key]])
             : Object.entries(summary || {}).map(([key, value]) => [
-                'सारांश: ' + key.replace(/interest/gi, 'लेट फीस'),
+                'सारांश: ' + (report === 'sales' ? salesSummaryLabels[key] : key.replace(/interest/gi, 'लेट फीस')),
                 value,
             ])),
-        ...(report === 'sales' ? [['जानकारी', 'इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
+        ...(report === 'sales' ? [['जानकारी', 'जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है; लेट फीस सहित कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
         ...(report === 'payments' ? [['जानकारी', 'कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध उधारी प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।']] : []),
         [],
         definition.columns,

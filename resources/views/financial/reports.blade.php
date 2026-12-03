@@ -8,7 +8,7 @@
     <div>
         <span class="eyebrow">किसान खाता · वित्तीय रिपोर्ट</span>
         <h1>वित्तीय रिपोर्ट सेंटर</h1>
-        <p>दुकान की बिक्री, जमा, ग्राहक बकाया और लेट फीस का केवल देखने योग्य सारांश।</p>
+        <p>दुकान के सभी ग्राहकों का बकाया और लेट फीस गणनाओं का केवल देखने योग्य विवरण।</p>
     </div>
 </div>
 
@@ -19,8 +19,6 @@
                 <label class="form-label" for="report-type">रिपोर्ट</label>
                 <select class="form-select" id="report-type">
                     <option value="outstanding">ग्राहक बकाया (इस तारीख तक)</option>
-                    <option value="sales">बिक्री रजिस्टर</option>
-                    <option value="payments">जमा रजिस्टर</option>
                     @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                         <option value="interest">लेट फीस रिपोर्ट (केवल दुकान मालिक)</option>
                     @endif

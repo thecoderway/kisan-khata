@@ -72,6 +72,14 @@ class FinancialReportControllerTest extends TestCase
 
         Sanctum::actingAs($owner, ['app']);
 
+        $this->getJson('/api/v1/sales?per_page=10&page=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.collected_amount', '30.00')
+            ->assertJsonPath('data.0.remaining_amount', '70.00')
+            ->assertJsonPath('data.1.collected_amount', '50.00')
+            ->assertJsonPath('data.1.remaining_amount', '0.00');
+
         $this->getJson('/api/v1/reports/sales?per_page=10&page=1')
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
@@ -238,6 +246,7 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.gross_receipts', '40.00')
             ->assertJsonPath('summary.normal_receipts', '20.00')
             ->assertJsonPath('summary.reversals', '20.00')
+            ->assertJsonPath('summary.reversal_count', 1)
             ->assertJsonPath('summary.net_collection', '20.00')
             ->assertJsonPath('summary.unverified_replacements', '20.00')
             ->assertJsonPath('summary.replacement_count', 1)

@@ -96,6 +96,7 @@ class FinancialReportController extends Controller
                 Sale::PAYMENT_STATUS_UNPAID, Sale::PAYMENT_STATUS_PARTIALLY_PAID, Sale::PAYMENT_STATUS_PAID,
             ])],
             'q' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['date_desc', 'date_asc', 'amount_desc', 'amount_asc'])],
             'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -168,8 +169,13 @@ class FinancialReportController extends Controller
             ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'PARTIALLY_PAID' THEN s.amount ELSE 0 END), 0) AS partially_paid_sales_amount")
             ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'UNPAID' THEN s.amount ELSE 0 END), 0) AS unpaid_sales_amount")
             ->first();
-        $paginator = $query->orderByDesc('s.sale_date')->orderByDesc('s.id')
-            ->paginate((int) ($filters['per_page'] ?? 20));
+        match ($filters['sort'] ?? 'date_desc') {
+            'date_asc' => $query->orderBy('s.sale_date')->orderBy('s.id'),
+            'amount_desc' => $query->orderByDesc('s.amount')->orderByDesc('s.id'),
+            'amount_asc' => $query->orderBy('s.amount')->orderBy('s.id'),
+            default => $query->orderByDesc('s.sale_date')->orderByDesc('s.id'),
+        };
+        $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
 
         return $this->reportResponse($paginator, [
             'sale_count' => (int) $summary->sale_count,
@@ -192,6 +198,7 @@ class FinancialReportController extends Controller
             'village_code' => ['nullable', 'string', 'max:20', 'exists:villages,villageCode'],
             'payment_method' => ['nullable', 'string', 'max:32'],
             'payment_type' => ['nullable', Rule::in([Payment::TYPE_NORMAL, Payment::TYPE_SALE_DAY_AUTO, Payment::TYPE_REVERSAL])],
+            'sort' => ['nullable', Rule::in(['date_desc', 'date_asc', 'amount_desc', 'amount_asc'])],
             'q' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -247,7 +254,11 @@ class FinancialReportController extends Controller
                 $builder->where(function (Builder $nested) use ($term): void {
                     $nested->where('p.payment_number', 'like', $term)
                         ->orWhere('p.reference_number', 'like', $term)
-                        ->orWhere('reversal.payment_number', 'like', $term);
+                        ->orWhere('reversal.payment_number', 'like', $term)
+                        ->orWhere('c.name_original', 'like', $term)
+                        ->orWhere('c.name_hi', 'like', $term)
+                        ->orWhere('c.name_en', 'like', $term)
+                        ->orWhere('c.mobile', 'like', $term);
                 });
             });
 
@@ -267,7 +278,11 @@ class FinancialReportController extends Controller
                         ->whereColumn('c.shop_id', 'p.shop_id')
                         ->where(function (Builder $nested) use ($term): void {
                             $nested->where('p.payment_number', 'like', $term)
-                                ->orWhere('p.reference_number', 'like', $term);
+                                ->orWhere('p.reference_number', 'like', $term)
+                                ->orWhere('c.name_original', 'like', $term)
+                                ->orWhere('c.name_hi', 'like', $term)
+                                ->orWhere('c.name_en', 'like', $term)
+                                ->orWhere('c.mobile', 'like', $term);
                         });
                 });
             });
@@ -287,11 +302,27 @@ class FinancialReportController extends Controller
                             AND reversed_original.replacement_for_payment_id IS NULL
                     )
                 THEN p.amount ELSE 0 END), 0) AS reversals,
+            COUNT(CASE
+                WHEN p.payment_type = 'REVERSAL'
+                    AND EXISTS (
+                        SELECT 1
+                        FROM payments AS reversed_original
+                        WHERE reversed_original.id = p.reversal_of_payment_id
+                            AND reversed_original.shop_id = p.shop_id
+                            AND reversed_original.payment_type = 'NORMAL'
+                            AND reversed_original.replacement_for_payment_id IS NULL
+                    )
+                THEN 1 END) AS reversal_count,
             COALESCE(SUM(CASE WHEN p.payment_type = 'SALE_DAY_AUTO' THEN p.amount ELSE 0 END), 0) AS auto_settlements
         ")->first();
 
-        $paginator = $query->orderByDesc('p.payment_date')->orderByDesc('p.id')
-            ->paginate((int) ($filters['per_page'] ?? 20));
+        match ($filters['sort'] ?? 'date_desc') {
+            'date_asc' => $query->orderBy('p.payment_date')->orderBy('p.id'),
+            'amount_desc' => $query->orderByDesc('p.amount')->orderByDesc('p.id'),
+            'amount_asc' => $query->orderBy('p.amount')->orderBy('p.id'),
+            default => $query->orderByDesc('p.payment_date')->orderByDesc('p.id'),
+        };
+        $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
         $normal = BigDecimal::of((string) $summaryRows->normal_receipts);
         $replacements = BigDecimal::of((string) $summaryRows->unverified_replacements);
         $reversals = BigDecimal::of((string) $summaryRows->reversals);
@@ -301,6 +332,7 @@ class FinancialReportController extends Controller
         return $this->reportResponse($paginator, [
             'gross_receipts' => $this->decimal($grossReceipts->__toString()),
             'reversals' => $this->decimal($summaryRows->reversals),
+            'reversal_count' => (int) $summaryRows->reversal_count,
             'net_collection' => $this->decimal($netCollection),
             'normal_receipts' => $this->decimal($summaryRows->normal_receipts),
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),

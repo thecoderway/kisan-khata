@@ -2,10 +2,15 @@ import { customerDisplayLabels, fetchFinancialCustomers } from './financial-cust
 import { fetchAllLedgerPages } from './financial-ledger-print';
 import { syncVillageFilterLabel } from './village-filter';
 import { dispatchFinancialAction } from './financial-action-dispatch';
+import { fetchAllReportPages, buildFinancialReportPrintHtml } from './financial-report-print';
+import { buildFinancialReportCsv } from './financial-report-export';
 
 const config = window.KKFinancialWorkspace;
 const root = document.getElementById('financial-results');
 const feedback = document.getElementById('financial-feedback');
+const summaryRoot = document.getElementById('financial-summary');
+const exportButton = document.getElementById('financial-export');
+const printButton = document.getElementById('financial-print');
 const section = config?.section;
 const api = config?.api;
 const csrf = config?.csrf;
@@ -318,21 +323,55 @@ const customerOptions = () => {
     return customers.map((customer, index) => '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>').join('');
 };
 
+const reportQuery = () => {
+    const params = new URLSearchParams(buildQuery());
+    return params;
+};
+const summaryCard = (label, value, note = '') => '<div class="col"><div class="border rounded p-3 h-100"><div class="text-secondary small">' + esc(label) + '</div><div class="h2 mb-0 mt-1">' + esc(value) + '</div>' + (note ? '<div class="text-secondary small mt-1">' + esc(note) + '</div>' : '') + '</div></div>';
+const renderSalesSummary = (summary) => {
+    if (!summaryRoot) return;
+    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">' +
+        summaryCard('कुल बिक्री', money(summary.gross_sales), (summary.sale_count || 0) + ' बिक्री') +
+        summaryCard('जमा राशि', money(summary.collected_amount), 'बिक्री के विरुद्ध कुल जमा') +
+        summaryCard('बाकी राशि', money(summary.remaining_amount), 'बिक्री की मूल राशि में से बाकी') +
+        summaryCard('जमा पूर्ण / उधार', money(summary.paid_sales_amount) + ' / ' + money(summary.unpaid_sales_amount), 'आंशिक बिक्री: ' + money(summary.partially_paid_sales_amount)) +
+        '</div><p class="text-secondary small mb-0 mt-2">यहाँ बाकी राशि बिक्री के मूलधन की है; लेट फीस इसमें शामिल नहीं है।</p>';
+};
+const renderPaymentsSummary = (summary) => {
+    if (!summaryRoot) return;
+    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-5 g-3">' +
+        summaryCard('कुल जमा प्राप्त', money(summary.gross_receipts), 'सामान्य और बदली गई जमा') +
+        summaryCard('रीवर्सल', money(summary.reversals), (summary.reversal_count || 0) + ' जमा वापस') +
+        summaryCard('शुद्ध जमा', money(summary.net_collection), 'कुल प्राप्त में से रीवर्सल घटाकर') +
+        summaryCard('बदली गई जमा', (summary.replacement_count || 0) + ' जमा', money(summary.unverified_replacements)) +
+        summaryCard('बिक्री के साथ स्वतः जमा', money(summary.auto_settlements), 'अलग से दर्ज बिक्री-जमा') +
+        '</div>';
+};
 const loadSales = async (signal) => {
-    const payload = await request('/sales?' + buildQuery(), { signal });
-    renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => [
-        '<strong>' + esc(sale.sale_number) + '</strong>',
-        esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
-        date(sale.sale_date), money(sale.amount),
+    const [payload, report] = await Promise.all([
+        request('/sales?' + buildQuery(), { signal }),
+        request('/reports/sales?' + reportQuery().toString(), { signal }),
+    ]);
+    renderSalesSummary(report.summary || {});
+    renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
+        return [
+            '<strong>' + esc(sale.sale_number) + '</strong>',
+            esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
+            date(sale.sale_date), money(sale.amount), money(sale.collected_amount), money(sale.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
         '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-sale" data-id="' + esc(sale.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
             (config.role === 'owner' ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '"><i class="ti ti-edit me-1" aria-hidden="true"></i>विवरण संशोधन</button>' : '') + '</div>',
-    ]));
+    ]; 
+    }));
     renderPagination(payload.meta);
 };
 const loadPayments = async (signal) => {
-    const payload = await request('/payments?' + buildQuery(), { signal });
-    renderTable(['भुगतान नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
+    const [payload, report] = await Promise.all([
+        request('/payments?' + buildQuery(), { signal }),
+        request('/reports/payments?' + reportQuery().toString(), { signal }),
+    ]);
+    renderPaymentsSummary(report.summary || {});
+    renderTable(['जमा नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
         const isReversed = Number(payment.revisions_count || 0) > 0;
         const rowText = (value) => isReversed
             ? '<span class="text-muted text-decoration-line-through">' + value + '</span>'
@@ -344,7 +383,9 @@ const loadPayments = async (signal) => {
             rowText(date(payment.payment_date)),
             rowText(money(payment.amount)),
             rowText(esc(paymentMethodLabel(payment.payment_method))),
-            rowText('<span class="badge bg-' + paymentTypeBadgeClass(payment.payment_type) + '-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span>'),
+            rowText('<span class="badge bg-' + paymentTypeBadgeClass(payment.payment_type) + '-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span>' +
+                (payment.replacement_for_payment_id ? '<div class="small text-info">बदली गई जमा</div>' : '') +
+                (isReversed ? '<div class="small text-danger">रीवर्सल दर्ज</div>' : '')),
             '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-payment" data-id="' + esc(payment.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
                 (config.role === 'owner' && payment.payment_type === 'NORMAL' && !isReversed
                     ? '<button class="btn btn-sm btn-outline-danger" type="button" data-financial-action="correct-payment" data-id="' + esc(payment.id) + '" data-customer-id="' + esc(payment.customer_id) + '" data-payment-number="' + esc(payment.payment_number) + '" data-payment-amount="' + esc(payment.amount) + '" data-customer-name="' + esc(payment.customer?.name_hi || payment.customer?.name_original || 'ग्राहक') + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>रिवर्स / बदलें</button>'
@@ -643,6 +684,80 @@ const loadAudit = async (signal) => {
     renderPagination(payload.meta);
 };
 const loaders = { sales: loadSales, payments: loadPayments, ledger: loadLedger, interest: loadInterest, 'interest-history': loadInterestHistory, reconciliation: loadReconciliation, audit: loadAudit };
+
+const currentReportFilters = () => {
+    const params = reportQuery();
+    return Object.fromEntries(params.entries());
+};
+const reportFilterLabels = (filters) => {
+    const labels = { ...filters };
+    const village = document.getElementById('financial-village');
+    if (filters.village_code && village?.selectedOptions?.[0]) labels.village = village.selectedOptions[0].textContent.trim();
+    delete labels.village_code;
+    delete labels.sort;
+    return labels;
+};
+const loadAllWorkspaceReportRows = () => {
+    const report = section === 'sales' ? 'sales' : 'payments';
+    const filters = currentReportFilters();
+    return fetchAllReportPages((url) => fetch(url, {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+    }), api + '/reports/' + report, filters);
+};
+exportButton?.addEventListener('click', async () => {
+    exportButton.disabled = true;
+    try {
+        const report = section === 'sales' ? 'sales' : 'payments';
+        const filters = currentReportFilters();
+        const { rows, summary } = await loadAllWorkspaceReportRows();
+        const csv = buildFinancialReportCsv({
+            report, rows, summary, filters: reportFilterLabels(filters), shopName: config.shopName || 'Kisan Khata',
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'kisan-khata-' + report + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        feedback.textContent = '';
+    } catch (error) {
+        feedback.textContent = error.message || 'CSV तैयार नहीं हो सकी।';
+    } finally {
+        exportButton.disabled = false;
+    }
+});
+printButton?.addEventListener('click', async () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        feedback.textContent = 'ब्राउज़र ने print window रोक दी। कृपया इस साइट के pop-ups की अनुमति दें।';
+        return;
+    }
+    printButton.disabled = true;
+    try {
+        const report = section === 'sales' ? 'sales' : 'payments';
+        const filters = currentReportFilters();
+        const { rows, summary } = await loadAllWorkspaceReportRows();
+        const html = buildFinancialReportPrintHtml({
+            report, rows, summary, filters: reportFilterLabels(filters), shopName: config.shopName || 'Kisan Khata',
+        });
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        window.setTimeout(() => { printWindow.focus(); printWindow.print(); }, 300);
+        feedback.textContent = '';
+    } catch (error) {
+        printWindow.document.open();
+        printWindow.document.write('<!doctype html><html lang="hi"><meta charset="utf-8"><body><p>' + esc(error.message || 'प्रिंट तैयार नहीं हो सका।') + '</p></body></html>');
+        printWindow.document.close();
+        feedback.textContent = error.message || 'प्रिंट तैयार नहीं हो सका।';
+    } finally {
+        printButton.disabled = false;
+    }
+});
 
 const refresh = async ({ history = 'none', skipUnchanged = false } = {}) => {
     const queryKey = buildQuery();

@@ -6,8 +6,8 @@ const reportDefinitions = {
     },
     sales: {
         title: 'बिक्री रजिस्टर',
-        columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'राशि'],
-        values: (row, money) => [row.sale_number, row.sale_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[row.payment_status] || row.payment_status), money(row.amount)],
+        columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
+        values: (row, money) => [row.sale_number, row.sale_date, row.customer_name_hi || row.customer_name || row.customer_name_en, ({ UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूर्ण' }[row.payment_status] || row.payment_status), money(row.amount), money(row.collected_amount), money(row.remaining_amount)],
     },
     payments: {
         title: 'जमा रजिस्टर',
@@ -45,9 +45,20 @@ const escapeHtml = (value) => String(value ?? '—').replace(/[&<>"']/g, (charac
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
 }[character]));
 
+const salesSummaryLabels = {
+    sale_count: 'कुल बिक्री (संख्या)',
+    gross_sales: 'कुल बिक्री राशि',
+    collected_amount: 'जमा राशि',
+    remaining_amount: 'बाकी राशि',
+    paid_sales_amount: 'जमा पूर्ण बिक्री',
+    partially_paid_sales_amount: 'आंशिक जमा बिक्री',
+    unpaid_sales_amount: 'उधार बिक्री',
+};
+
 const paymentSummaryLabels = {
     gross_receipts: 'कुल उधारी प्राप्त',
-    reversals: 'पेमेंट रीवर्सल',
+    reversals: 'पेमेंट रीवर्सल राशि',
+    reversal_count: 'रीवर्सल (संख्या)',
     net_collection: 'कुल शुद्ध उधारी प्राप्त',
     replacement_count: 'बदली गई जमा (संख्या)',
     auto_settlements: 'बिक्री के नगद जमा',
@@ -93,22 +104,26 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
     if (!definition) throw new Error('चुनी गई रिपोर्ट प्रिंट के लिए उपलब्ध नहीं है।');
 
     const summaryEntries = report === 'payments'
-        ? ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements']
+        ? ['gross_receipts', 'reversals', 'reversal_count', 'net_collection', 'replacement_count', 'auto_settlements']
             .filter((key) => Object.hasOwn(summary || {}, key))
             .map((key) => [key, summary[key]])
-        : Object.entries(summary || {});
+        : (report === 'sales'
+            ? ['sale_count', 'gross_sales', 'collected_amount', 'remaining_amount', 'paid_sales_amount', 'partially_paid_sales_amount', 'unpaid_sales_amount']
+                .filter((key) => Object.hasOwn(summary || {}, key))
+                .map((key) => [key, summary[key]])
+            : Object.entries(summary || {}));
     const summaryItems = summaryEntries.map(([key, value]) => {
         const display = typeof value === 'string' && /^-?\d+\.\d{2}$/.test(value)
             ? formatMoney(value)
             : escapeHtml(value);
-        const label = report === 'payments' ? paymentSummaryLabels[key] : key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस');
+        const label = report === 'payments' ? paymentSummaryLabels[key] : (report === 'sales' ? salesSummaryLabels[key] : key.replaceAll('_', ' ').replace(/interest/gi, 'लेट फीस'));
         const summaryClass = key === 'auto_settlements' ? 'summary-item summary-item--auto-settlement' : 'summary-item';
         return '<div class="' + summaryClass + '"><span>' + escapeHtml(label) +
             '</span><strong>' + display + '</strong></div>';
     }).join('');
 
     const reportNote = report === 'sales'
-        ? '<section class="report-note"><strong>जानकारी:</strong> इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
+        ? '<section class="report-note"><strong>जानकारी:</strong> जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है; लेट फीस सहित कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
         : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</section>' : '');
 
     const filterItems = Object.entries(filters || {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')

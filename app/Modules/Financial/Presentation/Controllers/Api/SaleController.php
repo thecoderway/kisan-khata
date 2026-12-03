@@ -4,11 +4,13 @@ namespace App\Modules\Financial\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\Sale;
 use App\Modules\Financial\Application\SalePostingService;
 use App\Modules\Financial\Application\SaleRevisionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -34,27 +36,58 @@ class SaleController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $principalCollections = DB::table('payment_allocation_items as pai')
+            ->join('payments as p', 'p.id', '=', 'pai.payment_id')
+            ->where('pai.component_type', 'PRINCIPAL')
+            ->whereNotNull('p.posted_at')
+            ->select('pai.sale_id', 'pai.customer_id', 'p.shop_id')
+            ->selectRaw('SUM(CASE WHEN pai.reverses_allocation_item_id IS NULL THEN pai.amount ELSE -pai.amount END) AS principal_collected')
+            ->groupBy('pai.sale_id', 'pai.customer_id', 'p.shop_id');
+        $saleDayCollections = DB::table('payments as p')
+            ->where('p.payment_type', Payment::TYPE_SALE_DAY_AUTO)
+            ->whereNotNull('p.source_sale_id')
+            ->whereNotNull('p.posted_at')
+            ->select('p.source_sale_id', 'p.shop_id')
+            ->selectRaw('SUM(p.amount) AS auto_collected')
+            ->groupBy('p.source_sale_id', 'p.shop_id');
+        $collectedExpression = "CASE
+            WHEN sales.sale_payment_choice = 'PAID' THEN COALESCE(auto.auto_collected, 0)
+            ELSE COALESCE(principal.principal_collected, 0)
+        END";
+
         $query = Sale::query()->with('customer:id,name_original,name_hi,name_en,status,deleted_at')
-            ->whereNotNull('posted_at')
-            ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
+            ->leftJoinSub($principalCollections, 'principal', function ($join): void {
+                $join->on('principal.sale_id', '=', 'sales.id')
+                    ->on('principal.customer_id', '=', 'sales.customer_id')
+                    ->on('principal.shop_id', '=', 'sales.shop_id');
+            })
+            ->leftJoinSub($saleDayCollections, 'auto', function ($join): void {
+                $join->on('auto.source_sale_id', '=', 'sales.id')
+                    ->on('auto.shop_id', '=', 'sales.shop_id');
+            })
+            ->select('sales.*')
+            ->selectRaw("CAST(($collectedExpression) AS DECIMAL(20,2)) AS collected_amount")
+            ->selectRaw("CAST((sales.amount - ($collectedExpression)) AS DECIMAL(20,2)) AS remaining_amount")
+            ->whereNotNull('sales.posted_at')
+            ->when(isset($filters['customer_id']), fn ($q) => $q->where('sales.customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn ($q) => $q->whereHas('customer', fn ($customer) => $customer->where('village_code', $filters['village_code'])))
-            ->when(isset($filters['from']), fn ($q) => $q->whereDate('sale_date', '>=', $filters['from']))
-            ->when(isset($filters['to']), fn ($q) => $q->whereDate('sale_date', '<=', $filters['to']))
-            ->when(isset($filters['payment_status']), fn ($q) => $q->where('payment_status', $filters['payment_status']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('sales.sale_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('sales.sale_date', '<=', $filters['to']))
+            ->when(isset($filters['payment_status']), fn ($q) => $q->where('sales.payment_status', $filters['payment_status']))
             ->when(isset($filters['q']), function ($query) use ($filters): void {
                 $term = '%'.trim($filters['q']).'%';
                 $query->where(function ($nested) use ($term): void {
-                    $nested->where('sale_number', 'like', $term)
+                    $nested->where('sales.sale_number', 'like', $term)
                         ->orWhereHas('customer', fn ($customer) => $customer->where('name_original', 'like', $term)
                             ->orWhere('name_hi', 'like', $term)->orWhere('name_en', 'like', $term)->orWhere('mobile', 'like', $term));
                 });
             });
 
         match ($filters['sort'] ?? 'date_desc') {
-            'date_asc' => $query->orderBy('sale_date')->orderBy('id'),
-            'amount_desc' => $query->orderByDesc('amount')->orderByDesc('id'),
-            'amount_asc' => $query->orderBy('amount')->orderBy('id'),
-            default => $query->orderByDesc('sale_date')->orderByDesc('id'),
+            'date_asc' => $query->orderBy('sales.sale_date')->orderBy('sales.id'),
+            'amount_desc' => $query->orderByDesc('sales.amount')->orderByDesc('sales.id'),
+            'amount_asc' => $query->orderBy('sales.amount')->orderBy('sales.id'),
+            default => $query->orderByDesc('sales.sale_date')->orderByDesc('sales.id'),
         };
 
         $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
