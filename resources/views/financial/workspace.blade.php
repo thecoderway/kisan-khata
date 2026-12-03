@@ -22,7 +22,11 @@
         <p>{{ $labels[$section][1] }}</p>
     </div>
     @if (in_array($section, ['sales', 'payments'], true))
-        <button class="btn btn-primary kk-primary" type="button" id="financial-create"><i class="ti ti-plus me-1"></i> नया {{ $section === 'sales' ? 'बिक्री रिकॉर्ड' : 'भुगतान' }}</button>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-success" type="button" id="financial-export"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i> CSV डाउनलोड</button>
+            <button class="btn btn-outline-secondary" type="button" id="financial-print"><i class="ti ti-printer me-1" aria-hidden="true"></i> प्रिंट / PDF</button>
+            <button class="btn btn-primary kk-primary" type="button" id="financial-create"><i class="ti ti-plus me-1"></i> नया {{ $section === 'sales' ? 'बिक्री रिकॉर्ड' : 'भुगतान' }}</button>
+        </div>
     @endif
     @if ($section === 'ledger')
         <button class="btn btn-outline-primary" type="button" id="financial-ledger-print"><i class="ti ti-printer me-1" aria-hidden="true"></i> प्रिंट / PDF</button>
@@ -96,6 +100,11 @@
                 @endif
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="financial-refresh" type="button"><i class="ti ti-refresh me-1"></i> रिफ्रेश</button></div>
             </div>
+        </div>
+    @endif
+    @if (in_array($section, ['sales', 'payments'], true))
+        <div id="financial-summary" class="p-3 border-bottom" aria-live="polite">
+            <div class="text-secondary small">सारांश लोड हो रहा है…</div>
         </div>
     @endif
     <div id="financial-feedback" class="px-3 pt-3" aria-live="polite"></div>
