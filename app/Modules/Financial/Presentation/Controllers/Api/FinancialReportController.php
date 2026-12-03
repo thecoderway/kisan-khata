@@ -3,10 +3,8 @@
 namespace App\Modules\Financial\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Sale;
-use App\Models\User;
 use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -19,71 +17,6 @@ use Illuminate\Validation\Rule;
 
 class FinancialReportController extends Controller
 {
-    public function outstanding(Request $request, CurrentShop $currentShop): JsonResponse
-    {
-        Gate::authorize('viewAny', Customer::class);
-
-        $filters = $request->validate([
-            'as_of' => ['required', 'date_format:Y-m-d'],
-            'customer_id' => ['nullable', 'integer', 'min:1'],
-            'village_code' => ['nullable', 'string', 'max:20', 'exists:villages,villageCode'],
-            'positive_only' => ['nullable', 'boolean'],
-            'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
-            'page' => ['nullable', 'integer', 'min:1'],
-        ]);
-
-        $shopId = $currentShop->require()->getKey();
-        $history = DB::table('ledger_entries')->select('customer_id')->where('shop_id', $shopId)->groupBy('customer_id');
-        $lastInterestCalculations = DB::table('interest_calculation_runs')
-            ->select('customer_id')
-            ->selectRaw('MAX(cutoff_date_exclusive) AS last_interest_calculation_date')
-            ->where('shop_id', $shopId)
-            ->where('status', 'COMPLETED')
-            ->whereDate('cutoff_date_exclusive', '<=', $filters['as_of'])
-            ->groupBy('customer_id');
-
-        $ledger = DB::table('ledger_entries')
-            ->select('customer_id')
-            ->selectRaw("SUM(CASE WHEN component = 'PRINCIPAL' THEN debit_amount - credit_amount ELSE 0 END) AS principal_balance")
-            ->selectRaw("SUM(CASE WHEN component = 'INTEREST' THEN debit_amount - credit_amount ELSE 0 END) AS interest_balance")
-            ->where('shop_id', $shopId)
-            ->whereDate('effective_date', '<=', $filters['as_of'])
-            ->groupBy('customer_id');
-
-        $query = DB::table('customers as c')
-            ->joinSub($history, 'history', fn ($join) => $join->on('history.customer_id', '=', 'c.id'))
-            ->leftJoinSub($ledger, 'balances', fn ($join) => $join->on('balances.customer_id', '=', 'c.id'))
-            ->leftJoinSub($lastInterestCalculations, 'last_interest_calculation', fn ($join) => $join->on('last_interest_calculation.customer_id', '=', 'c.id'))
-            ->where('c.shop_id', $shopId)
-            ->select([
-                'c.id as customer_id', 'c.name_original', 'c.name_hi', 'c.name_en',
-                'c.mobile', 'c.status', 'c.deleted_at',
-                'last_interest_calculation.last_interest_calculation_date',
-            ])
-            ->selectRaw('CAST(COALESCE(balances.principal_balance, 0) AS DECIMAL(20,2)) AS principal')
-            ->selectRaw('CAST(COALESCE(balances.interest_balance, 0) AS DECIMAL(20,2)) AS interest')
-            ->selectRaw('CAST(COALESCE(balances.principal_balance, 0) + COALESCE(balances.interest_balance, 0) AS DECIMAL(20,2)) AS total')
-            ->when(isset($filters['customer_id']), fn (Builder $builder) => $builder->where('c.id', $filters['customer_id']))
-            ->when(isset($filters['village_code']), fn (Builder $builder) => $builder->where('c.village_code', $filters['village_code']))
-            ->when(filter_var($filters['positive_only'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $builder) => $builder->whereRaw('(COALESCE(balances.principal_balance, 0) + COALESCE(balances.interest_balance, 0)) > 0'))
-            ->orderBy('c.name_original')->orderBy('c.id');
-
-        $summary = (clone $query)->reorder()->select([])->selectRaw('COUNT(*) AS customer_count')
-            ->selectRaw('COALESCE(SUM(COALESCE(balances.principal_balance, 0)), 0) AS principal_total')
-            ->selectRaw('COALESCE(SUM(COALESCE(balances.interest_balance, 0)), 0) AS interest_total')
-            ->selectRaw('COALESCE(SUM(COALESCE(balances.principal_balance, 0) + COALESCE(balances.interest_balance, 0)), 0) AS grand_total')
-            ->first();
-
-        $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
-
-        return $this->reportResponse($paginator, [
-            'customer_count' => (int) $summary->customer_count,
-            'principal_total' => $this->decimal($summary->principal_total),
-            'interest_total' => $this->decimal($summary->interest_total),
-            'grand_total' => $this->decimal($summary->grand_total),
-        ], $filters);
-    }
-
     public function sales(Request $request, CurrentShop $currentShop): JsonResponse
     {
         Gate::authorize('viewAny', Sale::class);
@@ -338,91 +271,6 @@ class FinancialReportController extends Controller
             'unverified_replacements' => $this->decimal($summaryRows->unverified_replacements),
             'replacement_count' => (int) $summaryRows->replacement_count,
             'auto_settlements' => $this->decimal($summaryRows->auto_settlements),
-        ], $filters);
-    }
-
-    public function interest(Request $request, CurrentShop $currentShop): JsonResponse
-    {
-        abort_unless((bool) $request->user()?->is_active && $request->user()?->role === User::ROLE_OWNER, 403);
-
-        $filters = $request->validate([
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'customer_id' => ['nullable', 'integer', 'min:1'],
-            'village_code' => ['nullable', 'string', 'max:20', 'exists:villages,villageCode'],
-            'q' => ['nullable', 'string', 'max:100'],
-            'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
-            'page' => ['nullable', 'integer', 'min:1'],
-        ]);
-
-        $query = DB::table('interest_calculation_items as i')
-            ->join('interest_calculation_runs as r', function ($join): void {
-                $join->on('r.id', '=', 'i.calculation_run_id')->on('r.shop_id', '=', 'i.shop_id')
-                    ->on('r.customer_id', '=', 'i.customer_id');
-            })
-            ->join('customers as c', function ($join): void {
-                $join->on('c.id', '=', 'i.customer_id')->on('c.shop_id', '=', 'i.shop_id');
-            })
-            ->leftJoin('payments as trigger_payment', function ($join): void {
-                $join->on('trigger_payment.id', '=', 'r.trigger_payment_id')
-                    ->on('trigger_payment.shop_id', '=', 'r.shop_id')
-                    ->on('trigger_payment.customer_id', '=', 'r.customer_id');
-            })
-            ->leftJoin('ledger_entries as le', function ($join): void {
-                $join->on('le.id', '=', 'i.ledger_entry_id')->on('le.shop_id', '=', 'i.shop_id')
-                    ->on('le.customer_id', '=', 'i.customer_id')
-                    ->whereColumn('le.sale_id', 'i.sale_id')
-                    ->whereColumn('le.effective_date', 'i.interval_end_date_exclusive')
-                    ->where('le.debit_amount', '=', DB::raw('i.posted_interest'))
-                    ->where('le.credit_amount', '=', '0')
-                    ->where(function ($entry): void {
-                        $entry->where(function ($interest): void {
-                            $interest->where('le.entry_kind', 'INTEREST')
-                                ->where('le.component', 'INTEREST');
-                        })->orWhere(function ($capitalization): void {
-                            $capitalization->where('le.entry_kind', 'CAPITALIZATION')
-                                ->where('le.component', 'PRINCIPAL');
-                        });
-                    });
-            })
-            ->leftJoin('sales as s', function ($join): void {
-                $join->on('s.id', '=', 'i.sale_id')->on('s.shop_id', '=', 'i.shop_id')
-                    ->on('s.customer_id', '=', 'i.customer_id');
-            })
-            ->where('i.shop_id', $currentShop->require()->getKey())
-            ->where('r.status', 'COMPLETED')
-            ->select([
-                'i.id', 'i.customer_id', 'c.name_original as customer_name',
-                'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
-                's.sale_number', 's.sale_date', 'r.trigger_type', 'r.status as run_status',
-                'trigger_payment.payment_date as trigger_payment_date',
-                'r.cutoff_date_exclusive', 'i.interval_start_date',
-                'i.interval_end_date_exclusive', 'i.actual_days', 'i.grace_days_applied',
-                'i.monthly_rate_percent', 'i.eligible_principal_basis',
-                'i.unrounded_interest', 'i.posted_interest', 'i.capitalization_enabled',
-                'i.shop_policy_version_id', 'i.customer_policy_version_id',
-                'i.ledger_entry_id', 'le.effective_date as posted_date',
-            ])
-            ->when(isset($filters['from']), fn (Builder $builder) => $builder->whereDate('le.effective_date', '>=', $filters['from']))
-            ->when(isset($filters['to']), fn (Builder $builder) => $builder->whereDate('le.effective_date', '<=', $filters['to']))
-            ->when(isset($filters['customer_id']), fn (Builder $builder) => $builder->where('i.customer_id', $filters['customer_id']))
-            ->when(isset($filters['village_code']), fn (Builder $builder) => $builder->where('c.village_code', $filters['village_code']))
-            ->when(isset($filters['q']), function (Builder $builder) use ($filters): void {
-                $term = '%'.trim($filters['q']).'%';
-                $builder->where('s.sale_number', 'like', $term);
-            })
-            ->orderBy('le.effective_date')->orderBy('i.id');
-
-        $summaryQuery = (clone $query)->reorder()->select([]);
-        $summary = $summaryQuery->selectRaw('COUNT(*) AS item_count')
-            ->selectRaw('COALESCE(SUM(CASE WHEN le.id IS NOT NULL THEN i.posted_interest ELSE 0 END), 0) AS posted_interest_total')
-            ->first();
-
-        $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
-
-        return $this->reportResponse($paginator, [
-            'item_count' => (int) $summary->item_count,
-            'posted_interest_total' => $this->decimal($summary->posted_interest_total),
         ], $filters);
     }
 
