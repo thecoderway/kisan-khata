@@ -85,8 +85,8 @@ test('renders all report types with their own columns and escapes untrusted valu
         if (report === 'sales') {
             assert.match(html, /जमा राशि/);
             assert.match(html, /बाकी राशि/);
-            assert.match(html, /₹4\\.00/);
-            assert.match(html, /₹6\\.00/);
+            assert.ok(html.includes('₹4.00'));
+            assert.ok(html.includes('₹6.00'));
             assert.match(html, /बाकी राशि में लेट फीस शामिल नहीं है/);
         }
         if (report === 'payments') {
