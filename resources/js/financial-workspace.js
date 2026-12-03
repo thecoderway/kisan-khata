@@ -327,10 +327,10 @@ const reportQuery = () => {
     const params = new URLSearchParams(buildQuery());
     return params;
 };
-const summaryCard = (label, value, note = '') => '<div class="border rounded p-3 h-100"><div class="text-secondary small">' + esc(label) + '</div><div class="h2 mb-0 mt-1">' + esc(value) + '</div>' + (note ? '<div class="text-secondary small mt-1">' + esc(note) + '</div>' : '') + '</div>';
+const summaryCard = (label, value, note = '') => '<div class="col"><div class="border rounded p-3 h-100"><div class="text-secondary small">' + esc(label) + '</div><div class="h2 mb-0 mt-1">' + esc(value) + '</div>' + (note ? '<div class="text-secondary small mt-1">' + esc(note) + '</div>' : '') + '</div></div>';
 const renderSalesSummary = (summary) => {
     if (!summaryRoot) return;
-    summaryRoot.innerHTML = '<div class="row g-3">' +
+    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">' +
         summaryCard('कुल बिक्री', money(summary.gross_sales), (summary.sale_count || 0) + ' बिक्री') +
         summaryCard('जमा राशि', money(summary.collected_amount), 'बिक्री के विरुद्ध कुल जमा') +
         summaryCard('बाकी राशि', money(summary.remaining_amount), 'बिक्री की मूल राशि में से बाकी') +
@@ -339,7 +339,7 @@ const renderSalesSummary = (summary) => {
 };
 const renderPaymentsSummary = (summary) => {
     if (!summaryRoot) return;
-    summaryRoot.innerHTML = '<div class="row g-3">' +
+    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-5 g-3">' +
         summaryCard('कुल जमा प्राप्त', money(summary.gross_receipts), 'सामान्य और बदली गई जमा') +
         summaryCard('रीवर्सल', money(summary.reversals), (summary.reversal_count || 0) + ' जमा वापस') +
         summaryCard('शुद्ध जमा', money(summary.net_collection), 'कुल प्राप्त में से रीवर्सल घटाकर') +
