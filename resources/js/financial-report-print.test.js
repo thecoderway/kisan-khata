@@ -41,7 +41,7 @@ test('stops and reports a failed page instead of printing incomplete data', asyn
     };
 
     await assert.rejects(
-        fetchAllReportPages(fetchPage, '/api/v1/reports/sales', {}),
+        fetchAllReportPages(fetchPage, '/api/v1/registers/sales', {}),
         /Page unavailable/,
     );
     assert.equal(calls, 2);
