@@ -267,7 +267,11 @@ class FinancialReportController extends Controller
                         ->whereColumn('c.shop_id', 'p.shop_id')
                         ->where(function (Builder $nested) use ($term): void {
                             $nested->where('p.payment_number', 'like', $term)
-                                ->orWhere('p.reference_number', 'like', $term);
+                                ->orWhere('p.reference_number', 'like', $term)
+                                ->orWhere('c.name_original', 'like', $term)
+                                ->orWhere('c.name_hi', 'like', $term)
+                                ->orWhere('c.name_en', 'like', $term)
+                                ->orWhere('c.mobile', 'like', $term);
                         });
                 });
             });
