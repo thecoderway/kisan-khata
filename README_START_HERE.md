@@ -52,6 +52,7 @@ Before changing code, read the relevant approved documents and decisions:
 - Phases 5–9 and 11 are accepted for their delivered scopes.
 - Dashboard financial summary cards were merged through PR #116.
 - Customer search/select UI correction is merged (`edd46b5`).
+- The standalone Financial Report Centre was later retired; Sales and Payment Registers retain their own summaries and print/CSV actions.
 - Phase 10 Crop-Season Settlement remains deferred.
 - Subscription system, API finalization/Android readiness, production readiness and Android application remain future work.
 - No production deployment, live SMS delivery or production configuration is claimed.
