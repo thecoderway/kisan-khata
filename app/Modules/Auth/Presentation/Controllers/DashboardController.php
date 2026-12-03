@@ -1,16 +1,46 @@
 <?php
 
-namespace App\Modules\Auth\Presentation\Controllers;
+namespace App\\Modules\\Auth\\Presentation\\Controllers;
 
-use App\Tenancy\CurrentShop;
-use Illuminate\View\View;
+use App\\Models\\CustomerAccount;
+use App\\Models\\Payment;
+use App\\Models\\Sale;
+use App\\Tenancy\\CurrentShop;
+use Carbon\\CarbonImmutable;
+use Illuminate\\View\\View;
 
 class DashboardController
 {
     public function __invoke(CurrentShop $currentShop): View
     {
+        $currentShop->require();
+
+        $monthStart = CarbonImmutable::now()->startOfMonth()->toDateString();
+        $monthEnd = CarbonImmutable::now()->endOfMonth()->toDateString();
+
+        $monthlySales = Sale::query()
+            ->whereNotNull('posted_at')
+            ->whereBetween('sale_date', [$monthStart, $monthEnd])
+            ->sum('amount');
+
+        $monthlyNormalDeposits = Payment::query()
+            ->where('payment_type', Payment::TYPE_NORMAL)
+            ->whereBetween('payment_date', [$monthStart, $monthEnd])
+            ->sum('amount');
+
+        $monthlyReversals = Payment::query()
+            ->where('payment_type', Payment::TYPE_REVERSAL)
+            ->whereBetween('payment_date', [$monthStart, $monthEnd])
+            ->sum('amount');
+
         return view('dashboard', [
             'shop' => $currentShop->require(),
+            'dashboardTotals' => [
+                'monthly_sales' => $monthlySales,
+                'monthly_net_deposits' => max(0, (float) $monthlyNormalDeposits - (float) $monthlyReversals),
+                'outstanding_principal' => CustomerAccount::query()->sum('principal_balance'),
+                'outstanding_late_fee' => CustomerAccount::query()->sum('interest_balance'),
+            ],
         ]);
     }
 }
