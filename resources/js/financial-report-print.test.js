@@ -50,7 +50,7 @@ test('stops and reports a failed page instead of printing incomplete data', asyn
 test('renders all report types with their own columns and escapes untrusted values', () => {
     const cases = [
         ['outstanding', [{ name_hi: '<ग्राहक>', principal: '10.00', interest: '2.00', total: '12.00' }], 'लेट फीस'],
-        ['sales', [{ sale_number: 'S-1', customer_name: '<script>alert(1)</script>', amount: '10.00' }], 'बिक्री नंबर'],
+        ['sales', [{ sale_number: 'S-1', customer_name: '<script>alert(1)</script>', amount: '10.00', collected_amount: '4.00', remaining_amount: '6.00' }], 'बिक्री नंबर'],
         ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', payment_method: 'UPI', amount: '10.00', reference_number: 'UTR-123', description: 'दुकान भुगतान', replacement_for_payment_number: 'P-OLD', reversal_payment_number: 'P-REV', reversal_payment_date: '2026-11-03', reversal_amount: '10.00', reversal_description: 'गलत जमा वापस' }], 'संदर्भ नंबर'],
         ['interest', [{ sale_number: 'S-1', posted_interest: '2.00', eligible_principal_basis: '10.00' }], 'दर्ज राशि लेट फीस'],
     ];
@@ -69,7 +69,9 @@ test('renders all report types with their own columns and escapes untrusted valu
                     replacement_count: 1,
                     auto_settlements: '0.00',
                 }
-                : { grand_total: '12.00', record_count: 1 },
+                : (report === 'sales'
+                    ? { sale_count: 1, gross_sales: '10.00', collected_amount: '4.00', remaining_amount: '6.00' }
+                    : { grand_total: '12.00', record_count: 1 }),
             filters: { customer: '<script>' },
             shopName: 'Test Shop',
         });
@@ -80,7 +82,13 @@ test('renders all report types with their own columns and escapes untrusted valu
         assert.match(html, /&lt;script&gt;/);
         assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
         assert.match(html, /कुल रिकॉर्ड: 1/);
-        if (report === 'sales') assert.match(html, /इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।/);
+        if (report === 'sales') {
+            assert.match(html, /जमा राशि/);
+            assert.match(html, /बाकी राशि/);
+            assert.match(html, /₹4\\.00/);
+            assert.match(html, /₹6\\.00/);
+            assert.match(html, /बाकी राशि में लेट फीस शामिल नहीं है/);
+        }
         if (report === 'payments') {
             assert.match(html, /कुल उधारी प्राप्त/);
             assert.match(html, /पेमेंट रीवर्सल/);
