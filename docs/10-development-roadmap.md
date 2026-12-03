@@ -1050,6 +1050,8 @@ This is the current delivery-status overlay for the phase descriptions above. Ol
 
 ### Current phase direction
 
+- **Phase 11 current UI scope:** the standalone Financial Report Centre was retired on 2026-12-03 (commit `b92db45`, PR #113). Sales and Payment Registers remain active with their own summaries and filtered print/CSV actions (PR #112). The historical Phase 11 acceptance record remains valid for the delivered scope at that time, but retired report pages must not be described as currently available.
+
 - Phases 5–9 and 11 remain accepted for their delivered scopes as recorded in `docs/PROJECT-STATUS.md`.
 - Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
 - Phases 12–15 remain future work; existing versioned API foundations do not imply production or Android readiness.
