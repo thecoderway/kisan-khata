@@ -195,14 +195,35 @@ const request = async (path, options = {}) => {
     return payload;
 };
 
+const currentMonthDateRange = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const format = (value) => [
+        value.getFullYear(),
+        String(value.getMonth() + 1).padStart(2, '0'),
+        String(value.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    return {
+        from: format(new Date(year, month, 1)),
+        to: format(new Date(year, month + 1, 0)),
+    };
+};
+
 const readUrlState = () => {
     const url = new URL(window.location.href);
+    const defaultDates = ['sales', 'payments'].includes(section) ? currentMonthDateRange() : null;
     currentPage = Math.max(1, Number(url.searchParams.get('page') || 1));
     pageSize = [10, 20, 50, 100].includes(Number(url.searchParams.get('per_page'))) ? Number(url.searchParams.get('per_page')) : 20;
     if (filtersForm) {
         for (const name of ['q', 'from', 'to', 'village_code', 'payment_status', 'payment_method', 'sort']) {
             const input = filtersForm.elements.namedItem(name);
-            if (input) input.value = url.searchParams.get(name) || (name === 'sort' ? 'date_desc' : '');
+            if (input) {
+                input.value = url.searchParams.has(name)
+                    ? (url.searchParams.get(name) || '')
+                    : (defaultDates && Object.hasOwn(defaultDates, name) ? defaultDates[name] : (name === 'sort' ? 'date_desc' : ''));
+            }
         }
         syncVillageFilterLabel(
             document.querySelector('[data-village-select="financial-village"]'),
@@ -1210,6 +1231,11 @@ if (filtersForm) {
     filtersForm.addEventListener('submit', (event) => { event.preventDefault(); applyFilters(); });
     filtersForm.querySelector('[data-financial-reset]')?.addEventListener('click', () => {
         filtersForm.reset();
+        const defaultDates = currentMonthDateRange();
+        ['from', 'to'].forEach((name) => {
+            const field = filtersForm.elements.namedItem(name);
+            if (field) field.value = defaultDates[name];
+        });
         const sort = filtersForm.elements.namedItem('sort');
         if (sort) sort.value = 'date_desc';
         currentPage = 1;
