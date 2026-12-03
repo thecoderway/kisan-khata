@@ -21,7 +21,7 @@ These rules are mandatory for all future work, including AI-assisted work:
 7. **Tests are evidence:** Add relevant automated tests and actually run them. Never claim tests, builds, migrations or acceptance criteria passed without observed output.
 8. **Review all changes:** Report changed files, migrations, security implications, test output and known limitations. Preserve existing working functionality unless explicitly approved otherwise.
 9. **Documentation stays synchronized:** Update the relevant technical document and this status file in the same delivery whenever implementation changes documented behavior or verified progress. Distinguish implemented, tested, accepted and production-configured states.
-10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Under the standing merge authorization, merge only after green CI, mergeability and blocker review; respect any explicit hold/review-only instruction. SMS provider integration is explicitly deferred to the final integration/release-readiness stage by Product Owner instruction.
+10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Never merge a PR until the Product Owner explicitly approves that merge, even when CI is green and GitHub reports it mergeable. SMS provider integration is explicitly deferred to the final integration/release-readiness stage by Product Owner instruction.
 
 If any future instruction conflicts with these rules or approved documentation, do not guess; surface the conflict and ask for a decision.
 
@@ -330,14 +330,16 @@ No production deployment or release is claimed.
 
 ## 12. Immediate next steps
 
-- Phase 2 and Phase 3 are merged and accepted; Phase 4 implementation is merged and accepted for its recorded scope.
-- **Current phase: Phase 5 implementation and automated acceptance through Batch 8.8 are merged. Product Owner reports the manual browser tests performed are passing, and the controlled Projection Mismatch/Repair test has passed; explicit final sign-off remains outstanding.**
-- Product Owner financial rules are finalized in ADR-0012 and synchronized with docs/01, docs/02, docs/03, docs/04, docs/06, docs/09, docs/10 and the financial integrity guardrails.
-- The detailed Phase 5 implementation blueprint is `docs/phase-5-implementation-blueprint.md`.
-- PR #49 (Batch 8.7) and PR #50 (Batch 8.8) are merged; final feature-head CI passed. The post-merge `main` CI result is tracked separately in Section 27.
-- Next product phase after Phase 5 sign-off is Phase 6 — Credit Sales. Do not mix later Phase 6–15 roadmap scope into Phase 5.
-- No database migrations, local/production data changes or deployment without separate explicit Product Owner approval.
-- Do not begin production Sales/Payment workflows until Phase 5 foundation passes its critical acceptance tests.
+This section is the current action list; dated delivery notes later in this file are retained as historical evidence and may describe earlier pending states.
+
+- Phase 5 financial foundation and Phases 6–9 are accepted for their delivered scopes; Phase 11 was accepted historically, with its standalone Report Centre later retired as recorded in Section 37.
+- Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (commit `09124651`); treat implementation and automated coverage as merged evidence, not as a separate Product Owner browser-acceptance claim unless recorded.
+- Customer search/select UI correction is merged in commit `edd46b5`; customer create/edit currently uses one visible required name field, with Hindi as the hidden default input language. Automatic transliteration and speech input are not claimed.
+- The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
+- Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
+- Phases 12–15 remain future work: subscription system, API finalization/Android readiness, production readiness and Android application.
+- Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
+- No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
 - Keep production SMS provider integration deferred until final integration/release readiness.
 
 ## 13. Phase 5 status — 2026-11-27 (updated after PR #60 and manual testing)
