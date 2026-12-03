@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-class FinancialReportControllerTest extends TestCase
+class FinancialRegisterControllerTest extends TestCase
 {
     use RefreshDatabase;
 
