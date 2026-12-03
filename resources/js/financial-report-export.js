@@ -1,11 +1,6 @@
 import { fetchAllReportPages } from './financial-report-print.js';
 
 const definitions = {
-    outstanding: {
-        title: 'ग्राहक बकाया रिपोर्ट',
-        columns: ['ग्राहक', 'स्थिति', 'मूलधन', 'लेट फीस', 'कुल'],
-        values: (row) => [row.name_hi || row.name_original || row.name_en, row.deleted_at ? 'हटाया गया' : ({ active: 'सक्रिय', inactive: 'निष्क्रिय' }[row.status] || row.status), row.principal, row.interest, row.total],
-    },
     sales: {
         title: 'बिक्री रजिस्टर',
         columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
@@ -29,17 +24,6 @@ const definitions = {
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 row.amount, row.reference_number, row.description, relatedPayment];
         },
-    },
-    interest: {
-        title: 'लेट फीस रिपोर्ट',
-        columns: ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि प्रारंभ', 'अवधि समाप्ति (शामिल नहीं)', 'दिन', 'छूट अवधि (दिन)', 'दर %', 'मूलधन आधार', 'बिना पूर्णांक की राशि लेट फीस', 'दर्ज राशि लेट फीस', 'मूलधन में जोड़ा गया', 'दुकान नीति संस्करण', 'ग्राहक नीति संस्करण', 'खाता-बही क्रमांक'],
-        values: (row) => [
-            row.customer_name_hi || row.customer_name || row.customer_name_en, row.sale_number, (row.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'वार्षिक हिसाब'),
-            ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल' }[row.run_status] || row.run_status), row.cutoff_date_exclusive, row.interval_start_date, row.interval_end_date_exclusive,
-            row.actual_days, row.grace_days_applied, row.monthly_rate_percent, row.eligible_principal_basis,
-            row.unrounded_interest, row.posted_interest, row.capitalization_enabled, row.shop_policy_version_id,
-            row.customer_policy_version_id, row.ledger_entry_id,
-        ],
     },
 };
 
