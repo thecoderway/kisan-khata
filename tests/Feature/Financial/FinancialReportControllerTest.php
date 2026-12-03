@@ -21,7 +21,7 @@ class FinancialRegisterControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sales_report_uses_inclusive_dates_and_summary_across_filtered_rows(): void
+    public function test_sales_register_uses_inclusive_dates_and_summary_across_filtered_rows(): void
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
@@ -50,7 +50,7 @@ class FinancialRegisterControllerTest extends TestCase
             ->assertJsonPath('summary.gross_sales', '200.00');
     }
 
-    public function test_sales_report_shows_net_principal_collected_and_remaining_including_auto_payment_and_reversal(): void
+    public function test_sales_register_shows_net_principal_collected_and_remaining_including_auto_payment_and_reversal(): void
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
@@ -164,7 +164,7 @@ class FinancialRegisterControllerTest extends TestCase
             ->assertJsonPath('summary.gross_sales', '250.00');
     }
 
-    public function test_payment_report_separates_replacement_and_sale_day_auto_from_cash_collection(): void
+    public function test_payment_register_separates_replacement_and_sale_day_auto_from_cash_collection(): void
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
