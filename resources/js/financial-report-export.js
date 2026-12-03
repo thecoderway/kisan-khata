@@ -43,6 +43,16 @@ const definitions = {
     },
 };
 
+const salesSummaryLabels = {
+    sale_count: 'कुल बिक्री (संख्या)',
+    gross_sales: 'कुल बिक्री राशि',
+    collected_amount: 'जमा राशि',
+    remaining_amount: 'बाकी राशि',
+    paid_sales_amount: 'जमा पूर्ण बिक्री',
+    partially_paid_sales_amount: 'आंशिक जमा बिक्री',
+    unpaid_sales_amount: 'उधार बिक्री',
+};
+
 const paymentSummaryLabels = {
     gross_receipts: 'कुल उधारी प्राप्त',
     reversals: 'पेमेंट रीवर्सल',
@@ -74,10 +84,10 @@ export const buildFinancialReportCsv = ({ report, rows, summary, filters, shopNa
                 .filter((key) => Object.hasOwn(summary || {}, key))
                 .map((key) => ['सारांश: ' + paymentSummaryLabels[key], summary[key]])
             : Object.entries(summary || {}).map(([key, value]) => [
-                'सारांश: ' + key.replace(/interest/gi, 'लेट फीस'),
+                'सारांश: ' + (report === 'sales' ? salesSummaryLabels[key] : key.replace(/interest/gi, 'लेट फीस')),
                 value,
             ])),
-        ...(report === 'sales' ? [['जानकारी', 'इस बिक्री रजिस्टर में केवल बिक्री की मूल राशि का हिसाब दिखाया जाता है। जमा राशि और बाकी राशि में लेट फीस शामिल नहीं है। लेट फीस सहित ग्राहक का कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
+        ...(report === 'sales' ? [['जानकारी', 'जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है; लेट फीस सहित कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।']] : []),
         ...(report === 'payments' ? [['जानकारी', 'कुल उधारी प्राप्त में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर कुल शुद्ध उधारी प्राप्त होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।']] : []),
         [],
         definition.columns,
