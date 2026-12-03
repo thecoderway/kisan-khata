@@ -1,7 +1,7 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-11-28  
-**Status Snapshot Base:** `main` includes Phase 11 closeout; latest implementation merge is PR #80 (`05d8ac8b0a11ba5591de77f4792ba85cbbbfb715`), with documentation closeout pending merge.  
+**Last Updated:** 2026-12-03  
+**Status Snapshot Base:** `main` after PR #116 (Dashboard Financial Summary Cards) merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`.  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) is complete and Product Owner accepted on 2026-11-28. All five batch PRs are merged; exact-head CI and user-confirmed browser/reconciliation/security acceptance are recorded below. Phase 10 Crop-Season Settlement remains explicitly deferred.
 **Project Status:** Phases 5–9 are accepted for their delivered scopes. Phase 10 Crop-Season Settlement remains deferred and is not part of Phase 11. Phase 11 Reports, Printing and Exports (11A–11E) is COMPLETE / ACCEPTED as of 2026-11-28. Report APIs/UI, browser print/PDF, CSV export, formula-injection hardening, tenant/role security and financial reconciliation are merged and user-accepted. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
@@ -15,7 +15,7 @@ These rules are mandatory for all future work, including AI-assisted work:
 1. **Document-first:** Before planning or changing code, read the relevant approved PRD, Business Rules, Accounting Engine, Database, Multi-Tenancy, Security, UI/UX, API and Testing sections, the applicable roadmap phase, and all relevant ADRs.
 2. **Inspect before implementing:** Audit the existing code, migrations, routes, policies, tests and dependencies. Do not assume a feature is absent or complete from a status label alone.
 3. **No silent scope or policy changes:** Do not invent business rules, defaults, permissions, pricing, calculations or architecture. If a requirement is missing, ambiguous or conflicts with an ADR/document, stop the affected work, explain the conflict and obtain Product Owner approval. Update the authoritative document/ADR before implementation.
-4. **Small, reviewable delivery:** Work on a dedicated feature/documentation branch, implement one independently verifiable scope at a time, and submit a PR. Standing Product Owner authorization permits merge when CI is green, GitHub reports the PR mergeable, and no unresolved blocker or hold exists; otherwise stop and report.
+4. **Small, reviewable delivery:** Work on a dedicated feature/documentation branch, implement one independently verifiable scope at a time, and submit a PR. Do not merge until the Product Owner explicitly approves the merge, even when CI is green and GitHub reports the PR mergeable.
 5. **Security and tenancy by design:** Derive tenant context from authenticated membership; never trust client-supplied `shop_id` or role. Enforce authorization server-side and test cross-tenant access for every tenant-owned feature.
 6. **Financial integrity:** Follow Docs 02/03/04 and accepted ADRs exactly. Use decimal-safe arithmetic and MySQL DECIMAL; never PHP floats for authoritative money. Financial posting must be transactional, idempotent, concurrency-safe and auditable. Customer-facing payments remain consolidated; internal FIFO allocation across Sales is required under ADR-0012.
 7. **Tests are evidence:** Add relevant automated tests and actually run them. Never claim tests, builds, migrations or acceptance criteria passed without observed output.
@@ -819,3 +819,16 @@ Product Owner confirmed the following local browser checks passed:
 - Phase 12 subscription/billing reports remain out of scope.
 - This is functional and browser acceptance only; no production migration, deployment or release is claimed.
 
+
+
+## 36. Documentation and dashboard status refresh (2026-12-03)
+
+**Verified repository baseline:** this documentation refresh is based on `main`. The last confirmed `main` state before this documentation-only change was clean and synchronized at PR #116 squash merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`. PR #116 delivered Dashboard Financial Summary Cards. Its CI passed (workflow run #2487, ID `47113725150`); the Product Owner confirmed local tests. The feature branch was deleted locally/remotely and the repository was confirmed as only `main` / `origin/main`.
+
+**Additional delivered capabilities:**
+- Dashboard financial overview cards were delivered by PR #116 and merged to `main`.
+- New Sale customer search/select UI correction was merged in commit `edd46b5`; the API returned active customers while the select control remained visually hidden, and the UI behavior was corrected.
+- Customer create/edit form was simplified to one visible required customer-name field. Separate Hindi/English name inputs were removed; hidden language default remains Hindi. Automatic transliteration and speech input are not claimed as delivered.
+- Madhya Pradesh village master data is committed application data and is imported by a dedicated migration on a fresh database. The current committed master contains 57,513 records; see `docs/11-geographic-master-data.md`.
+
+**Release boundary:** these merges and local/CI checks do not claim production deployment, live SMS delivery, subscription billing, crop-season settlement, Android readiness or production configuration.
