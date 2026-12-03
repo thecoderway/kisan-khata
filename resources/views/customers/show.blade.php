@@ -144,25 +144,40 @@
                     rows: [],
                     payment: null,
                 };
+                let awaitingCapitalization = false;
 
                 rows.forEach((row) => {
+                    if (awaitingCapitalization && row.entry_kind !== 'CAPITALIZATION') {
+                        sections.push(current);
+                        current = {
+                            openingBalance: current.closingBalance,
+                            closingBalance: current.closingBalance,
+                            rows: [],
+                            payment: null,
+                        };
+                        awaitingCapitalization = false;
+                    }
+
                     current.rows.push(row);
                     current.closingBalance = String(row.total_balance ?? current.closingBalance);
 
                     if (row.entry_kind === 'PAYMENT' && row.payment_type === 'NORMAL') {
                         current.payment = row;
-                        sections.push(current);
-                        current = {
-                            openingBalance: String(row.total_balance ?? current.closingBalance),
-                            closingBalance: String(row.total_balance ?? current.closingBalance),
-                            rows: [],
-                            payment: null,
-                        };
+                        awaitingCapitalization = true;
                     }
                 });
 
-                if (current.rows.length || sections.length === 0 || sections[sections.length - 1]?.payment) {
+                if (current.rows.length || sections.length === 0) {
                     sections.push(current);
+                }
+
+                if (awaitingCapitalization) {
+                    sections.push({
+                        openingBalance: current.closingBalance,
+                        closingBalance: current.closingBalance,
+                        rows: [],
+                        payment: null,
+                    });
                 }
 
                 return sections;
