@@ -355,7 +355,7 @@ const loadSales = async (signal) => {
     renderSalesSummary(report.summary || {});
     renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
         return [
-            '<strong>' + esc(sale.sale_number) + '</strong>',
+            '<button type="button" class="btn btn-link p-0 align-baseline fw-bold" data-financial-action="view-sale" data-id="' + esc(sale.id) + '" aria-label="बिक्री नंबर ' + esc(sale.sale_number) + ' का विवरण देखें">' + esc(sale.sale_number) + '</button>',
             esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
             date(sale.sale_date), money(sale.amount), money(sale.collected_amount), money(sale.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
@@ -378,7 +378,7 @@ const loadPayments = async (signal) => {
             : value;
 
         return [
-            rowText('<strong>' + esc(payment.payment_number) + '</strong>'),
+            rowText('<button type="button" class="btn btn-link p-0 align-baseline fw-bold" data-financial-action="view-payment" data-id="' + esc(payment.id) + '" aria-label="भुगतान नंबर ' + esc(payment.payment_number) + ' का विवरण देखें">' + esc(payment.payment_number) + '</button>'),
             rowText(esc(payment.customer?.name_hi || payment.customer?.name_original || '—') + customerLifecycleLabel(payment.customer)),
             rowText(date(payment.payment_date)),
             rowText(money(payment.amount)),
