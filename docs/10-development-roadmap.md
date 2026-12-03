@@ -1055,7 +1055,7 @@ This is the current delivery-status overlay for the phase descriptions above. Ol
 - Phases 5–9 and 11 remain accepted for their delivered scopes as recorded in `docs/PROJECT-STATUS.md`.
 - Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
 - Phases 12–15 remain future work; existing versioned API foundations do not imply production or Android readiness.
-- Dashboard enhancements and financial-ledger display refinements require a fresh code/test audit before their status is changed here.
+- Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (`09124651`); record implementation/automated-coverage evidence without inferring separate browser acceptance. Any follow-up must be audited against current code/tests to avoid duplicating existing behavior.
 
 ### Delivery and merge gate
 
