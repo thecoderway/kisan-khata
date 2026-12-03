@@ -846,3 +846,5 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     background-color: var(--kk-green);
     border-color: var(--kk-green);
 }
+
+.financial-filter-grid [data-financial-custom-date][hidden] { display: none !important; }
