@@ -46,8 +46,8 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
         });
 
         Route::prefix('v1')->group(function (): void {
-            Route::get('/registers/sales', [FinancialReportController::class, 'sales']);
-            Route::get('/registers/payments', [FinancialReportController::class, 'payments']);
+            Route::get('/registers/sales', [FinancialRegisterController::class, 'sales']);
+            Route::get('/registers/payments', [FinancialRegisterController::class, 'payments']);
             Route::get('/sales', [SaleController::class, 'index']);
             Route::post('/sales', [SaleController::class, 'store'])->middleware('throttle:60,1');
             Route::get('/sales/{sale}', [SaleController::class, 'show']);
