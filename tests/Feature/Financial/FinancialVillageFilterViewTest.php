@@ -13,7 +13,7 @@ class FinancialVillageFilterViewTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sales_payments_and_reports_render_searchable_shop_village_filters(): void
+    public function test_sales_and_payments_render_searchable_shop_village_filters(): void
     {
         $shop = Shop::factory()->create();
         $owner = User::factory()->create([
@@ -96,25 +96,5 @@ class FinancialVillageFilterViewTest extends TestCase
             ->assertDontSee('interest-history-customer', false)
             ->assertDontSee('interest-history-refresh', false);
         $this->assertSame(1, substr_count($ledgerResponse->getContent(), 'id="financial-ledger-print"'));
-
-        $this->get(route('financial.workspace', ['section' => 'reports']))
-            ->assertOk()
-            ->assertSee('data-village-filter-search', false)
-            ->assertSee('data-village-select="report-village"', false)
-            ->assertSee('लोटिया, सारंगपुर, राजगढ़')
-            ->assertSee('ब्यावरा, ब्यावरा, राजगढ़')
-            ->assertSee('नरसिंहगढ़, नरसिंहगढ़, राजगढ़')
-            ->assertSee('data-customer-filter-search', false)
-            ->assertSee('data-customer-select="report-customer"', false)
-            ->assertSee('item_count: \'कुल गणना\'', false)
-            ->assertSee('posted_interest_total: \'कुल दर्ज लेट फीस\'', false)
-            ->assertSee('कारण / तारीख')
-            ->assertSee('ग्राहक से जमा मिलने पर / ')
-            ->assertSee('r.trigger_type === \'CUSTOMER_PAYMENT\' ? \'ग्राहक से जमा मिलने पर / \' + formatDate(r.trigger_payment_date)', false)
-            ->assertSee('गणना की अवधि')
-            ->assertSee('लेट फीस दर')
-            ->assertSee('const formatDate = (value)', false)
-            ->assertDontSee('अंतिम तिथि (शामिल नहीं)')
-            ->assertDontSee('खाता-बही क्रमांक');
     }
 }

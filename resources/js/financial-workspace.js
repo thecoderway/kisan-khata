@@ -2,7 +2,7 @@ import { customerDisplayLabels, fetchFinancialCustomers } from './financial-cust
 import { fetchAllLedgerPages } from './financial-ledger-print';
 import { syncVillageFilterLabel } from './village-filter';
 import { dispatchFinancialAction } from './financial-action-dispatch';
-import { fetchAllReportPages, buildFinancialReportPrintHtml } from './financial-report-print';
+import { fetchAllRegisterPages, buildFinancialRegisterPrintHtml } from './financial-report-print';
 import { buildFinancialReportCsv } from './financial-report-export';
 
 const config = window.KKFinancialWorkspace;
@@ -350,12 +350,12 @@ const renderPaymentsSummary = (summary) => {
 const loadSales = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/sales?' + buildQuery(), { signal }),
-        request('/reports/sales?' + reportQuery().toString(), { signal }),
+        request('/registers/sales?' + reportQuery().toString(), { signal }),
     ]);
     renderSalesSummary(report.summary || {});
     renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
         return [
-            '<strong>' + esc(sale.sale_number) + '</strong>',
+            '<button type="button" class="btn btn-link p-0 align-baseline fw-bold" data-financial-action="view-sale" data-id="' + esc(sale.id) + '" aria-label="बिक्री नंबर ' + esc(sale.sale_number) + ' का विवरण देखें">' + esc(sale.sale_number) + '</button>',
             esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
             date(sale.sale_date), money(sale.amount), money(sale.collected_amount), money(sale.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
@@ -368,7 +368,7 @@ const loadSales = async (signal) => {
 const loadPayments = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/payments?' + buildQuery(), { signal }),
-        request('/reports/payments?' + reportQuery().toString(), { signal }),
+        request('/registers/payments?' + reportQuery().toString(), { signal }),
     ]);
     renderPaymentsSummary(report.summary || {});
     renderTable(['जमा नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
@@ -378,7 +378,7 @@ const loadPayments = async (signal) => {
             : value;
 
         return [
-            rowText('<strong>' + esc(payment.payment_number) + '</strong>'),
+            rowText('<button type="button" class="btn btn-link p-0 align-baseline fw-bold" data-financial-action="view-payment" data-id="' + esc(payment.id) + '" aria-label="भुगतान नंबर ' + esc(payment.payment_number) + ' का विवरण देखें">' + esc(payment.payment_number) + '</button>'),
             rowText(esc(payment.customer?.name_hi || payment.customer?.name_original || '—') + customerLifecycleLabel(payment.customer)),
             rowText(date(payment.payment_date)),
             rowText(money(payment.amount)),
@@ -700,10 +700,10 @@ const reportFilterLabels = (filters) => {
 const loadAllWorkspaceReportRows = () => {
     const report = section === 'sales' ? 'sales' : 'payments';
     const filters = currentReportFilters();
-    return fetchAllReportPages((url) => fetch(url, {
+    return fetchAllRegisterPages((url) => fetch(url, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
-    }), api + '/reports/' + report, filters);
+    }), api + '/registers/' + report, filters);
 };
 exportButton?.addEventListener('click', async () => {
     exportButton.disabled = true;
@@ -741,7 +741,7 @@ printButton?.addEventListener('click', async () => {
         const report = section === 'sales' ? 'sales' : 'payments';
         const filters = currentReportFilters();
         const { rows, summary } = await loadAllWorkspaceReportRows();
-        const html = buildFinancialReportPrintHtml({
+        const html = buildFinancialRegisterPrintHtml({
             report, rows, summary, filters: reportFilterLabels(filters), shopName: config.shopName || 'Kisan Khata',
         });
         printWindow.document.open();

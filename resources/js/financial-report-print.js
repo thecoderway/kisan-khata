@@ -1,9 +1,4 @@
-const reportDefinitions = {
-    outstanding: {
-        title: 'ग्राहक बकाया रिपोर्ट',
-        columns: ['ग्राहक', 'स्थिति', 'मूलधन', 'लेट फीस', 'कुल'],
-        values: (row, money) => [row.name_hi || row.name_original || row.name_en, row.deleted_at ? 'हटाया गया' : ({ active: 'सक्रिय', inactive: 'निष्क्रिय' }[row.status] || row.status), money(row.principal), money(row.interest), money(row.total)],
-    },
+const registerDefinitions = {
     sales: {
         title: 'बिक्री रजिस्टर',
         columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
@@ -27,17 +22,6 @@ const reportDefinitions = {
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 money(row.amount), row.reference_number, row.description, relatedPayment];
         },
-    },
-    interest: {
-        title: 'लेट फीस रिपोर्ट',
-        columns: ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज राशि लेट फीस', 'खाता-बही क्रमांक'],
-        values: (row, money) => [
-            row.customer_name_hi || row.customer_name || row.customer_name_en,
-            row.sale_number, (row.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'वार्षिक हिसाब'), ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल' }[row.run_status] || row.run_status), row.cutoff_date_exclusive,
-            (row.interval_start_date || '—') + ' – ' + (row.interval_end_date_exclusive || '—'),
-            row.actual_days, row.monthly_rate_percent, money(row.eligible_principal_basis),
-            money(row.posted_interest), row.ledger_entry_id,
-        ],
     },
 };
 
@@ -71,7 +55,7 @@ const formatMoney = (value) => new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 2,
 }).format(Number(value || 0));
 
-export const fetchAllReportPages = async (fetchPage, endpoint, filters, perPage = 100) => {
+export const fetchAllRegisterPages = async (fetchPage, endpoint, filters, perPage = 100) => {
     const params = new URLSearchParams(filters);
     params.set('page', '1');
     params.set('per_page', String(perPage));
@@ -99,8 +83,8 @@ export const fetchAllReportPages = async (fetchPage, endpoint, filters, perPage 
     return { rows, summary };
 };
 
-export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, shopName = 'Kisan Khata', generatedAt = new Date() }) => {
-    const definition = reportDefinitions[report];
+export const buildFinancialRegisterPrintHtml = ({ report, rows, summary, filters, shopName = 'Kisan Khata', generatedAt = new Date() }) => {
+    const definition = registerDefinitions[report];
     if (!definition) throw new Error('चुनी गई रिपोर्ट प्रिंट के लिए उपलब्ध नहीं है।');
 
     const summaryEntries = report === 'payments'
@@ -123,7 +107,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
     }).join('');
 
     const reportNote = report === 'sales'
-        ? '<section class="report-note"><strong>जानकारी:</strong> जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है; लेट फीस सहित कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
+        ? '<section class="report-note"><strong>जानकारी:</strong> जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है।</section>'
         : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</section>' : '');
 
     const filterItems = Object.entries(filters || {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
@@ -159,91 +143,4 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
         '<table>' + header + '<tbody>' + body + '</tbody></table>' +
         '<footer class="footer"><span>कुल रिकॉर्ड: ' + rows.length + '</span><span>यह रिपोर्ट read-only है; इससे कोई वित्तीय रिकॉर्ड परिवर्तित नहीं होता।</span></footer>' +
         '</body></html>';
-};
-
-const readReportFilters = () => {
-    const report = document.getElementById('report-type').value;
-    const filters = {};
-    const value = (id) => document.getElementById(id)?.value?.trim() || '';
-
-    if (report === 'outstanding') {
-        filters.as_of = value('report-as-of');
-    } else {
-        filters.from = value('report-from');
-        filters.to = value('report-to');
-    }
-
-    filters.customer_id = value('report-customer');
-    filters.village_code = value('report-village');
-    if (report !== 'outstanding') filters.q = value('report-search');
-    if (report === 'sales') filters.payment_status = value('report-status');
-    if (report === 'payments') {
-        filters.payment_method = value('report-method');
-        filters.payment_type = value('report-payment-type');
-    }
-
-    return Object.fromEntries(Object.entries(filters).filter(([, item]) => item !== ''));
-};
-
-const filterLabels = (filters) => {
-    const customer = document.getElementById('report-customer');
-    const labels = { ...filters };
-    if (filters.customer_id && customer?.selectedOptions?.[0]) labels.customer = customer.selectedOptions[0].textContent.trim();
-    const village = document.getElementById('report-village');
-    if (filters.village_code && village?.selectedOptions?.[0]) labels.village = village.selectedOptions[0].textContent.trim();
-    delete labels.customer_id;
-    delete labels.village_code;
-    return labels;
-};
-
-export const initialiseFinancialReportPrint = () => {
-    const button = document.getElementById('report-print');
-    if (!button) return;
-
-    button.addEventListener('click', async () => {
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) {
-            document.getElementById('report-feedback').textContent = 'ब्राउज़र ने print window रोक दी। कृपया इस साइट के pop-ups की अनुमति दें।';
-            return;
-        }
-
-        button.disabled = true;
-        const report = document.getElementById('report-type').value;
-        const filters = readReportFilters();
-        const feedback = document.getElementById('report-feedback');
-
-        try {
-            if (report === 'outstanding' && !filters.as_of) throw new Error('कृपया As-of तारीख चुनें।');
-
-            const api = button.dataset.api;
-            const { rows, summary } = await fetchAllReportPages((url) => fetch(url, {
-                headers: { Accept: 'application/json' },
-                credentials: 'same-origin',
-            }), api + '/' + report, filters);
-
-            const html = buildFinancialReportPrintHtml({
-                report,
-                rows,
-                summary,
-                filters: filterLabels(filters),
-                shopName: button.dataset.shopName || 'Kisan Khata',
-            });
-
-            printWindow.document.open();
-            printWindow.document.write(html);
-            printWindow.document.close();
-            window.setTimeout(() => {
-                printWindow.focus();
-                printWindow.print();
-            }, 300);
-            feedback.textContent = '';
-        } catch (error) {
-            printWindow.document.open();
-            printWindow.document.write('<!doctype html><html lang="hi"><meta charset="utf-8"><body><p>' + escapeHtml(error.message) + '</p></body></html>');
-            printWindow.document.close();
-            feedback.textContent = error.message;
-        } finally {
-            button.disabled = false;
-        }
-    });
 };
