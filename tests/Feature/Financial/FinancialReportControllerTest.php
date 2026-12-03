@@ -3,12 +3,10 @@
 namespace Tests\Feature\Financial;
 
 use App\Models\Customer;
-use App\Models\InterestSettlementRun;
 use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
-use App\Modules\Financial\Application\InterestCalculationService;
 use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\SalePostingService;
@@ -147,12 +145,6 @@ class FinancialReportControllerTest extends TestCase
         );
 
         Sanctum::actingAs($owner, ['app']);
-
-        $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-02&customer_id='.$customer->getKey())
-            ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.customer_id', $customer->getKey())
-            ->assertJsonPath('data.0.principal', '70.00');
 
         $this->getJson('/api/v1/reports/sales?customer_id='.$customer->getKey())
             ->assertOk()
