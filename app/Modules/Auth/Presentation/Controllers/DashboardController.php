@@ -25,11 +25,13 @@ class DashboardController
 
         $monthlyNormalDeposits = Payment::query()
             ->where('payment_type', Payment::TYPE_NORMAL)
+            ->whereNotNull('posted_at')
             ->whereBetween('payment_date', [$monthStart, $monthEnd])
             ->sum('amount');
 
         $monthlyReversals = Payment::query()
             ->where('payment_type', Payment::TYPE_REVERSAL)
+            ->whereNotNull('posted_at')
             ->whereBetween('payment_date', [$monthStart, $monthEnd])
             ->sum('amount');
 
@@ -37,7 +39,7 @@ class DashboardController
             'shop' => $currentShop->require(),
             'dashboardTotals' => [
                 'monthly_sales' => $monthlySales,
-                'monthly_net_deposits' => max(0, (float) $monthlyNormalDeposits - (float) $monthlyReversals),
+                'monthly_net_deposits' => (float) $monthlyNormalDeposits - (float) $monthlyReversals,
                 'outstanding_principal' => CustomerAccount::query()->sum('principal_balance'),
                 'outstanding_late_fee' => CustomerAccount::query()->sum('interest_balance'),
             ],
