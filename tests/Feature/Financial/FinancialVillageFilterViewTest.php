@@ -65,6 +65,7 @@ class FinancialVillageFilterViewTest extends TestCase
 
             $response->assertOk()
                 ->assertSee('data-village-filter-search', false)
+                ->assertSee('data-financial-custom-date hidden', false)
                 ->assertSee('data-village-select="financial-village"', false)
                 ->assertSee('data-search="Lotia, Sarangpur, Rajgarh"', false)
                 ->assertSee('लोटिया, सारंगपुर, राजगढ़')
@@ -73,6 +74,9 @@ class FinancialVillageFilterViewTest extends TestCase
                 ->assertSeeInOrder([
                     'for="financial-search"',
                     'for="financial-village-search">गाँव',
+                    'for="financial-period">तारीख की अवधि',
+                    'option value="last_6_months" selected>पिछले 6 माह',
+                    'option value="custom">कस्टम तारीख',
                     'for="financial-from">तारीख से',
                     'for="financial-to">तारीख तक',
                 ], false);
@@ -83,12 +87,24 @@ class FinancialVillageFilterViewTest extends TestCase
         $ledgerResponse = $this->get(route('financial.workspace', ['section' => 'ledger']));
         $ledgerResponse->assertOk()
             ->assertSee('data-customer-filter-search', false)
-            ->assertSee('data-customer-select="financial-customer"', false);
+            ->assertSee('data-customer-select="financial-customer"', false)
+            ->assertSee('for="financial-period">तारीख की अवधि', false)
+            ->assertSee('option value="last_6_months" selected>पिछले 6 माह', false)
+            ->assertSee('option value="custom">कस्टम तारीख', false)
+            ->assertSee('data-financial-custom-date hidden', false);
 
         $reconciliationResponse = $this->get(route('financial.workspace', ['section' => 'reconciliation']));
         $reconciliationResponse->assertOk()
             ->assertSee('data-customer-filter-search', false)
             ->assertSee('data-customer-select="financial-customer"', false);
+
+        $interestHistoryResponse = $this->get(route('financial.workspace', ['section' => 'interest-history']));
+        $interestHistoryResponse->assertOk()
+            ->assertSee('for="financial-period">तारीख की अवधि', false)
+            ->assertSee('option value="last_6_months" selected>पिछले 6 माह', false)
+            ->assertSee('option value="custom">कस्टम तारीख', false)
+            ->assertSee('data-financial-custom-date hidden', false)
+            ->assertSee('interest-history-customer', false);
 
         $interestResponse = $this->get(route('financial.workspace', ['section' => 'interest']));
         $interestResponse->assertOk()
