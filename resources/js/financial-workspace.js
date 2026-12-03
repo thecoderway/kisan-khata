@@ -374,8 +374,6 @@ const loadPayments = async (signal) => {
     renderPaymentsSummary(report.summary || {});
     const reportRows = new Map((report.data || []).map((row) => [Number(row.id), row]));
     renderTable(['जमा नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
-        const reportRow = reportRows.get(Number(payment.id));
-
         const isReversed = Number(payment.revisions_count || 0) > 0;
         const rowText = (value) => isReversed
             ? '<span class="text-muted text-decoration-line-through">' + value + '</span>'
@@ -388,8 +386,8 @@ const loadPayments = async (signal) => {
             rowText(money(payment.amount)),
             rowText(esc(paymentMethodLabel(payment.payment_method))),
             rowText('<span class="badge bg-' + paymentTypeBadgeClass(payment.payment_type) + '-lt">' + esc(paymentTypeLabel(payment.payment_type)) + '</span>' +
-                (reportRow?.replacement_for_payment_number ? '<div class="small text-info">पुरानी जमा: ' + esc(reportRow.replacement_for_payment_number) + '</div>' : '') +
-                (reportRow?.reversal_payment_number ? '<div class="small text-danger">रीवर्सल: ' + esc(reportRow.reversal_payment_number) + ' · ' + date(reportRow.reversal_payment_date) + ' · ' + money(reportRow.reversal_amount) + '</div>' : '')),
+                (payment.replacement_for_payment_id ? '<div class="small text-info">बदली गई जमा</div>' : '') +
+                (isReversed ? '<div class="small text-danger">रीवर्सल दर्ज</div>' : '')),
             '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-payment" data-id="' + esc(payment.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
                 (config.role === 'owner' && payment.payment_type === 'NORMAL' && !isReversed
                     ? '<button class="btn btn-sm btn-outline-danger" type="button" data-financial-action="correct-payment" data-id="' + esc(payment.id) + '" data-customer-id="' + esc(payment.customer_id) + '" data-payment-number="' + esc(payment.payment_number) + '" data-payment-amount="' + esc(payment.amount) + '" data-customer-name="' + esc(payment.customer?.name_hi || payment.customer?.name_original || 'ग्राहक') + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>रिवर्स / बदलें</button>'
