@@ -1,5 +1,3 @@
-import { fetchAllReportPages } from './financial-report-print.js';
-
 const definitions = {
     sales: {
         title: 'बिक्री रजिस्टर',
