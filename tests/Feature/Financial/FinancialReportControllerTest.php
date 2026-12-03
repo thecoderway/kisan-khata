@@ -115,37 +115,6 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('data.0.remaining_amount', '100.00');
     }
 
-    public function test_outstanding_report_uses_ledger_as_of_and_includes_zero_balance_customer(): void
-    {
-        [$shop, $owner, $customer] = $this->context();
-        $this->createPolicy($shop, $owner);
-
-        app(SalePostingService::class)->post(
-            $owner, $customer, Sale::PAYMENT_CHOICE_UNPAID,
-            CarbonImmutable::parse('2026-11-01'), '100.00', 'Outstanding report sale', 'report-outstanding-sale',
-        );
-        app(PaymentPostingService::class)->post(
-            $owner, $customer, '100.00', CarbonImmutable::parse('2026-11-02'),
-            'CASH', null, 'Outstanding report payment', 'report-outstanding-payment',
-        );
-
-        Sanctum::actingAs($owner, ['app']);
-
-        $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-02')
-            ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.principal', '0.00')
-            ->assertJsonPath('data.0.interest', '0.00')
-            ->assertJsonPath('data.0.total', '0.00')
-            ->assertJsonPath('data.0.last_interest_calculation_date', '2026-11-02')
-            ->assertJsonPath('summary.grand_total', '0.00');
-
-        $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-01')
-            ->assertOk()
-            ->assertJsonPath('data.0.principal', '100.00')
-            ->assertJsonPath('data.0.last_interest_calculation_date', null);
-    }
-
     public function test_customer_id_filter_distinguishes_customers_with_identical_names(): void
     {
         [$shop, $owner, $customer] = $this->context();
@@ -253,90 +222,7 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('summary.auto_settlements', '50.00');
     }
 
-    public function test_interest_report_counts_only_a_matching_interest_ledger_debit(): void
-    {
-        [$shop, $owner, $customer] = $this->context();
-        DB::table('villages')->insert([
-            'villageCode' => '1001', 'villageNameEnglish' => 'Lotiya', 'villageNameLocal' => 'लोटिया',
-            'subdistrictCode' => '201', 'subdistrictNameEnglish' => 'Sarangpur', 'subdistrictNameLocal' => 'सारंगपुर',
-            'districtCode' => '301', 'districtNameEnglish' => 'Rajgarh', 'districtNameLocal' => 'राजगढ़',
-            'stateCode' => '23', 'stateNameEnglish' => 'Madhya Pradesh', 'stateNameLocal' => 'मध्य प्रदेश',
-            'data_gov_update_date' => '21-04-2026',
-        ]);
-        DB::table('customers')->where('id', $customer->getKey())->update(['village_code' => '1001']);
-        $sale = app(SalePostingService::class)->post(
-            $owner, $customer, Sale::PAYMENT_CHOICE_UNPAID,
-            CarbonImmutable::parse('2026-10-01'), '1000.00', 'Interest report sale', 'report-interest-sale',
-        );
-
-        $policyId = DB::table('interest_policies')->insertGetId([
-            'shop_id' => $shop->getKey(), 'policy_code' => 'DEFAULT',
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $policyVersionId = DB::table('interest_policy_versions')->insertGetId([
-            'shop_id' => $shop->getKey(), 'interest_policy_id' => $policyId,
-            'version_number' => 1, 'effective_from' => '2026-01-01',
-            'effective_to' => null, 'monthly_rate_percent' => '2.00000000',
-            'grace_days' => 30, 'capitalization_enabled' => false,
-            'payment_waterfall' => 'PRINCIPAL_FIRST',
-            'annual_settlement_month_1' => 3, 'annual_settlement_day_1' => 30,
-            'annual_settlement_month_2' => 10, 'annual_settlement_day_2' => 30,
-            'created_by' => $owner->getKey(), 'created_at' => now(),
-        ]);
-        $settlementKeyId = DB::table('idempotency_keys')->insertGetId([
-            'shop_id' => $shop->getKey(), 'operation_type' => 'ANNUAL_AUTO_SETTLEMENT',
-            'key_hash' => hash('sha256', 'report-interest-settlement-key'),
-            'request_hash' => hash('sha256', 'report-interest-settlement-payload'),
-            'status' => 'IN_PROGRESS', 'resource_type' => null, 'resource_id' => null,
-            'response_code' => null, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $settlement = InterestSettlementRun::query()->create([
-            'customer_id' => $customer->getKey(),
-            'settlement_date' => '2026-11-02',
-            'cutoff_date_exclusive' => '2026-11-02',
-            'shop_policy_version_id' => $policyVersionId,
-            'status' => 'PENDING',
-            'idempotency_key_id' => $settlementKeyId,
-            'started_at' => now(),
-        ]);
-        $run = app(InterestCalculationService::class)->calculateForSettlement($owner, $customer, $settlement);
-        $item = $run->items()->firstOrFail();
-
-        Sanctum::actingAs($owner, ['app']);
-
-        $this->getJson('/api/v1/reports/interest?customer_id='.$customer->getKey().'&village_code=1001')
-            ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('summary.item_count', 1)
-            ->assertJsonPath('summary.posted_interest_total', $item->posted_interest)
-            ->assertJsonPath('data.0.customer_id', $customer->getKey())
-            ->assertJsonPath('data.0.ledger_entry_id', $item->ledger_entry_id);
-
-        DB::table('interest_calculation_items')->where('id', $item->getKey())
-            ->update(['ledger_entry_id' => DB::table('ledger_entries')->where('sale_id', $sale->getKey())->value('id')]);
-
-        $this->getJson('/api/v1/reports/interest')
-            ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('summary.item_count', 1)
-            ->assertJsonPath('summary.posted_interest_total', '0.00')
-            ->assertJsonPath('data.0.posted_date', null);
-
-        // ResolveCurrentShop clears the request-scoped tenant context after each HTTP request.
-        app(CurrentShop::class)->set($shop);
-
-        app(PaymentPostingService::class)->post(
-            $owner, $customer, '10.00', CarbonImmutable::parse('2026-11-03'),
-            'CASH', null, 'Interest report payment date', 'report-interest-payment-date',
-        );
-
-        $this->getJson('/api/v1/reports/interest?customer_id='.$customer->getKey())
-            ->assertOk()
-            ->assertJsonPath('meta.total', 2)
-            ->assertJsonPath('data.1.trigger_payment_date', '2026-11-03');
-    }
-
-    public function test_reports_are_shop_scoped_and_interest_report_is_owner_only(): void
+    public function test_register_exports_are_shop_scoped(): void
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
@@ -363,7 +249,8 @@ class FinancialReportControllerTest extends TestCase
             'shop_id' => $shop->getKey(), 'role' => User::ROLE_STAFF, 'is_active' => true,
         ]);
         Sanctum::actingAs($staff, ['app']);
-        $this->getJson('/api/v1/reports/interest')->assertForbidden();
+        $this->getJson('/api/v1/reports/interest')->assertNotFound();
+        $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-02')->assertNotFound();
     }
 
     /**
@@ -422,7 +309,7 @@ class FinancialReportControllerTest extends TestCase
         ]);
     }
 
-    public function test_village_filter_scopes_sales_payments_and_financial_reports(): void
+    public function test_village_filter_scopes_sales_and_payment_register_exports(): void
     {
         [$shop, $owner, $customer] = $this->context();
         $this->createPolicy($shop, $owner);
@@ -475,7 +362,5 @@ class FinancialReportControllerTest extends TestCase
         $this->getJson('/api/v1/reports/payments?village_code=1001')->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('summary.normal_receipts', '20.00');
-        $this->getJson('/api/v1/reports/outstanding?as_of=2026-11-02&village_code=1001')->assertOk()
-            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.customer_id', $customer->getKey());
     }
 }
