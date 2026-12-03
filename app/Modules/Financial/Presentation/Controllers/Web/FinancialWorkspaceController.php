@@ -16,7 +16,7 @@ class FinancialWorkspaceController extends Controller
 {
     public function __invoke(string $section): View
     {
-        abort_unless(in_array($section, ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit', 'reports'], true), 404);
+        abort_unless(in_array($section, ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'], true), 404);
 
         if (in_array($section, ['interest', 'interest-history', 'reconciliation', 'audit'], true)) {
             abort_unless(auth()->user()->role === User::ROLE_OWNER, 403);
@@ -26,14 +26,6 @@ class FinancialWorkspaceController extends Controller
             ->where('c.shop_id', auth()->user()->shop_id)->whereNotNull('c.village_code')
             ->select('v.villageCode', 'v.villageNameLocal', 'v.villageNameEnglish', 'v.subdistrictNameLocal', 'v.subdistrictNameEnglish', 'v.districtNameLocal', 'v.districtNameEnglish')->distinct()
             ->orderBy('v.districtNameLocal')->orderBy('v.subdistrictNameLocal')->orderBy('v.villageNameLocal')->get();
-
-        if ($section === 'reports') {
-            Gate::authorize('viewAny', Sale::class);
-            Gate::authorize('viewAny', Payment::class);
-            Gate::authorize('viewAny', Customer::class);
-
-            return view('financial.reports', compact('villages'));
-        }
 
         if ($section === 'sales') {
             Gate::authorize('viewAny', Sale::class);
