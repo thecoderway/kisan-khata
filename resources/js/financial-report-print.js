@@ -107,7 +107,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
     }).join('');
 
     const reportNote = report === 'sales'
-        ? '<section class="report-note"><strong>जानकारी:</strong> जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है; लेट फीस सहित कुल बकाया देखने के लिए ग्राहक बकाया रिपोर्ट देखें।</section>'
+        ? '<section class="report-note"><strong>जानकारी:</strong> जमा राशि बिक्री के मूलधन में समायोजित जमा है। बाकी राशि में लेट फीस शामिल नहीं है।</section>'
         : (report === 'payments' ? '<section class="report-note"><strong>जानकारी:</strong> कुल <strong>कुल उधारी प्राप्त</strong> में सामान्य जमा और बदली गई जमा से मिली नई रकम दोनों शामिल हैं। इसमें से जमा वापसी घटाने पर <strong>कुल शुद्ध उधारी प्राप्त</strong> होती है। बिक्री के साथ जमा इससे अलग दिखाई जाती है।</section>' : '');
 
     const filterItems = Object.entries(filters || {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
@@ -145,7 +145,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
         '</body></html>';
 };
 
-const readReportFilters = () => {
+
     const report = document.getElementById('report-type').value;
     const filters = {};
     const value = (id) => document.getElementById(id)?.value?.trim() || '';
