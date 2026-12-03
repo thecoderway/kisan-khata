@@ -197,19 +197,22 @@ const request = async (path, options = {}) => {
 };
 
 const updatePeriodDateFields = () => {
-    if (!filtersForm) return;
-    const period = filtersForm.elements.namedItem('period');
-    const isCustom = period?.value === 'custom';
-    filtersForm.querySelectorAll('[data-financial-custom-date]').forEach((field) => {
+    const period = filtersForm?.elements.namedItem('period') || document.getElementById('financial-period');
+    if (!period) return;
+
+    const isCustom = period.value === 'custom';
+    const customDateFields = filtersForm?.querySelectorAll('[data-financial-custom-date]')
+        || document.querySelectorAll('[data-financial-custom-date]');
+    customDateFields.forEach((field) => {
         field.hidden = !isCustom;
     });
 
     if (isCustom) return;
 
-    const range = financialDateRange(period?.value || 'last_6_months');
+    const range = financialDateRange(period.value || 'last_6_months');
     if (!range) return;
     ['from', 'to'].forEach((name) => {
-        const field = filtersForm.elements.namedItem(name);
+        const field = filtersForm?.elements.namedItem(name) || document.getElementById('financial-' + name);
         if (field) field.value = range[name];
     });
 };
@@ -238,10 +241,16 @@ const readUrlState = () => {
             filtersForm.elements.namedItem('village_code'),
         );
     } else {
+        const period = document.getElementById('financial-period');
+        if (period) {
+            period.value = url.searchParams.get('period')
+                || (url.searchParams.has('from') || url.searchParams.has('to') ? 'custom' : 'last_6_months');
+        }
         for (const name of ['from', 'to', 'action']) {
             const input = document.getElementById('financial-' + name);
             if (input) input.value = url.searchParams.get(name) || '';
         }
+        updatePeriodDateFields();
     }
 };
 const buildQuery = () => {
@@ -264,7 +273,7 @@ const buildQuery = () => {
 const syncUrl = (mode = 'replace') => {
     const url = new URL(window.location.href);
     url.search = buildQuery();
-    const period = filtersForm?.elements.namedItem('period');
+    const period = filtersForm?.elements.namedItem('period') || document.getElementById('financial-period');
     if (period) url.searchParams.set('period', period.value);
     if (mode === 'push') window.history.pushState({}, '', url);
     else if (mode === 'replace') window.history.replaceState({}, '', url);
@@ -1260,6 +1269,12 @@ if (filtersForm) {
             if (section === 'interest-history') interestHistoryPage = 1;
             refresh({ history: 'replace', skipUnchanged: true });
         });
+    });
+    document.getElementById('financial-period')?.addEventListener('change', () => {
+        updatePeriodDateFields();
+        currentPage = 1;
+        if (section === 'interest-history') interestHistoryPage = 1;
+        refresh({ history: 'replace', skipUnchanged: true });
     });
     const actionFilter = document.getElementById('financial-action');
     actionFilter?.addEventListener('input', () => {
