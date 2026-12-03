@@ -50,8 +50,26 @@
         <div class="financial-toolbar">
             <div class="financial-filter-grid">
                 <div><label class="form-label" for="interest-history-customer-search">ग्राहक</label><input class="form-control" type="search" id="interest-history-customer-search" data-customer-filter-search data-customer-select="interest-history-customer" placeholder="ग्राहक खोजें या चुनें…" autocomplete="off"><select class="visually-hidden" id="interest-history-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select></div>
-                <div><label class="form-label" for="financial-from">गणना की तारीख से</label><input class="form-control" type="date" id="financial-from"></div>
-                <div><label class="form-label" for="financial-to">गणना की तारीख तक</label><input class="form-control" type="date" id="financial-to"></div>
+                <div>
+                    <label class="form-label" for="financial-period">तारीख की अवधि</label>
+                    <select class="form-select" id="financial-period">
+                        <option value="today">आज</option>
+                        <option value="this_month">इस माह</option>
+                        <option value="last_3_months">पिछले 3 माह</option>
+                        <option value="last_6_months" selected>पिछले 6 माह</option>
+                        <option value="this_year">इस साल</option>
+                        <option value="last_2_years">पिछले 2 साल</option>
+                        <option value="custom">कस्टम तारीख</option>
+                    </select>
+                </div>
+                <div data-financial-custom-date hidden>
+                    <label class="form-label" for="financial-from">गणना की तारीख से</label>
+                    <input class="form-control" type="date" id="financial-from">
+                </div>
+                <div data-financial-custom-date hidden>
+                    <label class="form-label" for="financial-to">गणना की तारीख तक</label>
+                    <input class="form-control" type="date" id="financial-to">
+                </div>
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="interest-history-refresh" type="button"><i class="ti ti-refresh me-1"></i> इतिहास ताज़ा करें</button></div>
             </div>
         </div>
@@ -109,7 +127,28 @@
                 @if (in_array($section, ['ledger', 'reconciliation'], true))
                     <div><label class="form-label" for="financial-customer-search">ग्राहक</label><input class="form-control" type="search" id="financial-customer-search" data-customer-filter-search data-customer-select="financial-customer" placeholder="ग्राहक खोजें या चुनें…" autocomplete="off"><select class="visually-hidden" id="financial-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select></div>
                 @endif
-                @if (in_array($section, ['ledger', 'audit'], true))
+                @if ($section === 'ledger')
+                    <div>
+                        <label class="form-label" for="financial-period">तारीख की अवधि</label>
+                        <select class="form-select" id="financial-period">
+                            <option value="today">आज</option>
+                            <option value="this_month">इस माह</option>
+                            <option value="last_3_months">पिछले 3 माह</option>
+                            <option value="last_6_months" selected>पिछले 6 माह</option>
+                            <option value="this_year">इस साल</option>
+                            <option value="last_2_years">पिछले 2 साल</option>
+                            <option value="custom">कस्टम तारीख</option>
+                        </select>
+                    </div>
+                    <div data-financial-custom-date hidden>
+                        <label class="form-label" for="financial-from">तारीख से</label>
+                        <input class="form-control" type="date" id="financial-from">
+                    </div>
+                    <div data-financial-custom-date hidden>
+                        <label class="form-label" for="financial-to">तारीख तक</label>
+                        <input class="form-control" type="date" id="financial-to">
+                    </div>
+                @elseif ($section === 'audit')
                     <div><label class="form-label" for="financial-from">तारीख से</label><input class="form-control" type="date" id="financial-from"></div>
                     <div><label class="form-label" for="financial-to">तारीख तक</label><input class="form-control" type="date" id="financial-to"></div>
                 @endif
