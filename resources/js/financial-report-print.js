@@ -57,7 +57,8 @@ const salesSummaryLabels = {
 
 const paymentSummaryLabels = {
     gross_receipts: 'कुल उधारी प्राप्त',
-    reversals: 'पेमेंट रीवर्सल',
+    reversals: 'पेमेंट रीवर्सल राशि',
+    reversal_count: 'रीवर्सल (संख्या)',
     net_collection: 'कुल शुद्ध उधारी प्राप्त',
     replacement_count: 'बदली गई जमा (संख्या)',
     auto_settlements: 'बिक्री के नगद जमा',
@@ -103,7 +104,7 @@ export const buildFinancialReportPrintHtml = ({ report, rows, summary, filters, 
     if (!definition) throw new Error('चुनी गई रिपोर्ट प्रिंट के लिए उपलब्ध नहीं है।');
 
     const summaryEntries = report === 'payments'
-        ? ['gross_receipts', 'reversals', 'net_collection', 'replacement_count', 'auto_settlements']
+        ? ['gross_receipts', 'reversals', 'reversal_count', 'net_collection', 'replacement_count', 'auto_settlements']
             .filter((key) => Object.hasOwn(summary || {}, key))
             .map((key) => [key, summary[key]])
         : (report === 'sales'
