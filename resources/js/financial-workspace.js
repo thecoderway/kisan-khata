@@ -325,7 +325,6 @@ const customerOptions = () => {
 
 const reportQuery = () => {
     const params = new URLSearchParams(buildQuery());
-    params.delete('sort');
     return params;
 };
 const summaryCard = (label, value, note = '') => '<div class="border rounded p-3 h-100"><div class="text-secondary small">' + esc(label) + '</div><div class="h2 mb-0 mt-1">' + esc(value) + '</div>' + (note ? '<div class="text-secondary small mt-1">' + esc(note) + '</div>' : '') + '</div>';
@@ -354,13 +353,11 @@ const loadSales = async (signal) => {
         request('/reports/sales?' + reportQuery().toString(), { signal }),
     ]);
     renderSalesSummary(report.summary || {});
-    const reportRows = new Map((report.data || []).map((row) => [Number(row.id), row]));
     renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
-        const reportRow = reportRows.get(Number(sale.id));
         return [
-        '<strong>' + esc(sale.sale_number) + '</strong>',
-        esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
-        date(sale.sale_date), money(sale.amount), money(reportRow?.collected_amount), money(reportRow?.remaining_amount),
+            '<strong>' + esc(sale.sale_number) + '</strong>',
+            esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
+            date(sale.sale_date), money(sale.amount), money(sale.collected_amount), money(sale.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
         '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-sale" data-id="' + esc(sale.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
             (config.role === 'owner' ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '"><i class="ti ti-edit me-1" aria-hidden="true"></i>विवरण संशोधन</button>' : '') + '</div>',
@@ -374,7 +371,6 @@ const loadPayments = async (signal) => {
         request('/reports/payments?' + reportQuery().toString(), { signal }),
     ]);
     renderPaymentsSummary(report.summary || {});
-    const reportRows = new Map((report.data || []).map((row) => [Number(row.id), row]));
     renderTable(['जमा नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
         const isReversed = Number(payment.revisions_count || 0) > 0;
         const rowText = (value) => isReversed
