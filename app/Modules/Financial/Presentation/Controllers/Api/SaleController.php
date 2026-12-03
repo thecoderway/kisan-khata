@@ -4,11 +4,13 @@ namespace App\Modules\Financial\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\Sale;
 use App\Modules\Financial\Application\SalePostingService;
 use App\Modules\Financial\Application\SaleRevisionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -67,15 +69,15 @@ class SaleController extends Controller
             ->selectRaw("CAST(($collectedExpression) AS DECIMAL(20,2)) AS collected_amount")
             ->selectRaw("CAST((sales.amount - ($collectedExpression)) AS DECIMAL(20,2)) AS remaining_amount")
             ->whereNotNull('sales.posted_at')
-            ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
+            ->when(isset($filters['customer_id']), fn ($q) => $q->where('sales.customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn ($q) => $q->whereHas('customer', fn ($customer) => $customer->where('village_code', $filters['village_code'])))
-            ->when(isset($filters['from']), fn ($q) => $q->whereDate('sale_date', '>=', $filters['from']))
-            ->when(isset($filters['to']), fn ($q) => $q->whereDate('sale_date', '<=', $filters['to']))
-            ->when(isset($filters['payment_status']), fn ($q) => $q->where('payment_status', $filters['payment_status']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('sales.sale_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('sales.sale_date', '<=', $filters['to']))
+            ->when(isset($filters['payment_status']), fn ($q) => $q->where('sales.payment_status', $filters['payment_status']))
             ->when(isset($filters['q']), function ($query) use ($filters): void {
                 $term = '%'.trim($filters['q']).'%';
                 $query->where(function ($nested) use ($term): void {
-                    $nested->where('sale_number', 'like', $term)
+                    $nested->where('sales.sale_number', 'like', $term)
                         ->orWhereHas('customer', fn ($customer) => $customer->where('name_original', 'like', $term)
                             ->orWhere('name_hi', 'like', $term)->orWhere('name_en', 'like', $term)->orWhere('mobile', 'like', $term));
                 });
