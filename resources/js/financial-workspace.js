@@ -350,7 +350,7 @@ const renderPaymentsSummary = (summary) => {
 const loadSales = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/sales?' + buildQuery(), { signal }),
-        request('/reports/sales?' + reportQuery().toString(), { signal }),
+        request('/registers/sales?' + reportQuery().toString(), { signal }),
     ]);
     renderSalesSummary(report.summary || {});
     renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
@@ -368,7 +368,7 @@ const loadSales = async (signal) => {
 const loadPayments = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/payments?' + buildQuery(), { signal }),
-        request('/reports/payments?' + reportQuery().toString(), { signal }),
+        request('/registers/payments?' + reportQuery().toString(), { signal }),
     ]);
     renderPaymentsSummary(report.summary || {});
     renderTable(['जमा नंबर', 'ग्राहक', 'तारीख', 'राशि', 'माध्यम', 'प्रकार', 'कार्रवाई'], (payload.data || []).map((payment) => {
