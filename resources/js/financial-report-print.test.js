@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFinancialReportPrintHtml, fetchAllReportPages } from './financial-report-print.js';
+import { buildFinancialRegisterPrintHtml, fetchAllRegisterPages } from './financial-report-print.js';
 
 test('fetches every filtered register page and preserves the first-page summary', async () => {
     const requests = [];
@@ -17,7 +17,7 @@ test('fetches every filtered register page and preserves the first-page summary'
         };
     };
 
-    const result = await fetchAllReportPages(fetchPage, '/api/v1/registers/sales', { from: '2026-11-28', customer_id: '7' });
+    const result = await fetchAllRegisterPages(fetchPage, '/api/v1/registers/sales', { from: '2026-11-28', customer_id: '7' });
 
     assert.deepEqual(result.rows, [{ id: 1 }, { id: 2 }]);
     assert.deepEqual(result.summary, { grand_total: '125.00' });
@@ -41,7 +41,7 @@ test('stops and reports a failed page instead of printing incomplete data', asyn
     };
 
     await assert.rejects(
-        fetchAllReportPages(fetchPage, '/api/v1/registers/sales', {}),
+        fetchAllRegisterPages(fetchPage, '/api/v1/registers/sales', {}),
         /Page unavailable/,
     );
     assert.equal(calls, 2);
@@ -54,7 +54,7 @@ test('renders both register formats with their own columns and escapes untrusted
     ];
 
     for (const [report, rows, expectedColumn] of cases) {
-        const html = buildFinancialReportPrintHtml({
+        const html = buildFinancialRegisterPrintHtml({
             report,
             rows,
             summary: report === 'payments'
@@ -111,7 +111,7 @@ test('renders both register formats with their own columns and escapes untrusted
 
 test('rejects an unknown register format', () => {
     assert.throws(
-        () => buildFinancialReportPrintHtml({ report: 'unknown', rows: [], summary: {}, filters: {} }),
+        () => buildFinancialRegisterPrintHtml({ report: 'unknown', rows: [], summary: {}, filters: {} }),
         /प्रिंट के लिए उपलब्ध नहीं/,
     );
 });
