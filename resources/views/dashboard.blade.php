@@ -38,9 +38,9 @@
                 <span class="dashboard-financial-icon"><i class="ti ti-wallet"></i></span>
                 <span class="dashboard-financial-period">वर्तमान बाकी</span>
             </div>
-            <p>मूल उधारी बाकी</p>
+            <p>मूलधन में कुल बाकी</p>
             <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
-            <small>सभी ग्राहकों का कुल मूलधन</small>
+            <small>बिक्री की बाकी उधारी + मूलधन में समायोजित बाकी लेट फीस</small>
         </article>
 
         <article class="dashboard-financial-card">
