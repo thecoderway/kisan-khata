@@ -37,14 +37,14 @@ class FinancialReportControllerTest extends TestCase
 
         Sanctum::actingAs($owner, ['app']);
 
-        $this->getJson('/api/v1/reports/sales?from=2026-11-01&to=2026-11-02&per_page=10')
+        $this->getJson('/api/v1/registers/sales?from=2026-11-01&to=2026-11-02&per_page=10')
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('summary.sale_count', 2)
             ->assertJsonPath('summary.gross_sales', '300.00')
             ->assertJsonFragment(['sale_number' => $first->sale_number]);
 
-        $this->getJson('/api/v1/reports/sales?from=2026-11-02&to=2026-11-02')
+        $this->getJson('/api/v1/registers/sales?from=2026-11-02&to=2026-11-02')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('summary.gross_sales', '200.00');
@@ -78,7 +78,7 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('data.1.collected_amount', '50.00')
             ->assertJsonPath('data.1.remaining_amount', '0.00');
 
-        $this->getJson('/api/v1/reports/sales?per_page=10&page=1')
+        $this->getJson('/api/v1/registers/sales?per_page=10&page=1')
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('summary.sale_count', 2)
@@ -101,7 +101,7 @@ class FinancialReportControllerTest extends TestCase
             $owner, $customer, $payment, 'Reverse report test payment', 'report-summary-reversal',
         );
 
-        $this->getJson('/api/v1/reports/sales')
+        $this->getJson('/api/v1/registers/sales')
             ->assertOk()
             ->assertJsonPath('summary.gross_sales', '150.00')
             ->assertJsonPath('summary.collected_amount', '50.00')
@@ -146,18 +146,18 @@ class FinancialReportControllerTest extends TestCase
 
         Sanctum::actingAs($owner, ['app']);
 
-        $this->getJson('/api/v1/reports/sales?customer_id='.$customer->getKey())
+        $this->getJson('/api/v1/registers/sales?customer_id='.$customer->getKey())
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.customer_id', $customer->getKey())
             ->assertJsonPath('summary.gross_sales', '100.00');
 
-        $this->getJson('/api/v1/reports/payments?customer_id='.$customer->getKey())
+        $this->getJson('/api/v1/registers/payments?customer_id='.$customer->getKey())
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.customer_id', $customer->getKey());
 
-        $this->getJson('/api/v1/reports/sales?customer_id='.$duplicate->getKey())
+        $this->getJson('/api/v1/registers/sales?customer_id='.$duplicate->getKey())
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.customer_id', $duplicate->getKey())
@@ -193,7 +193,7 @@ class FinancialReportControllerTest extends TestCase
 
         Sanctum::actingAs($owner, ['app']);
 
-        $this->getJson('/api/v1/reports/payments?from=2026-11-01&to=2026-11-02')
+        $this->getJson('/api/v1/registers/payments?from=2026-11-01&to=2026-11-02')
             ->assertOk()
             ->assertJsonPath('meta.total', 3)
             ->assertJsonPath('data.0.reference_number', 'REPORT-REPLACEMENT')
@@ -232,7 +232,7 @@ class FinancialReportControllerTest extends TestCase
 
         app(CurrentShop::class)->set($shop);
         Sanctum::actingAs($owner, ['app']);
-        $this->getJson('/api/v1/reports/sales')
+        $this->getJson('/api/v1/registers/sales')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('summary.gross_sales', '100.00');
@@ -349,9 +349,9 @@ class FinancialReportControllerTest extends TestCase
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.customer_id', $customer->getKey());
         $this->getJson('/api/v1/payments?village_code=1001')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.customer_id', $customer->getKey());
-        $this->getJson('/api/v1/reports/sales?village_code=1001')->assertOk()
+        $this->getJson('/api/v1/registers/sales?village_code=1001')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('summary.gross_sales', '100.00');
-        $this->getJson('/api/v1/reports/payments?village_code=1001')->assertOk()
+        $this->getJson('/api/v1/registers/payments?village_code=1001')->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('summary.normal_receipts', '20.00');
     }
