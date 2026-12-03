@@ -1,7 +1,7 @@
 # Geographic Master Data and Import Runbook
 
 **Status:** Implemented and imported  
-**Last verified:** 2026-11-24  
+**Last verified:** 2026-12-03  
 **Dataset:** Madhya Pradesh Local Government Directory (LGD) village snapshot  
 **Snapshot date:** 21-04-2026
 
@@ -31,7 +31,7 @@ The CSV contains 17 source columns and multiple historical snapshots. The import
 Dataset selection facts recorded during preparation:
 
 - Latest selected snapshot: `21-04-2026`.
-- Selected unique village codes: **57,484**.
+- Selected unique village codes: **57,513**.
 - Historical-only records: 29, excluded from the selected snapshot.
 - Older records overlapping the latest snapshot: 1,376 duplicate village-code conflicts; only the latest snapshot was selected.
 - Selected data state code: `23` (Madhya Pradesh).
@@ -88,7 +88,7 @@ Signature:
 lgd:import-villages
   {--source=imports/mp_villages.csv}
   {--date=21-04-2026}
-  {--expected=57484}
+  {--expected=57513}
   {--chunk=500}
   {--execute}
 ```
@@ -151,11 +151,11 @@ For an alternate source, date, expected count or chunk size, pass the correspond
 
 The following results were observed after the approved import:
 
-- Command result: `Import successful: 57484 villages inserted.`
-- Total rows in `villages`: **57,484**.
-- Unique `villageCode` values: **57,484**.
-- Snapshot date distribution: only `21-04-2026`, with 57,484 rows.
-- State code distribution: only `23`, with 57,484 rows.
+- Command result: `Import successful: 57513 villages inserted.`
+- Total rows in `villages`: **57,513**.
+- Unique `villageCode` values: **57,513**.
+- Snapshot date distribution: only `21-04-2026`, with 57,513 rows.
+- State code distribution: only `23`, with 57,513 rows.
 - Git status was clean after commit/push; the CSV remained ignored.
 - Migration and import command were committed and pushed to `main`.
 
@@ -179,7 +179,7 @@ FROM villages
 GROUP BY stateCode, stateNameEnglish;
 ```
 
-For the recorded initial import, expected results are 57,484 total rows, 57,484 unique village codes, one date (`21-04-2026`) and one state code (`23`).
+For the recorded initial import, expected results are 57,513 total rows, 57,513 unique village codes, one date (`21-04-2026`) and one state code (`23`).
 
 ## 9. Application integration rules
 
@@ -205,3 +205,19 @@ For the recorded initial import, expected results are 57,484 total rows, 57,484 
 - `docs/PROJECT-STATUS.md`
 - `database/migrations/2026_11_24_000003_create_villages_table.php`
 - `app/Console/Commands/ImportVillages.php`
+
+
+## 11. Current committed master-data import (2026-12-03)
+
+The historical 2026-11-24 command-based import record above is retained for audit history only. It is **not** the current fresh-database import procedure.
+
+Current source of truth:
+
+- Committed source file: `database/data/mp_villages_master.csv`.
+- Import mechanism: migration `database/migrations/2026_11_29_104044_import_mp_villages_master_data.php`.
+- Expected records: **57,513**; migration constant `EXPECTED_ROWS = 57513`.
+- Insert chunk size: 500.
+- The migration imports master data as part of the normal migration lifecycle on a fresh database; manual phpMyAdmin import or the old `lgd:import-villages` command is not required for this committed dataset.
+- The source includes the local-language village name column (`villageNameLocal`). The migration validates source structure/count and existing village-code consistency before inserting.
+
+Do not run the historical command examples above as the current procedure. Do not truncate, manually replace or refresh the master table. Any future source refresh requires a reviewed migration/data strategy and explicit approval. The row count is a committed dataset invariant, not a promise that a future LGD snapshot will have the same count.

@@ -820,3 +820,14 @@ The following items remain subject to separate Product Owner approval before imp
 ADR-0012 finalizes interest capitalization defaults, rounding/date conventions, grace-period boundary, annual settlement dates, same-date Payment/settlement ordering, FIFO/waterfall behavior and rejection of excess Payments. These are not pending decisions.
 
 Any change to an approved requirement must be documented and approved by the Product Owner before implementation.
+
+
+## 24. Current implementation snapshot (2026-12-03)
+
+This section records delivered implementation evidence; it does not silently replace the approved product requirements above.
+
+- **Customer create/edit UX:** the current simplified form exposes one required customer-name input. Separate Hindi and English name inputs are not part of the current entry form; the hidden input-language default is Hindi. Customer code is not presented as a shopkeeper-entry field. Do not claim automatic transliteration or speech input is available.
+- **Dashboard financial overview:** merged dashboard summary cards present shop-level sales, collections, customer count, outstanding/credit and late-fee-related summary information. Financial values are produced by the backend; this summary does not authorize a new accounting formula or change ADR-0012.
+- **Geographic master data:** current committed MP village master and migration import are specified in `docs/11-geographic-master-data.md`; the 2026-11-24 57,484-row import note is historical, not the current dataset.
+
+Implementation status, test evidence and deferred work are tracked in `docs/PROJECT-STATUS.md`. Requirements remain governed by this approved PRD and accepted ADRs.

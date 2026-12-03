@@ -1035,3 +1035,28 @@ Before coding, resolve any missing opening-balance or adjustment semantics with 
 Proposed batches: **8A** read-only audit/gap matrix; **8B** deterministic ledger query and running balance; **8C** UI/date filters/pagination; **8D** Hindi/English print; **8E** automated, security, reconciliation, browser and print acceptance.
 
 Phase 8 Batch 8A begins in read-only mode. No code or database changes until its audit report is reviewed and implementation is authorized.
+
+
+## 26. Current implementation reconciliation (2026-12-03)
+
+This is the current delivery-status overlay for the phase descriptions above. Older phase sections and dated implementation notes are retained for traceability; they must not be read as current pending-work statements when a later accepted status record supersedes them.
+
+### Verified delivery since Phase 11 closeout
+
+- **Dashboard financial summary cards:** delivered and merged to `main` through PR #116 (`a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`).
+- **New Sale customer search UI:** corrected and merged in commit `edd46b5`; the API returned active customer options while the select control remained visually hidden.
+- **Customer form simplification:** create/edit presents one required customer-name input; separate Hindi/English name fields were removed. Hidden language default remains Hindi. Automatic transliteration and speech entry are not claimed as implemented.
+- **Village master data:** committed MP source CSV and migration-driven import are the current approach; a fresh schema migration loads the dataset without a manual phpMyAdmin import. See Document 11 for exact source and safeguards.
+
+### Current phase direction
+
+- **Phase 11 current UI scope:** the standalone Financial Report Centre was retired on 2026-12-03 (commit `b92db45`, PR #113). Sales and Payment Registers remain active with their own summaries and filtered print/CSV actions (PR #112). The historical Phase 11 acceptance record remains valid for the delivered scope at that time, but retired report pages must not be described as currently available.
+
+- Phases 5–9 and 11 remain accepted for their delivered scopes as recorded in `docs/PROJECT-STATUS.md`.
+- Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
+- Phases 12–15 remain future work; existing versioned API foundations do not imply production or Android readiness.
+- Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (`09124651`); record implementation/automated-coverage evidence without inferring separate browser acceptance. Any follow-up must be audited against current code/tests to avoid duplicating existing behavior.
+
+### Delivery and merge gate
+
+Green CI is necessary but not sufficient for merge. The Product Owner must explicitly approve merging each PR. After merge, synchronize local `main`, remove the temporary feature branch locally and remotely, and confirm no unintended open PR remains.

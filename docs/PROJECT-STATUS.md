@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-11-28  
-**Status Snapshot Base:** `main` includes Phase 11 closeout; latest implementation merge is PR #80 (`05d8ac8b0a11ba5591de77f4792ba85cbbbfb715`), with documentation closeout pending merge.  
-**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) is complete and Product Owner accepted on 2026-11-28. All five batch PRs are merged; exact-head CI and user-confirmed browser/reconciliation/security acceptance are recorded below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** Phases 5–9 are accepted for their delivered scopes. Phase 10 Crop-Season Settlement remains deferred and is not part of Phase 11. Phase 11 Reports, Printing and Exports (11A–11E) is COMPLETE / ACCEPTED as of 2026-11-28. Report APIs/UI, browser print/PDF, CSV export, formula-injection hardening, tenant/role security and financial reconciliation are merged and user-accepted. No production deployment or release is claimed.
+**Last Updated:** 2026-12-03  
+**Status Snapshot Base:** `main` after PR #116 (Dashboard Financial Summary Cards) merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`.  
+**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
+**Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -15,13 +15,13 @@ These rules are mandatory for all future work, including AI-assisted work:
 1. **Document-first:** Before planning or changing code, read the relevant approved PRD, Business Rules, Accounting Engine, Database, Multi-Tenancy, Security, UI/UX, API and Testing sections, the applicable roadmap phase, and all relevant ADRs.
 2. **Inspect before implementing:** Audit the existing code, migrations, routes, policies, tests and dependencies. Do not assume a feature is absent or complete from a status label alone.
 3. **No silent scope or policy changes:** Do not invent business rules, defaults, permissions, pricing, calculations or architecture. If a requirement is missing, ambiguous or conflicts with an ADR/document, stop the affected work, explain the conflict and obtain Product Owner approval. Update the authoritative document/ADR before implementation.
-4. **Small, reviewable delivery:** Work on a dedicated feature/documentation branch, implement one independently verifiable scope at a time, and submit a PR. Standing Product Owner authorization permits merge when CI is green, GitHub reports the PR mergeable, and no unresolved blocker or hold exists; otherwise stop and report.
+4. **Small, reviewable delivery:** Work on a dedicated feature/documentation branch, implement one independently verifiable scope at a time, and submit a PR. Do not merge until the Product Owner explicitly approves the merge, even when CI is green and GitHub reports the PR mergeable.
 5. **Security and tenancy by design:** Derive tenant context from authenticated membership; never trust client-supplied `shop_id` or role. Enforce authorization server-side and test cross-tenant access for every tenant-owned feature.
 6. **Financial integrity:** Follow Docs 02/03/04 and accepted ADRs exactly. Use decimal-safe arithmetic and MySQL DECIMAL; never PHP floats for authoritative money. Financial posting must be transactional, idempotent, concurrency-safe and auditable. Customer-facing payments remain consolidated; internal FIFO allocation across Sales is required under ADR-0012.
 7. **Tests are evidence:** Add relevant automated tests and actually run them. Never claim tests, builds, migrations or acceptance criteria passed without observed output.
 8. **Review all changes:** Report changed files, migrations, security implications, test output and known limitations. Preserve existing working functionality unless explicitly approved otherwise.
 9. **Documentation stays synchronized:** Update the relevant technical document and this status file in the same delivery whenever implementation changes documented behavior or verified progress. Distinguish implemented, tested, accepted and production-configured states.
-10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Under the standing merge authorization, merge only after green CI, mergeability and blocker review; respect any explicit hold/review-only instruction. SMS provider integration is explicitly deferred to the final integration/release-readiness stage by Product Owner instruction.
+10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Never merge a PR until the Product Owner explicitly approves that merge, even when CI is green and GitHub reports it mergeable. SMS provider integration is explicitly deferred to the final integration/release-readiness stage by Product Owner instruction.
 
 If any future instruction conflicts with these rules or approved documentation, do not guess; surface the conflict and ask for a decision.
 
@@ -74,7 +74,7 @@ The initial Docker/modular-monolith foundation and initial shop identity/authent
 | Phase 8 | Customer Ledger | **COMPLETE — Product Owner accepted 2026-11-27.** Batches 8A–8C merged through PRs #69–#71; exact-head CI passed; Product Owner confirmed all Batch 8D browser, print/PDF, ledger, balance, filter, pagination and regression checks passed. |
 | Phase 9 | Interest Engine | **COMPLETE / ACCEPTED — 2026-11-27.** PR #73 merged as `6a9146c496b82143a7813683ed32a178eb60efb3`; exact-head CI passed. Product Owner confirmed UI, calculation breakdown, filters and pagination. Browser before/after DB comparison was not independently performed; automated read-only regression tests passed. |
 | Phase 10 | Crop-Season Settlement | **DEFERRED TO FUTURE RELEASE — NOT STARTED.** Product Owner explicitly deferred this phase on 2026-11-27. Do not schedule or resume without explicit reactivation. |
-| Phase 11 | Reports, Printing and Exports | **COMPLETE / ACCEPTED — 2026-11-28.** Batches 11A–11E merged (PRs #76–#80; 11A implementation PR #76, 11B #77, 11C #78, 11D #79, 11E #80; planning/deferral PR #75). Exact-head CI passed for each implementation PR. Product Owner confirmed report UI, pagination, customer selection, ledger/outstanding comparison, all four print/PDF exports, all four CSV exports, formula-injection protection, negative amount preservation, tenant/role controls, financial reconciliation and read-only behavior. Local `main` sync confirmed at PR #80 merge; SQL backup preserved. No production release implied. |
+| Phase 11 | Reports, Printing and Exports | **Historically COMPLETE / ACCEPTED — 2026-11-28; Report Centre subsequently retired.** Batches 11A–11E were merged and accepted (PRs #76–#80; exact-head CI and Product Owner browser/reconciliation/security acceptance are recorded in the historical delivery section). On 2026-12-03, the Financial Report Centre was removed in commit `b92db45` (PR #113). Sales and Payment Registers remain active and have their own summaries plus filtered print/CSV actions (PR #112); do not describe the retired Report Centre or its report pages as currently available. No production release implied. |
 | Phase 12 | Subscription System | Not started |
 | Phase 13 | API Finalization and Android Readiness | Versioned tenant-scoped financial API foundations exist from Phase 5 Batch 7; API contract finalization and Android readiness remain incomplete |
 | Phase 14 | Production Readiness | Not started |
@@ -235,17 +235,15 @@ Phase 4 implementation and merged-scope verification are recorded as complete. T
 
 ## 6. Remaining official phases — scope summary
 
-1. **Phase 5 — Financial Foundation:** decimal-safe money, consolidated outstanding, ledger posting, excess-payment rejection, immutable audit history, idempotency, transaction atomicity and concurrency protection. This is a prerequisite for production sales/payments.
-3. **Phase 6 — Credit Sales:** sale creation/posting/list/details, optional crop/season tag and private bill attachment, Owner-only corrections with before/after audit.
-4. **Phase 7 — Payments:** consolidated payment processing, interest through payment date, internal FIFO allocation, excess-payment rejection, idempotency and concurrency protection.
-5. **Phase 8 — Customer Ledger:** complete running account, sales/payments/interest/settlements/corrections, filters and printable Hindi/English ledger.
-6. **Phase 9 — Interest Engine:** policy management/versioning, actual-days/30 basis, grace period, capitalization and calculation history. Finalize unresolved date, rounding and capitalization parameters with Product Owner before implementation.
-7. **Phase 10 — Crop-Season Settlement:** full/partial settlement, carry-forward, history, audit and duplicate prevention. **Deferred to a future release by Product Owner instruction; do not start.**
-8. **Phase 11 — Reports, Printing and Exports:** COMPLETE / ACCEPTED (2026-11-28), Batches 11A–11E merged and user acceptance passed. See Section 35 for delivery and acceptance evidence. Reports remain read-only; Phase 10 settlement reporting remains excluded.
-9. **Phase 12 — Subscription System:** shop-level plans, trial, monthly/annual billing, renewal/expiry, three-day grace period, read-only enforcement and Owner data export. Do not invent pricing/entitlements.
-10. **Phase 13 — API Finalization and Android Readiness:** complete approved versioned REST API, auth/customer/sales/payment/ledger/interest/settlement/file endpoints, documentation and integration tests. Current auth routes are under `/api`; approved architecture specifies `/api/v1`, so versioning remains outstanding.
-11. **Phase 14 — Production Readiness:** hosting, HTTPS, secure configuration, encrypted off-site backup, restore tests, monitoring, logging, security/performance review and deployment/recovery procedures.
-12. **Phase 15 — Android Application:** native Android workflows using the same backend business logic, secure token storage and integration tests. Offline synchronization is not in initial scope and requires separate approval.
+Phases **5–9 and 11 are complete/accepted for their delivered scopes**. They are not remaining implementation work. The current open roadmap is:
+
+- **Phase 10 — Crop-Season Settlement:** deferred to a future release by explicit Product Owner instruction; do not start without reactivation.
+- **Phase 12 — Subscription System:** not started; plans, trial, billing, renewal/expiry and entitlements require approved commercial rules.
+- **Phase 13 — API Finalization and Android Readiness:** partially prepared by existing versioned API foundations; contract finalization, documentation, integration coverage and Android readiness remain incomplete.
+- **Phase 14 — Production Readiness:** not started; hosting, HTTPS/secrets, backup/restore, monitoring, security/performance review and deployment/recovery procedures remain.
+- **Phase 15 — Android Application:** not started; native workflows and integration remain future scope.
+
+Phase 1 remains partially implemented against its full acceptance criteria; Phases 2–4 are complete for their accepted scopes. See the phase table in Section 4 for the authoritative phase-by-phase status.
 
 ## 7. Explicitly deferred integration
 
@@ -332,17 +330,21 @@ No production deployment or release is claimed.
 
 ## 12. Immediate next steps
 
-- Phase 2 and Phase 3 are merged and accepted; Phase 4 implementation is merged and accepted for its recorded scope.
-- **Current phase: Phase 5 implementation and automated acceptance through Batch 8.8 are merged. Product Owner reports the manual browser tests performed are passing, and the controlled Projection Mismatch/Repair test has passed; explicit final sign-off remains outstanding.**
-- Product Owner financial rules are finalized in ADR-0012 and synchronized with docs/01, docs/02, docs/03, docs/04, docs/06, docs/09, docs/10 and the financial integrity guardrails.
-- The detailed Phase 5 implementation blueprint is `docs/phase-5-implementation-blueprint.md`.
-- PR #49 (Batch 8.7) and PR #50 (Batch 8.8) are merged; final feature-head CI passed. The post-merge `main` CI result is tracked separately in Section 27.
-- Next product phase after Phase 5 sign-off is Phase 6 — Credit Sales. Do not mix later Phase 6–15 roadmap scope into Phase 5.
-- No database migrations, local/production data changes or deployment without separate explicit Product Owner approval.
-- Do not begin production Sales/Payment workflows until Phase 5 foundation passes its critical acceptance tests.
+This section is the current action list; dated delivery notes later in this file are retained as historical evidence and may describe earlier pending states.
+
+- Phase 5 financial foundation and Phases 6–9 are accepted for their delivered scopes; Phase 11 was accepted historically, with its standalone Report Centre later retired as recorded in Section 37.
+- Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (commit `09124651`); treat implementation and automated coverage as merged evidence, not as a separate Product Owner browser-acceptance claim unless recorded.
+- Customer search/select UI correction is merged in commit `edd46b5`; customer create/edit currently uses one visible required name field, with Hindi as the hidden default input language. Automatic transliteration and speech input are not claimed.
+- The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
+- Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
+- Phases 12–15 remain future work: subscription system, API finalization/Android readiness, production readiness and Android application.
+- Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
+- No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
 - Keep production SMS provider integration deferred until final integration/release readiness.
 
 ## 13. Phase 5 status — 2026-11-27 (updated after PR #60 and manual testing)
+
+> **Historical snapshot — superseded:** This dated section records the status as it stood on 2026-11-27. It is not the current Phase 5 status. The later acceptance record in Section 27 and the current phase table in Section 4 govern; Phase 5 is accepted for its delivered scope.
 
 **Current delivery baseline:** Phase 5 financial implementation and automated acceptance through Batch 8.8 are merged into `main`; PRs #53–#56 and #60 add subsequent UI, customer lifecycle and legacy Interest Policy follow-ups. The current `main` HEAD is `340f74302605899719514d2a6d1d39fe76db41b5`. The Product Owner reports that all manual browser tests performed so far are passing. The controlled Projection Mismatch/Repair test has also passed in the local Demo Shop. Phase 5 remains OPEN only for explicit Product Owner final sign-off; production readiness is a separate later phase.
 
@@ -819,3 +821,21 @@ Product Owner confirmed the following local browser checks passed:
 - Phase 12 subscription/billing reports remain out of scope.
 - This is functional and browser acceptance only; no production migration, deployment or release is claimed.
 
+
+
+## 36. Documentation and dashboard status refresh (2026-12-03)
+
+**Verified repository baseline:** this documentation refresh is based on `main`. The last confirmed `main` state before this documentation-only change was clean and synchronized at PR #116 squash merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`. PR #116 delivered Dashboard Financial Summary Cards. Its CI passed (workflow run #2487, ID `47113725150`); the Product Owner confirmed local tests. The feature branch was deleted locally/remotely and the repository was confirmed as only `main` / `origin/main`.
+
+**Additional delivered capabilities:**
+- Dashboard financial overview cards were delivered by PR #116 and merged to `main`.
+- New Sale customer search/select UI correction was merged in commit `edd46b5`; the API returned active customers while the select control remained visually hidden, and the UI behavior was corrected.
+- Customer create/edit form was simplified to one visible required customer-name field. Separate Hindi/English name inputs were removed; hidden language default remains Hindi. Automatic transliteration and speech input are not claimed as delivered.
+- Madhya Pradesh village master data is committed application data and is imported by a dedicated migration on a fresh database. The current committed master contains 57,513 records; see `docs/11-geographic-master-data.md`.
+
+**Release boundary:** these merges and local/CI checks do not claim production deployment, live SMS delivery, subscription billing, crop-season settlement, Android readiness or production configuration.
+
+
+## 37. Post-acceptance reporting scope change (2026-12-03)
+
+The Phase 11 Report Centre delivery and acceptance recorded in Section 35 are historical facts. The later merged commit `b92db45` (PR #113, “Remove financial report centre”) removed the standalone Financial Report Centre and its report-only pages/code. Do not present those retired report pages as current functionality. The Sales and Payment Registers remain active: PR #112 added register summaries and filtered print/CSV actions. This change does not reactivate Phase 10 Crop-Season Settlement, and no new accounting or posting rules are implied.
