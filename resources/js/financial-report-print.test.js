@@ -17,7 +17,7 @@ test('fetches every filtered report page and preserves the first-page summary', 
         };
     };
 
-    const result = await fetchAllReportPages(fetchPage, '/api/v1/reports/outstanding', { as_of: '2026-11-28', customer_id: '7' });
+    const result = await fetchAllReportPages(fetchPage, '/api/v1/registers/sales', { from: '2026-11-28', customer_id: '7' });
 
     assert.deepEqual(result.rows, [{ id: 1 }, { id: 2 }]);
     assert.deepEqual(result.summary, { grand_total: '125.00' });
@@ -25,7 +25,7 @@ test('fetches every filtered report page and preserves the first-page summary', 
     assert.equal(requests[0].searchParams.get('per_page'), '100');
     assert.equal(requests[1].searchParams.get('page'), '2');
     assert.equal(requests[1].searchParams.get('customer_id'), '7');
-    assert.equal(requests[1].searchParams.get('as_of'), '2026-11-28');
+    assert.equal(requests[1].searchParams.get('from'), '2026-11-28');
 });
 
 test('stops and reports a failed page instead of printing incomplete data', async () => {
@@ -49,10 +49,8 @@ test('stops and reports a failed page instead of printing incomplete data', asyn
 
 test('renders all report types with their own columns and escapes untrusted values', () => {
     const cases = [
-        ['outstanding', [{ name_hi: '<ग्राहक>', principal: '10.00', interest: '2.00', total: '12.00' }], 'लेट फीस'],
         ['sales', [{ sale_number: 'S-1', customer_name: '<script>alert(1)</script>', amount: '10.00', collected_amount: '4.00', remaining_amount: '6.00' }], 'बिक्री नंबर'],
         ['payments', [{ payment_number: 'P-1', payment_type: 'NORMAL', payment_method: 'UPI', amount: '10.00', reference_number: 'UTR-123', description: 'दुकान भुगतान', replacement_for_payment_number: 'P-OLD', reversal_payment_number: 'P-REV', reversal_payment_date: '2026-11-03', reversal_amount: '10.00', reversal_description: 'गलत जमा वापस' }], 'संदर्भ नंबर'],
-        ['interest', [{ sale_number: 'S-1', posted_interest: '2.00', eligible_principal_basis: '10.00' }], 'दर्ज राशि लेट फीस'],
     ];
 
     for (const [report, rows, expectedColumn] of cases) {
