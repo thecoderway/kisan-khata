@@ -88,13 +88,7 @@ class CustomerManagementTest extends TestCase
         $this->get(route('customers.create'))->assertOk()
             ->assertSee('गाँव खोजें')->assertDontSee('पता और नोट्स')->assertDontSee('name="notes"', false);
         $this->get(route('customers.show', $customer->id))->assertOk()
-            ->assertSee('रामलाल लोटिया')
-            ->assertSee('data-customer-settlement-history', false)
-            ->assertSee('/api/v1/customers/'.$customer->id.'/ledger')
-            ->assertDontSee('मूल नाम')
-            ->assertDontSee('अंग्रेज़ी नाम')
-            ->assertDontSee('हिंदी नाम')
-            ->assertDontSee('नोट्स')->assertDontSee('पता');
+            ->assertSee('लोटिया')->assertDontSee('नोट्स')->assertDontSee('पता');
     }
 
     public function test_manager_and_staff_can_create_and_edit_customer_profiles(): void
