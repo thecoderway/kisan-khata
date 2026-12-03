@@ -356,14 +356,18 @@ const loadSales = async (signal) => {
         request('/reports/sales?' + reportQuery().toString(), { signal }),
     ]);
     renderSalesSummary(report.summary || {});
-    renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => [
+    const reportRows = new Map((report.data || []).map((row) => [Number(row.id), row]));
+    renderTable(['बिक्री नंबर', 'ग्राहक', 'तारीख', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि', 'स्थिति', 'कार्रवाई'], (payload.data || []).map((sale) => {
+        const reportRow = reportRows.get(Number(sale.id));
+        return [
         '<strong>' + esc(sale.sale_number) + '</strong>',
         esc(sale.customer?.name_hi || sale.customer?.name_original || '—') + customerLifecycleLabel(sale.customer),
-        date(sale.sale_date), money(sale.amount),
+        date(sale.sale_date), money(sale.amount), money(reportRow?.collected_amount), money(reportRow?.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
         '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-sale" data-id="' + esc(sale.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
             (config.role === 'owner' ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '"><i class="ti ti-edit me-1" aria-hidden="true"></i>विवरण संशोधन</button>' : '') + '</div>',
-    ]));
+    ]; 
+    }));
     renderPagination(payload.meta);
 };
 const loadPayments = async (signal) => {
