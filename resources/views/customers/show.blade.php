@@ -7,7 +7,7 @@
     <div class="page-heading" data-customer-detail data-customer-index-url="{{ route('customers.index') }}">
         <div>
             <span class="eyebrow">ग्राहक विवरण</span>
-            <h1>{{ $customer->name_original }}{{ $location?->villageNameLocal || $location?->villageNameEnglish ? ' '.($location?->villageNameLocal ?: $location?->villageNameEnglish) : '' }}</h1>
+            <h1>{{ $customer->name_hi ?: $customer->name_original }}{{ $location?->villageNameLocal || $location?->villageNameEnglish ? ' '.($location?->villageNameLocal ?: $location?->villageNameEnglish) : '' }}</h1>
             <p>{{ $customer->mobile ?: 'मोबाइल नंबर दर्ज नहीं है' }}</p>
             @if ($customer->status === 'inactive')
                 <span class="badge bg-warning-lt">निष्क्रिय ग्राहक</span>
@@ -69,9 +69,11 @@
 
     <section data-customer-settlement-history
         data-ledger-url="{{ url('/api/v1/customers/'.$customer->getKey().'/ledger') }}">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h2 mb-0">ग्राहक का पूरा हिसाब</h2>
-            <span class="text-secondary small">हर भुगतान पर नया हिसाब-खंड</span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h2 mb-1">ग्राहक का पूरा हिसाब</h2>
+                <p class="text-secondary small mb-0">हर वास्तविक ग्राहक भुगतान पर नया हिसाब-खंड बनेगा</p>
+            </div>
         </div>
         <p class="text-secondary" data-settlement-status role="status" aria-live="polite">ग्राहक का पुराना हिसाब लोड हो रहा है…</p>
         <div data-settlement-sections></div>
@@ -88,5 +90,179 @@
 @endpush
 
 @push('scripts')
-    @vite('resources/js/customer-payment-settlement-history.js')
+    <script>
+        (() => {
+            const root = document.querySelector('[data-customer-settlement-history]');
+            if (!root) return;
+
+            const status = root.querySelector('[data-settlement-status]');
+            const target = root.querySelector('[data-settlement-sections]');
+            const endpoint = root.dataset.ledgerUrl;
+
+            const money = (value) => new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 2,
+            }).format(Number(value || 0));
+
+            const formatDate = (value) => {
+                if (!value) return '—';
+                const [year, month, day] = value.split('-').map(Number);
+                return new Date(year, month - 1, day).toLocaleDateString('en-IN');
+            };
+
+            const makeElement = (tag, className, content) => {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (content !== undefined) node.textContent = content;
+                return node;
+            };
+
+            const describe = (row) => {
+                switch (row.entry_kind) {
+                    case 'SALE':
+                        return ['उधार बिक्री', row.sale_number].filter(Boolean).join(' · ');
+                    case 'INTEREST':
+                        return row.sale_count > 0 ? 'लेट फीस (' + row.sale_count + ' बिक्री)' : 'लेट फीस';
+                    case 'CAPITALIZATION':
+                        return 'लेट फीस का मूलधन में समायोजन';
+                    case 'PAYMENT':
+                        return ['जमा भुगतान', row.payment_number].filter(Boolean).join(' · ');
+                    case 'PAYMENT_REVERSAL':
+                        return ['भुगतान रिवर्सल', row.payment_number].filter(Boolean).join(' · ');
+                    default:
+                        return String(row.entry_kind || 'खाता प्रविष्टि').replaceAll('_', ' ');
+                }
+            };
+
+            const groupRows = (rows, openingBalance) => {
+                const sections = [];
+                let current = {
+                    openingBalance: String(openingBalance),
+                    closingBalance: String(openingBalance),
+                    rows: [],
+                    payment: null,
+                };
+
+                rows.forEach((row) => {
+                    current.rows.push(row);
+                    current.closingBalance = String(row.total_balance ?? current.closingBalance);
+
+                    if (row.entry_kind === 'PAYMENT' && row.payment_type === 'NORMAL') {
+                        current.payment = row;
+                        sections.push(current);
+                        current = {
+                            openingBalance: String(row.total_balance ?? current.closingBalance),
+                            closingBalance: String(row.total_balance ?? current.closingBalance),
+                            rows: [],
+                            payment: null,
+                        };
+                    }
+                });
+
+                if (current.rows.length || sections.length === 0 || sections[sections.length - 1]?.payment) {
+                    sections.push(current);
+                }
+
+                return sections;
+            };
+
+            const renderSection = (section, index) => {
+                const card = makeElement('section', 'content-card form-card mb-4');
+                const heading = makeElement('div', 'd-flex flex-wrap justify-content-between align-items-start gap-2 mb-3');
+                const title = makeElement('div');
+                title.append(
+                    makeElement('h3', 'h3 mb-1', 'हिसाब-खंड ' + (index + 1)),
+                    makeElement('p', 'text-secondary small mb-0', 'पुराना बाकी: ' + money(section.openingBalance)),
+                );
+                heading.append(title, makeElement('span', section.payment ? 'badge bg-success-lt' : 'badge bg-primary-lt',
+                    section.payment ? 'भुगतान पर बंद' : 'वर्तमान हिसाब-खंड'));
+                card.append(heading);
+
+                if (!section.rows.length) {
+                    card.append(makeElement('p', 'text-secondary mb-3', 'अभी इस खंड में कोई नई प्रविष्टि नहीं है।'));
+                } else {
+                    const responsive = makeElement('div', 'table-responsive');
+                    const table = makeElement('table', 'table table-vcenter table-hover');
+                    const thead = document.createElement('thead');
+                    const header = document.createElement('tr');
+                    ['तारीख', 'विवरण', 'डेबिट', 'जमा', 'बाकी'].forEach((label) => header.append(makeElement('th', '', label)));
+                    thead.append(header);
+
+                    const tbody = document.createElement('tbody');
+                    section.rows.forEach((row) => {
+                        const tr = document.createElement('tr');
+                        if (row === section.payment) tr.className = 'table-success';
+                        tr.append(
+                            makeElement('td', 'text-nowrap', formatDate(row.effective_date)),
+                            makeElement('td', '', describe(row)),
+                            makeElement('td', 'text-nowrap text-end', Number(row.debit || 0) ? money(row.debit) : '—'),
+                            makeElement('td', 'text-nowrap text-end', Number(row.credit || 0) ? money(row.credit) : '—'),
+                            makeElement('td', 'text-nowrap text-end fw-semibold', money(row.total_balance)),
+                        );
+                        tbody.append(tr);
+                    });
+
+                    table.append(thead, tbody);
+                    responsive.append(table);
+                    card.append(responsive);
+                }
+
+                const footer = makeElement('div', 'border-top pt-3 d-flex justify-content-between align-items-center gap-2');
+                footer.append(
+                    makeElement('span', 'text-secondary small', section.payment ? 'भुगतान के बाद बाकी' : 'वर्तमान बाकी'),
+                    makeElement('strong', 'fs-3', money(section.closingBalance)),
+                );
+                card.append(footer);
+                target.append(card);
+            };
+
+            const loadHistory = async () => {
+                status.textContent = 'ग्राहक का पूरा पुराना हिसाब लोड हो रहा है…';
+
+                try {
+                    const rows = [];
+                    let page = 1;
+                    let lastPage = 1;
+                    let openingBalance = '0.00';
+
+                    do {
+                        const url = new URL(endpoint, window.location.origin);
+                        url.searchParams.set('per_page', '100');
+                        url.searchParams.set('page', String(page));
+
+                        const response = await fetch(url, {
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            credentials: 'same-origin',
+                        });
+                        const payload = await response.json().catch(() => ({}));
+
+                        if (!response.ok || !Array.isArray(payload.data) || !payload.meta) {
+                            throw new Error(payload.message || 'ग्राहक का हिसाब लोड नहीं हो सका।');
+                        }
+
+                        if (page === 1) openingBalance = payload.meta.opening_balance?.total ?? '0.00';
+                        rows.push(...payload.data);
+                        lastPage = Number(payload.meta.last_page || 1);
+                        page += 1;
+                    } while (page <= lastPage);
+
+                    const sections = groupRows(rows, openingBalance);
+                    target.replaceChildren();
+                    sections.forEach(renderSection);
+                    status.textContent = rows.length
+                        ? 'कुल ' + rows.length + ' ledger प्रविष्टियाँ, भुगतान के अनुसार ' + sections.length + ' हिसाब-खंड।'
+                        : 'अभी इस ग्राहक का कोई बिक्री या भुगतान इतिहास उपलब्ध नहीं है।';
+                } catch (error) {
+                    status.textContent = error.message || 'ग्राहक का हिसाब लोड नहीं हो सका। पेज रीफ़्रेश करके दोबारा प्रयास करें।';
+                    status.classList.add('text-danger');
+                }
+            };
+
+            loadHistory();
+        })();
+    </script>
 @endpush
