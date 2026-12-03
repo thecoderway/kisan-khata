@@ -34,8 +34,39 @@ class SaleController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $principalCollections = DB::table('payment_allocation_items as pai')
+            ->join('payments as p', 'p.id', '=', 'pai.payment_id')
+            ->where('pai.component_type', 'PRINCIPAL')
+            ->whereNotNull('p.posted_at')
+            ->select('pai.sale_id', 'pai.customer_id', 'p.shop_id')
+            ->selectRaw('SUM(CASE WHEN pai.reverses_allocation_item_id IS NULL THEN pai.amount ELSE -pai.amount END) AS principal_collected')
+            ->groupBy('pai.sale_id', 'pai.customer_id', 'p.shop_id');
+        $saleDayCollections = DB::table('payments as p')
+            ->where('p.payment_type', Payment::TYPE_SALE_DAY_AUTO)
+            ->whereNotNull('p.source_sale_id')
+            ->whereNotNull('p.posted_at')
+            ->select('p.source_sale_id', 'p.shop_id')
+            ->selectRaw('SUM(p.amount) AS auto_collected')
+            ->groupBy('p.source_sale_id', 'p.shop_id');
+        $collectedExpression = "CASE
+            WHEN sales.sale_payment_choice = 'PAID' THEN COALESCE(auto.auto_collected, 0)
+            ELSE COALESCE(principal.principal_collected, 0)
+        END";
+
         $query = Sale::query()->with('customer:id,name_original,name_hi,name_en,status,deleted_at')
-            ->whereNotNull('posted_at')
+            ->leftJoinSub($principalCollections, 'principal', function ($join): void {
+                $join->on('principal.sale_id', '=', 'sales.id')
+                    ->on('principal.customer_id', '=', 'sales.customer_id')
+                    ->on('principal.shop_id', '=', 'sales.shop_id');
+            })
+            ->leftJoinSub($saleDayCollections, 'auto', function ($join): void {
+                $join->on('auto.source_sale_id', '=', 'sales.id')
+                    ->on('auto.shop_id', '=', 'sales.shop_id');
+            })
+            ->select('sales.*')
+            ->selectRaw("CAST(($collectedExpression) AS DECIMAL(20,2)) AS collected_amount")
+            ->selectRaw("CAST((sales.amount - ($collectedExpression)) AS DECIMAL(20,2)) AS remaining_amount")
+            ->whereNotNull('sales.posted_at')
             ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
             ->when(isset($filters['village_code']), fn ($q) => $q->whereHas('customer', fn ($customer) => $customer->where('village_code', $filters['village_code'])))
             ->when(isset($filters['from']), fn ($q) => $q->whereDate('sale_date', '>=', $filters['from']))
@@ -51,10 +82,10 @@ class SaleController extends Controller
             });
 
         match ($filters['sort'] ?? 'date_desc') {
-            'date_asc' => $query->orderBy('sale_date')->orderBy('id'),
-            'amount_desc' => $query->orderByDesc('amount')->orderByDesc('id'),
-            'amount_asc' => $query->orderBy('amount')->orderBy('id'),
-            default => $query->orderByDesc('sale_date')->orderByDesc('id'),
+            'date_asc' => $query->orderBy('sales.sale_date')->orderBy('sales.id'),
+            'amount_desc' => $query->orderByDesc('sales.amount')->orderByDesc('sales.id'),
+            'amount_asc' => $query->orderBy('sales.amount')->orderBy('sales.id'),
+            default => $query->orderByDesc('sales.sale_date')->orderByDesc('sales.id'),
         };
 
         $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
