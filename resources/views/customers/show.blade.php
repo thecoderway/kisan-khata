@@ -129,6 +129,7 @@
                     case 'PAYMENT':
                         return ['जमा भुगतान', row.payment_number].filter(Boolean).join(' · ');
                     case 'PAYMENT_REVERSAL':
+                    case 'REVERSAL':
                         return ['भुगतान रिवर्सल', row.payment_number].filter(Boolean).join(' · ');
                     default:
                         return String(row.entry_kind || 'खाता प्रविष्टि').replaceAll('_', ' ');
