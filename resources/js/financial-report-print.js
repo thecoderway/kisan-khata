@@ -1,9 +1,4 @@
 const reportDefinitions = {
-    outstanding: {
-        title: 'ग्राहक बकाया रिपोर्ट',
-        columns: ['ग्राहक', 'स्थिति', 'मूलधन', 'लेट फीस', 'कुल'],
-        values: (row, money) => [row.name_hi || row.name_original || row.name_en, row.deleted_at ? 'हटाया गया' : ({ active: 'सक्रिय', inactive: 'निष्क्रिय' }[row.status] || row.status), money(row.principal), money(row.interest), money(row.total)],
-    },
     sales: {
         title: 'बिक्री रजिस्टर',
         columns: ['बिक्री नंबर', 'तारीख', 'ग्राहक', 'स्थिति', 'बिक्री राशि', 'जमा राशि', 'बाकी राशि'],
@@ -27,17 +22,6 @@ const reportDefinitions = {
                 ({ CASH: 'नकद', UPI: 'यूपीआई', BANK: 'बैंक', CHEQUE: 'चेक' }[row.payment_method] || row.payment_method),
                 money(row.amount), row.reference_number, row.description, relatedPayment];
         },
-    },
-    interest: {
-        title: 'लेट फीस रिपोर्ट',
-        columns: ['ग्राहक', 'बिक्री', 'कारण', 'गणना', 'अंतिम तिथि (शामिल नहीं)', 'अवधि', 'दिन', 'दर %', 'मूलधन आधार', 'दर्ज राशि लेट फीस', 'खाता-बही क्रमांक'],
-        values: (row, money) => [
-            row.customer_name_hi || row.customer_name || row.customer_name_en,
-            row.sale_number, (row.trigger_type === 'CUSTOMER_PAYMENT' ? 'जमा मिलने पर' : 'वार्षिक हिसाब'), ({ COMPLETED: 'पूर्ण', PENDING: 'लंबित', FAILED: 'विफल' }[row.run_status] || row.run_status), row.cutoff_date_exclusive,
-            (row.interval_start_date || '—') + ' – ' + (row.interval_end_date_exclusive || '—'),
-            row.actual_days, row.monthly_rate_percent, money(row.eligible_principal_basis),
-            money(row.posted_interest), row.ledger_entry_id,
-        ],
     },
 };
 
