@@ -35,7 +35,13 @@ if (root) {
     function render() {
         if(!products.length){root.innerHTML='<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';return;}
         root.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+
-            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+    }
+    function barcodeForm(p) {
+        editing = p;
+        const assigned = (p.barcodes || []).map(b => '<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2"><span><code>' + esc(b.barcode_value) + '</code> <small class="text-secondary">' + esc(b.symbology || '—') + '</small></span><button type="button" class="btn btn-sm btn-outline-danger" data-remove-barcode="' + b.id + '">हटाएँ</button></div>').join('');
+        drawerContent.innerHTML = '<div class="mb-3"><strong>' + esc(p.name) + '</strong><div class="small text-secondary">बारकोड (' + (p.barcodes || []).length + '/100)</div></div><div class="mb-3">' + (assigned || '<p class="text-secondary">अभी कोई बारकोड नहीं है।</p>') + '</div><form id="inventory-barcode-form" class="d-grid gap-3"><div><label class="form-label">बारकोड *</label><input class="form-control" name="barcode_value" maxlength="255" required autocomplete="off"></div><div><label class="form-label">बारकोड प्रकार</label><select class="form-select" name="symbology"><option value="">निर्धारित नहीं</option><option value="EAN_8">EAN-8</option><option value="EAN_13">EAN-13</option><option value="UPC_A">UPC-A</option><option value="CODE_128">Code 128</option><option value="OTHER">अन्य</option></select></div><button class="btn btn-primary" type="submit">बारकोड जोड़ें</button></form>';
+        open('बारकोड प्रबंधन');
     }
     function productForm(p=null) {
         editing=p;
@@ -66,12 +72,27 @@ if (root) {
     root.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit]');
         const toggle=e.target.closest('[data-toggle]');
+        const barcodes=e.target.closest('[data-barcodes]');
         try {
             if(edit){await masters();productForm(products.find(p=>Number(p.id)===Number(edit.dataset.edit))||null);}
+            if(barcodes){const product=products.find(p=>Number(p.id)===Number(barcodes.dataset.barcodes));if(product)barcodeForm(product);}
             if(toggle){const active=toggle.dataset.active==='1';await call('/products/'+toggle.dataset.toggle+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}
         }catch(err){notify(err.message,'danger');}
     });
     document.addEventListener('submit',async e=>{
+        const barcodeFormElement=e.target.closest('#inventory-barcode-form');
+        if(barcodeFormElement){
+            e.preventDefault();
+            const data=Object.fromEntries(new FormData(barcodeFormElement).entries());
+            try{
+                await call('/products/'+editing.id+'/barcodes',{method:'POST',body:JSON.stringify(data)});
+                const payload=await call('/products/'+editing.id);
+                const updated=payload.data||payload;
+                products=products.map(p=>Number(p.id)===Number(updated.id)?updated:p);
+                barcodeForm(updated);await load();notify('बारकोड जोड़ दिया गया।');
+            }catch(err){notify(err.message,'danger');}
+            return;
+        }
         const form=e.target.closest('#inventory-entity-form');if(!form)return;
         e.preventDefault();
         const button=drawer?.querySelector('[data-inventory-save]');if(button)button.disabled=true;
@@ -89,6 +110,17 @@ if (root) {
             close();notify('जानकारी सफलतापूर्वक सेव हो गई।');await refresh();
         }catch(err){notify(err.message,'danger');}
         finally{if(button)button.disabled=false;}
+    });
+    drawer?.addEventListener('click',async e=>{
+        const button=e.target.closest('[data-remove-barcode]');
+        if(!button || !editing)return;
+        try{
+            await call('/products/'+editing.id+'/barcodes/'+button.dataset.removeBarcode,{method:'DELETE'});
+            const payload=await call('/products/'+editing.id);
+            const updated=payload.data||payload;
+            products=products.map(p=>Number(p.id)===Number(updated.id)?updated:p);
+            barcodeForm(updated);await load();notify('बारकोड हटा दिया गया।');
+        }catch(err){notify(err.message,'danger');}
     });
     document.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
         const b=e.target.closest('[data-cat]');if(!b)return;
