@@ -14,10 +14,10 @@ use App\Modules\Financial\Presentation\Controllers\Api\InterestCalculationHistor
 use App\Modules\Financial\Presentation\Controllers\Api\PaymentController;
 use App\Modules\Financial\Presentation\Controllers\Api\PaymentCorrectionController;
 use App\Modules\Financial\Presentation\Controllers\Api\SaleController;
+use App\Modules\Inventory\Presentation\Controllers\Api\BarcodeController;
+use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
 use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
 use App\Modules\Inventory\Presentation\Controllers\Api\UnitController;
-use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
-use App\Modules\Inventory\Presentation\Controllers\Api\BarcodeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
