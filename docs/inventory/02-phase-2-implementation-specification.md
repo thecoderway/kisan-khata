@@ -1,8 +1,8 @@
 # Inventory Phase 2 — Product Master + Barcode Implementation Specification
 
-**Status:** READY FOR PRODUCT OWNER REVIEW  
+**Status:** APPROVED — Product Owner approval recorded  
 **Workstream:** Inventory Initiative (separate from official roadmap Phase 2)  
-**Implementation authorization:** Not yet granted; this is a plan only.
+**Implementation authorization:** Granted for the documented Inventory Phase 2 scope. Production migration, destructive database operations and production deployment require separate approval.
 
 ## 1. Confirmed business rules
 
