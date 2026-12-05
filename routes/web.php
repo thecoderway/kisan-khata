@@ -9,6 +9,7 @@ use App\Modules\Auth\Presentation\Controllers\RegisteredShopController;
 use App\Modules\Customers\Presentation\Controllers\CustomerLifecycleController;
 use App\Modules\Customers\Presentation\Controllers\Web\CustomerController;
 use App\Modules\Financial\Presentation\Controllers\Web\FinancialWorkspaceController;
+use App\Modules\Inventory\Presentation\Controllers\Web\InventoryWorkspaceController;
 use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
 use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
 use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
@@ -35,6 +36,7 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/inventory/products', InventoryWorkspaceController::class)->name('inventory.products');
     Route::get('/financial/{section}', FinancialWorkspaceController::class)->whereIn('section', ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'])->name('financial.workspace');
 
     Route::get('/customers/villages', [CustomerController::class, 'villageOptions'])->name('customers.villages');
