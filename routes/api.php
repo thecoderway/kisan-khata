@@ -14,6 +14,7 @@ use App\Modules\Financial\Presentation\Controllers\Api\InterestCalculationHistor
 use App\Modules\Financial\Presentation\Controllers\Api\PaymentController;
 use App\Modules\Financial\Presentation\Controllers\Api\PaymentCorrectionController;
 use App\Modules\Financial\Presentation\Controllers\Api\SaleController;
+use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,12 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
         });
 
         Route::prefix('v1')->group(function (): void {
+            Route::get('/products', [ProductController::class, 'index']);
+            Route::post('/products', [ProductController::class, 'store']);
+            Route::get('/products/{product}', [ProductController::class, 'show']);
+            Route::patch('/products/{product}', [ProductController::class, 'update']);
+            Route::post('/products/{product}/activate', [ProductController::class, 'activate']);
+            Route::post('/products/{product}/deactivate', [ProductController::class, 'deactivate']);
             Route::get('/registers/sales', [FinancialRegisterController::class, 'sales']);
             Route::get('/registers/payments', [FinancialRegisterController::class, 'payments']);
             Route::get('/sales', [SaleController::class, 'index']);
