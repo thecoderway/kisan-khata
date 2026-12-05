@@ -37,14 +37,14 @@ Phase 2 will create a shop-scoped Product Master and allow manual Barcode manage
 ### Included
 
 - Product create, list, search, view and edit.
-- Optional Product Code, unique within the shop when supplied (proposed interpretation; confirm below).
-- Optional shop-managed Product Category.
-- Required Unit selected from an approved Unit Master.
+- Optional Product Code; when supplied, it must be unique within the shop. (CONFIRMED)
+- Optional shop-managed Product Category; only Owner and Manager may create, edit or deactivate Categories. (CONFIRMED)
+- Required Unit selected from the shop's own Unit Master; each shop can create and manage its own Units. (CONFIRMED)
 - Required Selling Price.
 - Optional Minimum Stock Alert quantity (configuration only; live alerts require stock balances and are outside this phase).
 - Expiry Applicable flag (configuration only; batch expiry enforcement is a later phase).
 - Active / Inactive product state.
-- 0–100 barcodes per Product.
+- 0–100 barcodes per Product; only Owner and Manager may add or remove Barcodes. (CONFIRMED)
 - Barcode add, remove and lookup; duplicate barcode cannot be assigned to another Product in the same shop.
 - Server-side authorization, tenant isolation, auditability, validation and automated tests.
 
@@ -98,9 +98,7 @@ Proposed constraints:
 
 Purpose: controlled Unit Master referenced by Products.
 
-Recommended starting approach: a global reference table with stable codes and localized display labels, seeded with the initially approved units (for example bag, kg, litre and packet). It would not carry `shop_id`. This avoids duplicate spellings and inconsistent unit identities across shops.
-
-This is only a recommendation. Whether shops may define custom units, whether units are global or shop-specific, and the initial full unit list require approval before schema design is frozen.
+Approved approach: Units are shop-specific. The `units` table must carry `shop_id`, and Unit references from Products must be tenant-safe through a composite `(shop_id, unit_id)` foreign key. Each shop can create and manage its own Unit records. Unit names/codes must be unique within a shop under the agreed normalization policy. Initial default Units, if any, may be seeded per shop, but must remain shop-owned records.
 
 ### 5.3 `products`
 
@@ -128,7 +126,7 @@ Proposed constraints and behavior:
 - Selling Price uses MySQL DECIMAL and decimal-safe validation; never PHP float for authoritative monetary values.
 - Product name is searchable. Product Code and Barcode are additional lookup keys.
 - Duplicate Product names are not automatically prohibited unless the Product Owner explicitly requests that rule.
-- Deactivation is the safe lifecycle operation. Hard deletion should not be exposed as a normal Product action because later purchases, batches and Sales will reference Product identity.
+- Deactivation is the safe lifecycle operation. An inactive Product must not appear in any future Sale Product Selection. Historical references remain viewable. Hard deletion should not be exposed as a normal Product action because later purchases, batches and Sales will reference Product identity.
 - Minimum Stock Alert is stored configuration only in this phase; no alert is claimed until stock balances exist.
 - Expiry Applicable is stored configuration only in this phase; expiry validation belongs to batch/purchase and Sale allocation phases.
 
@@ -170,7 +168,7 @@ Every tenant-owned Inventory row must follow the existing tenant conventions:
 
 The Unit Master is global only if the Product Owner approves that model. Global reference data must not accidentally be treated as shop-owned.
 
-## 7. Authorization — confirmed rule and unresolved permissions
+## 7. Authorization — approved role rules
 
 Confirmed requirement:
 - Owner and Manager may change Product Selling Price.
@@ -178,13 +176,15 @@ Confirmed requirement:
 - Price authorization must be enforced server-side for both Web and API; hiding or disabling a field is not sufficient.
 - A price change must preserve an audit record of actor, timestamp and old/new values (recommended control; confirm whether the existing generic audit facility is the required mechanism).
 
-Not yet specified and therefore not assumed:
-- Who may create Products.
-- Who may edit Product Name, Product Code, Category, Unit, Minimum Stock Alert and Expiry Applicable.
-- Who may activate/deactivate Products.
-- Who may create/edit/deactivate Categories.
-- Who may add/remove Barcodes.
-- Whether Staff may view/search Products.
+The following role rules are now approved:
+Confirmed role rules:
+- Staff is view-only for Product Master: may view/search Products but cannot create, edit, activate or deactivate them.
+- Owner and Manager may create/edit Products and manage Product lifecycle.
+- Only Owner and Manager may create/edit/deactivate Categories.
+- Only Owner and Manager may add/remove Barcodes.
+- Owner and Manager may change Product Selling Price; Staff may not.
+
+Unit management follows the same Owner/Manager write and Staff view-only boundary, consistent with the confirmed Staff view-only rule.
 
 A role-permission matrix must be approved before implementing Product policies or exposing write controls. Do not infer that Owner/Manager have every permission merely from their ability to change price.
 
@@ -261,20 +261,20 @@ Phase 2 is complete only when all approved criteria pass:
 
 The following must be resolved before migrations and Product policies are implemented:
 
-| ID | Decision | Recommended starting point |
+| ID | Decision | Status / approved rule |
 |---|---|---|
-| INV-D01 | Product Code required or optional? | Optional; unique per shop when supplied |
-| INV-D02 | Unit Master global or shop-specific? | Global controlled master initially; no custom units until approved |
-| INV-D03 | Full allowed Unit list and localized labels? | Approve a short controlled list before seeding |
-| INV-D04 | Quantity precision for Minimum Stock Alert? | Decide supported precision and integer-only units before schema |
-| INV-D05 | Product name language/storage? | Store the entered Hindi or English name as one searchable value; no automatic translation in this phase |
-| INV-D06 | Who may create/edit non-price Product fields? | Explicit Owner/Manager/Staff matrix required |
-| INV-D07 | Who may manage Categories and Barcodes? | Explicit role matrix required |
-| INV-D08 | Product deactivation behavior? | Inactive Products unavailable to new operational selection later; historical references remain visible |
-| INV-D09 | Price audit mechanism and scope? | Append old/new/actor/time for every price change |
-| INV-D10 | Barcode normalization and symbology equivalence? | Preserve exact string after safe whitespace trimming; defer UPC/EAN equivalence until scanner compatibility is tested |
-| INV-D11 | Category deletion? | Restrict deletion while referenced; allow deactivation |
-| INV-D12 | Selling Price lower bound? | Positive DECIMAL amount; confirm whether zero-price Products are ever valid |
+| INV-D01 | Product Code | **APPROVED:** Optional; unique within the shop when supplied. |
+| INV-D02 | Unit ownership | **APPROVED:** Shop-specific Units; each shop can create its own Units. |
+| INV-D03 | Unit list and localized labels | **OPEN:** Initial defaults, labels and validation/normalization rules still need definition. |
+| INV-D04 | Minimum Stock Alert quantity precision | **OPEN:** Decide supported precision and integer-only units before schema. |
+| INV-D05 | Product name language/storage | **OPEN:** Proposed single entered Hindi/English name, searchable as entered; no automatic translation in this phase. |
+| INV-D06 | Product permissions | **APPROVED:** Owner/Manager can create and edit Products; Staff is view-only. |
+| INV-D07 | Category and Barcode permissions | **APPROVED:** Only Owner/Manager can manage Categories and Barcodes. |
+| INV-D08 | Product deactivation | **APPROVED:** Inactive Products are excluded from future Sale Product Selection; historical references remain viewable. |
+| INV-D09 | Price audit mechanism and scope | **OPEN:** Confirm required audit service/table and whether all Product fields or only price changes require audit. |
+| INV-D10 | Barcode normalization and symbology equivalence | **OPEN:** Preserve string values; settle UPC/EAN equivalence and Code 128 case behavior after scanner compatibility testing. |
+| INV-D11 | Category deletion | **OPEN:** Proposed restrict deletion while referenced; allow deactivation. |
+| INV-D12 | Selling Price lower bound | **OPEN:** Positive DECIMAL amount; confirm whether zero-price Products are valid. |
 
 The approved requirement that Owner/Manager may change Selling Price and Staff may not is not open for reconsideration here; it is treated as confirmed.
 
@@ -288,13 +288,9 @@ The approved requirement that Owner/Manager may change Selling Price and Staff m
 
 ## 13. Approval gate
 
-This document is a proposal only. Product Owner approval is required for:
-1. The proposed Product/Category/Unit/Barcode domain model.
-2. The open decisions in Section 11.
-3. The role-permission matrix.
-4. The Phase 2 acceptance criteria.
+The Product Owner has approved the five business decisions recorded in Section 11 (Product Code optional, shop-specific Units, Staff view-only, Owner/Manager-only Category and Barcode management, and inactive Products excluded from future Sale selection). These decisions are treated as confirmed requirements.
 
-After approval, prepare the detailed migration specification, API contracts, UI behavior and test cases. Only then begin Inventory Phase 2 implementation. Do not run migrations or alter application code before that approval.
+The overall architecture remains **PROPOSED** until the remaining open decisions in Section 11 and the detailed migration specification, API contracts, UI behavior and test cases are reviewed. No migration or application-code implementation is authorized by these five answers alone.
 
 ## 14. Related project documents
 
