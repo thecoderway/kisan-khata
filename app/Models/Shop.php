@@ -5,10 +5,21 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
+use App\Modules\Inventory\Application\ProvisionShopUnits;
 
 class Shop extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(function (Shop $shop): void {
+            if (Schema::hasTable('units')) {
+                app(ProvisionShopUnits::class)->forShop((int) $shop->getKey());
+            }
+        });
+    }
 
     public const STATUS_ACTIVE = 'active';
 
