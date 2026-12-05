@@ -43,7 +43,12 @@ class ProductRequest extends FormRequest
             ],
             'category_id' => [
                 'nullable', 'integer',
-                Rule::exists('product_categories', 'id')->where('shop_id', $shopId)->where('is_active', true),
+                Rule::exists('product_categories', 'id')->where('shop_id', $shopId)->where(function ($query) use ($currentProduct): void {
+                    $query->where('is_active', true);
+                    if ($currentProduct) {
+                        $query->orWhere('id', $currentProduct->category_id);
+                    }
+                }),
             ],
             'unit_id' => [
                 'required', 'integer',
@@ -57,7 +62,6 @@ class ProductRequest extends FormRequest
             'selling_price' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
             'minimum_stock_qty' => ['nullable', 'integer', 'min:0'],
             'expiry_applicable' => ['required', 'boolean'],
-            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 
