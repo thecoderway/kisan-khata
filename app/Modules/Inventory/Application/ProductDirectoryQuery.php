@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Modules\Inventory\Application;
+
+use App\Modules\Inventory\Domain\Models\Product;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ProductDirectoryQuery
+{
+    public function paginate(Request $request): LengthAwarePaginator
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::in(['active', 'inactive', 'all'])],
+            'pageSize' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $query = Product::query()->with(['category', 'unit', 'barcodes'])->orderBy('name')->orderBy('id');
+        $status = $validated['status'] ?? 'active';
+
+        if ($status !== 'all') {
+            $query->where('is_active', $status === 'active');
+        }
+
+        if (! empty($validated['category_id'])) {
+            $query->where('category_id', $validated['category_id']);
+        }
+
+        $term = trim((string) ($validated['q'] ?? ''));
+
+        if ($term !== '') {
+            $query->where(function ($builder) use ($term): void {
+                $builder->where('name', 'like', "%{$term}%")
+                    ->orWhere('product_code', 'like', "%{$term}%")
+                    ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('barcode_value', $term));
+            });
+        }
+
+        return $query->paginate((int) ($validated['pageSize'] ?? 20))->withQueryString();
+    }
+}
