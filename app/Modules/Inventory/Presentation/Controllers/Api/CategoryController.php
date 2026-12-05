@@ -21,8 +21,12 @@ class CategoryController extends Controller
         ]);
 
         $query = ProductCategory::query()->orderBy('name');
-        if (($validated['status'] ?? 'active') !== 'all') {
-            $query->where('is_active', ($validated['status'] ?? 'active') === 'active');
+        $status = $validated['status'] ?? 'active';
+        if (! $request->user()->can('manageInventoryCategories')) {
+            $status = 'active';
+        }
+        if ($status !== 'all') {
+            $query->where('is_active', $status === 'active');
         }
 
         return response()->json(['data' => $query->get(['id', 'name', 'is_active'])]);
