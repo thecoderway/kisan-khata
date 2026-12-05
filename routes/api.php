@@ -15,6 +15,9 @@ use App\Modules\Financial\Presentation\Controllers\Api\PaymentController;
 use App\Modules\Financial\Presentation\Controllers\Api\PaymentCorrectionController;
 use App\Modules\Financial\Presentation\Controllers\Api\SaleController;
 use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
+use App\Modules\Inventory\Presentation\Controllers\Api\UnitController;
+use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
+use App\Modules\Inventory\Presentation\Controllers\Api\BarcodeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,12 +50,25 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
         });
 
         Route::prefix('v1')->group(function (): void {
+            Route::get('/units', [UnitController::class, 'index']);
+            Route::post('/units', [UnitController::class, 'store']);
+            Route::patch('/units/{unit}', [UnitController::class, 'update']);
+            Route::post('/units/{unit}/activate', [UnitController::class, 'activate']);
+            Route::post('/units/{unit}/deactivate', [UnitController::class, 'deactivate']);
+            Route::get('/product-categories', [CategoryController::class, 'index']);
+            Route::post('/product-categories', [CategoryController::class, 'store']);
+            Route::patch('/product-categories/{category}', [CategoryController::class, 'update']);
+            Route::post('/product-categories/{category}/activate', [CategoryController::class, 'activate']);
+            Route::post('/product-categories/{category}/deactivate', [CategoryController::class, 'deactivate']);
+            Route::get('/products/lookup', [BarcodeController::class, 'lookup']);
             Route::get('/products', [ProductController::class, 'index']);
             Route::post('/products', [ProductController::class, 'store']);
             Route::get('/products/{product}', [ProductController::class, 'show']);
             Route::patch('/products/{product}', [ProductController::class, 'update']);
             Route::post('/products/{product}/activate', [ProductController::class, 'activate']);
             Route::post('/products/{product}/deactivate', [ProductController::class, 'deactivate']);
+            Route::post('/products/{product}/barcodes', [BarcodeController::class, 'store']);
+            Route::delete('/products/{product}/barcodes/{barcode}', [BarcodeController::class, 'destroy']);
             Route::get('/registers/sales', [FinancialRegisterController::class, 'sales']);
             Route::get('/registers/payments', [FinancialRegisterController::class, 'payments']);
             Route::get('/sales', [SaleController::class, 'index']);
