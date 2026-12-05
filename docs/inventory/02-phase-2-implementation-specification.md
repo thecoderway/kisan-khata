@@ -38,55 +38,55 @@ All permissions are enforced server-side.
 - Owner/Manager can enable or disable each Unit independently for their shop.
 - Owner/Manager can add custom Units; Staff can only view active Units.
 - A shop's activation state never affects another shop.
-- Do not create duplicate rows for synonyms. Use one canonical Unit with an appropriate display label.
+- Do not create duplicate rows for synonyms. All Unit display names, including custom Unit names, must be in Hindi. Stable short codes remain language-neutral.
 - Short codes are unique within a shop. Do not silently change a code after Products reference the Unit.
 - Unit conversion is out of scope. kg and g are separate selectable Units; no conversion is assumed.
 - A Unit referenced by a Product cannot be hard-deleted; it can be disabled while historical references remain valid.
 
 ### Proposed baseline list
 
-| Group | Canonical Unit | Short Code | Suggested Hindi label |
-|---|---|---|---|
-| Mass | Kilogram | kg | किलोग्राम |
-| Mass | Gram | g | ग्राम |
-| Mass | Milligram | mg | मिलीग्राम |
-| Mass | Quintal | qtl | क्विंटल |
-| Mass | Metric tonne | t | मीट्रिक टन |
-| Mass | Pound | lb | पाउंड |
-| Mass | Ounce | oz | औंस |
-| Volume | Litre | L | लीटर |
-| Volume | Millilitre | mL | मिलीलीटर |
-| Volume | Kilolitre | kL | किलोलीटर |
-| Length | Metre | m | मीटर |
-| Length | Centimetre | cm | सेंटीमीटर |
-| Length | Millimetre | mm | मिलीमीटर |
-| Length | Foot | ft | फुट |
-| Length | Inch | in | इंच |
-| Area | Square metre | m2 | वर्ग मीटर |
-| Area | Square foot | ft2 | वर्ग फुट |
-| Area | Hectare | ha | हेक्टेयर |
-| Area | Acre | acre | एकड़ |
-| Count | Piece | pcs | नग / पीस |
-| Count | Pair | pair | जोड़ी |
-| Count | Dozen | doz | दर्जन |
-| Count | Set | set | सेट |
-| Packaging | Packet | pkt | पैकेट |
-| Packaging | Bag | bag | बैग |
-| Packaging | Sack | sack | बोरी |
-| Packaging | Box | box | डिब्बा |
-| Packaging | Bottle | btl | बोतल |
-| Packaging | Can | can | कैन |
-| Packaging | Drum | drum | ड्रम |
-| Packaging | Carton | ctn | कार्टन |
-| Packaging | Bundle | bdl | बंडल |
-| Packaging | Roll | roll | रोल |
-| Packaging | Sheet | sheet | शीट |
-| Agriculture | Plant / Sapling | plant | पौधा |
-| Agriculture | Seed packet | seed-pkt | बीज पैकेट |
-| Agriculture | Tray | tray | ट्रे |
-| Agriculture | Bale | bale | गठ्ठर |
+| समूह | इकाई का नाम (हिंदी) | Short Code |
+|---|---|---|
+| वजन | किलोग्राम | kg |
+| वजन | ग्राम | g |
+| वजन | मिलीग्राम | mg |
+| वजन | क्विंटल | qtl |
+| वजन | मीट्रिक टन | t |
+| वजन | पाउंड | lb |
+| वजन | औंस | oz |
+| आयतन | लीटर | L |
+| आयतन | मिलीलीटर | mL |
+| आयतन | किलोलीटर | kL |
+| लंबाई | मीटर | m |
+| लंबाई | सेंटीमीटर | cm |
+| लंबाई | मिलीमीटर | mm |
+| लंबाई | फुट | ft |
+| लंबाई | इंच | in |
+| क्षेत्रफल | वर्ग मीटर | m2 |
+| क्षेत्रफल | वर्ग फुट | ft2 |
+| क्षेत्रफल | हेक्टेयर | ha |
+| क्षेत्रफल | एकड़ | acre |
+| गिनती | नग | pcs |
+| गिनती | जोड़ी | pair |
+| गिनती | दर्जन | doz |
+| गिनती | सेट | set |
+| पैकिंग | पैकेट | pkt |
+| पैकिंग | बैग | bag |
+| पैकिंग | बोरी | sack |
+| पैकिंग | डिब्बा | box |
+| पैकिंग | बोतल | btl |
+| पैकिंग | कैन | can |
+| पैकिंग | ड्रम | drum |
+| पैकिंग | कार्टन | ctn |
+| पैकिंग | बंडल | bdl |
+| पैकिंग | रोल | roll |
+| पैकिंग | शीट | sheet |
+| कृषि | पौधा | plant |
+| कृषि | बीज पैकेट | seed-pkt |
+| कृषि | ट्रे | tray |
+| कृषि | गठ्ठर | bale |
 
-This is a broad starter catalogue, not a unit-conversion standard. Bag and Sack are separate packaging concepts (बैग vs बोरी); synonyms such as नग/पीस map to one Piece row. Product Owner should approve the final list before migrations.
+**स्वीकृत नामकरण नियम:** सभी Standard और Custom Unit के display names हिंदी में होंगे। Short Code तकनीकी पहचान के लिए स्थिर और language-neutral रहेंगे। यह सूची starter catalogue है, unit-conversion standard नहीं। बैग और बोरी अलग पैकिंग इकाइयाँ हैं; नग/पीस एक ही इकाई है और उसका नाम **नग** रहेगा।
 
 ## 3. Logical database design
 
@@ -309,10 +309,10 @@ No purchases, suppliers, batches, expiry enforcement, FEFO, stock balance, stock
 
 ## 11. Approval checklist
 
-Product Owner review is requested for:
-1. Standard Unit starter catalogue and canonical names/codes in Section 2.
-2. Logical schema, API contracts, UI behavior and migration rollout.
-3. Existing-shop backfill and new-shop provisioning strategy.
-4. Test and acceptance criteria.
+Product Owner approval recorded for:
+1. Standard Unit starter catalogue and Hindi display names with language-neutral short codes in Section 2 — APPROVED.
+2. Logical schema, API contracts, UI behavior and migration rollout — APPROVED.
+3. Existing-shop backfill and new-shop provisioning strategy — APPROVED.
+4. Test and acceptance criteria — APPROVED.
 
-Until approval, this is a plan only. No application code or database migration is authorized.
+The Product Owner has approved this implementation specification, including Hindi Unit display names. This authorizes implementation within the documented scope; production migration, destructive database operations and production deployment still require separate explicit approval.
