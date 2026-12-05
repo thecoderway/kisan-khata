@@ -886,3 +886,16 @@ The documentation branch now contains `docs/inventory/02-phase-2-implementation-
 **Review status:** The starter Unit list is a proposed baseline, not yet Product Owner-approved. The detailed implementation specification is also awaiting Product Owner approval. In particular, confirm whether the broad Unit catalogue is appropriate for the target shops and approve its canonical codes/labels before implementation.
 
 **Current implementation state:** No application code, migration, database record, stock movement, Sale integration or scanner UI has been created. Inventory Phase 2 remains NOT STARTED. The documentation branch is 9 commits ahead of `main`, with no commits behind; the branch contains only the two Inventory documentation files changed relative to the audited baseline. No PR has been created and no merge is authorized.
+
+
+## 40. Inventory Phase 2 specification approved with Hindi Unit names (2026-12-05)
+
+Product Owner approval recorded for the Inventory Phase 2 Product Master + Barcode implementation specification, subject to this explicit localization requirement:
+
+- Every standard and custom Unit display name must be in Hindi.
+- Stable Unit short codes remain language-neutral (for example, kg, qtl, pcs, pkt).
+- The approved standard starter catalogue now stores Hindi names directly; the separate English canonical-name column is removed from the catalogue presentation.
+- Synonyms are not separate Unit records (for example, नग/पीस is one Unit named नग); बैग and बोरी remain distinct packaging Units.
+- All other documented schema, tenant isolation, role permissions, API, UI, audit, migration rollout and test scope is approved.
+
+**Implementation status:** Specification approved; application implementation is now authorized within the documented Phase 2 scope. No code or database migration has been executed yet. Production migration, destructive database operations and production deployment continue to require separate explicit approval.
