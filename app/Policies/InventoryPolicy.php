@@ -4,9 +4,6 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Product;
-use App\Modules\Inventory\Domain\Models\ProductBarcode;
-use App\Modules\Inventory\Domain\Models\ProductCategory;
-use App\Modules\Inventory\Domain\Models\Unit;
 
 class InventoryPolicy
 {
