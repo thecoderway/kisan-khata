@@ -186,7 +186,7 @@ Confirmed role rules:
 
 Unit management follows the same Owner/Manager write and Staff view-only boundary, consistent with the confirmed Staff view-only rule.
 
-A role-permission matrix must be approved before implementing Product policies or exposing write controls. Do not infer that Owner/Manager have every permission merely from their ability to change price.
+The confirmed role-permission matrix for Phase 2 is: Owner and Manager may create, edit, activate and deactivate Products; Staff may view/search Products only. Only Owner and Manager may create, edit or deactivate Categories, manage Units, and add/remove Barcodes. Owner and Manager may change Product Selling Price; Staff may not. Enforce every permission server-side.
 
 ## 8. Web UI and API proposal
 
