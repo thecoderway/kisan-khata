@@ -4,6 +4,7 @@ namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Application\ManageUnit;
+use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\Unit;
 use App\Modules\Inventory\Presentation\Requests\UnitRequest;
 use App\Modules\Inventory\Presentation\Resources\UnitResource;
@@ -14,7 +15,7 @@ class UnitController extends Controller
 {
     public function index(Request $request)
     {
-        Gate::authorize('viewAny', \App\Modules\Inventory\Domain\Models\Product::class);
+        Gate::authorize('viewAny', Product::class);
         $query = Unit::query()->orderBy('unit_group')->orderBy('name');
         if (! $request->user()->can('manageInventoryUnits') || ! $request->boolean('include_inactive')) {
             $query->where('is_active', true);
