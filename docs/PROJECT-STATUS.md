@@ -843,7 +843,7 @@ The Phase 11 Report Centre delivery and acceptance recorded in Section 35 are hi
 
 ## 38. Inventory Initiative — Existing Project Audit and Product Master Architecture proposal (2026-12-05)
 
-**Workstream status:** Inventory Phase 1 Existing Project Audit COMPLETE. Five Product Master business decisions have been confirmed by the Product Owner and recorded in the architecture proposal. Inventory Phase 2 Product Master + Barcode Management is NOT STARTED. Overall architecture remains PROPOSED pending remaining decisions and detailed implementation contracts.
+**Workstream status:** Inventory Phase 1 Existing Project Audit COMPLETE. Product Master business rules, shop-specific Unit lifecycle, Barcode normalization, Product/Category/Unit lifecycle and full audit scope have been approved by the Product Owner. Inventory Phase 2 Product Master + Barcode Management is NOT STARTED. Overall architecture remains PROPOSED pending final standard Unit catalogue review and detailed implementation contracts.
 
 **Repository/CI baseline inspected:** main at d7a24f685c9df34f15b28b33396937a6b6d1209f. GitHub reported only main as a branch, no open PRs, and the latest Laravel CI run #2508 (ID 47131611365) completed successfully. This is a GitHub snapshot; local workspace synchronization is not independently re-verified by this documentation task.
 
@@ -860,18 +860,14 @@ The Phase 11 Report Centre delivery and acceptance recorded in Section 35 are hi
 
 The proposal is in docs/inventory/01-product-master-barcode-architecture-proposal.md on the documentation branch. It proposes a separate Inventory domain, with Product Master and manual Barcode management as the first implementation scope. It excludes purchases, stock balances, batches, FEFO, Sale integration, camera scanning, returns and adjustments.
 
-The proposal defines logical Product, Product Category, shop-specific Unit and Product Barcode entities; tenant-safe relationships; the existing drawer/API conventions; audit expectations; Product Master and Barcode acceptance tests; and the remaining decisions that require Product Owner approval. Confirmed rules: Product Code is optional; each shop manages its own Units; Staff is view-only for Products; only Owner/Manager manage Categories and Barcodes; inactive Products are excluded from future Sale selection. The proposal does not authorize migrations or application code.
+The proposal defines Product, Product Category, shop-specific Unit and Product Barcode entities; tenant-safe relationships; drawer/API conventions; lifecycle and audit rules; and acceptance tests. Approved rules include optional Product Code; shop-owned standard and custom Units; Owner/Manager can add custom Units and enable/disable standard Units per shop; Staff is view-only; only Owner/Manager manage Products, Categories, Units and Barcodes; inactive Products are excluded from future Sale selection; Minimum Stock Alert is integer-only; one Product Name is stored exactly as entered; Selling Price must be greater than ₹0; Barcode values preserve leading zeroes, punctuation and case after outer whitespace trimming, reject internal whitespace/control characters, and do not auto-convert UPC-A/EAN-13; referenced Product/Category/Unit identities are deactivated rather than hard-deleted. All meaningful Product, Category, Unit and Barcode changes require audit history. The proposal does not authorize migrations or application code.
 
 ### Approval gates
 
 Before Inventory Phase 2 implementation:
-1. Finalize the initial Unit defaults, labels and normalization rules; confirm minimum-stock quantity precision.
-2. Confirm Product name language/storage and Selling Price lower bound (whether zero-price Products are valid).
-3. Finalize Barcode normalization and symbology equivalence rules after scanner compatibility evaluation.
-4. Confirm Product audit scope and mechanism, including whether all Product changes or only Selling Price changes require dedicated audit events.
-5. Confirm Category deletion/deactivation behavior.
-6. Review and approve the detailed migration specification, API contracts, UI behavior and test plan.
+1. Review and approve the exact standard Unit starter catalogue (names, short codes, localized labels and duplicate handling).
+2. Review and approve the detailed migration specification, API contracts, UI behavior and test plan, including how per-shop standard Unit activation/deactivation and custom Unit creation are represented.
 
-The following decisions are already confirmed: optional Product Code; shop-specific Units; Staff view-only Product access; Owner/Manager-only Category and Barcode management; inactive Products excluded from future Sale selection. Owner/Manager may change Selling Price; Staff may not.
+All other business decisions listed above have been confirmed by the Product Owner.
 
 **No application code, migration, database record or production data was changed for this Inventory Initiative documentation proposal.** The official roadmap numbering in docs/10-development-roadmap.md is unchanged: its Phase 2 remains the already completed Multi-Tenancy Foundation. Inventory work is tracked separately to avoid changing historical phase references.
