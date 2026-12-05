@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Application;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBarcode;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,7 +13,8 @@ class ManageProductBarcodes
 {
     public function add(User $actor, Product $product, array $data, ?string $ip, ?string $agent): ProductBarcode
     {
-        return DB::transaction(function () use ($actor, $product, $data, $ip, $agent): ProductBarcode {
+        try {
+            return DB::transaction(function () use ($actor, $product, $data, $ip, $agent): ProductBarcode {
             $product = Product::query()->lockForUpdate()->findOrFail($product->getKey());
 
             if (! $product->is_active) {
@@ -47,7 +49,16 @@ class ManageProductBarcodes
             );
 
             return $barcode;
-        }, 3);
+            }, 3);
+        } catch (QueryException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
+                throw ValidationException::withMessages([
+                    'barcode_value' => 'यह बारकोड इस दुकान के किसी अन्य उत्पाद में पहले से दर्ज है।',
+                ]);
+            }
+
+            throw $exception;
+        }
     }
 
     public function remove(
