@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Application;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Unit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ManageUnit
 {
@@ -39,6 +40,14 @@ class ManageUnit
         return DB::transaction(function () use ($actor, $unit, $data, $ip, $agent): Unit {
             $unit = Unit::query()->lockForUpdate()->findOrFail($unit->getKey());
             $old = $unit->only(['name', 'unit_code', 'unit_group']);
+            if (array_key_exists('unit_code', $data)
+                && $data['unit_code'] !== $unit->unit_code
+                && $unit->products()->exists()) {
+                throw ValidationException::withMessages([
+                    'unit_code' => 'इस इकाई का उपयोग उत्पादों में हो रहा है; इसका Short Code नहीं बदला जा सकता।',
+                ]);
+            }
+
             $unit->fill(array_intersect_key($data, array_flip(['name', 'unit_code', 'unit_group'])));
             $dirty = array_keys($unit->getDirty());
 
