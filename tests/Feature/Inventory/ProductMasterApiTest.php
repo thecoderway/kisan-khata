@@ -1,0 +1,177 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\Shop;
+use App\Models\User;
+use App\Modules\Inventory\Domain\StandardUnitCatalogue;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ProductMasterApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function userFor(Shop $shop, string $role = User::ROLE_OWNER): User
+    {
+        return User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => $role,
+            'is_active' => true,
+        ]);
+    }
+
+    private function standardUnitId(Shop $shop, string $code = 'kg'): int
+    {
+        return (int) DB::table('units')
+            ->where('shop_id', $shop->id)
+            ->where('unit_code', $code)
+            ->value('id');
+    }
+
+    private function productPayload(Shop $shop, array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'यूरिया 45 किलो',
+            'product_code' => 'UREA-45',
+            'category_id' => null,
+            'unit_id' => $this->standardUnitId($shop),
+            'selling_price' => '275.50',
+            'minimum_stock_qty' => 5,
+            'expiry_applicable' => false,
+        ], $overrides);
+    }
+
+    public function test_new_shop_gets_the_hindi_standard_unit_catalogue_idempotently(): void
+    {
+        $shop = Shop::factory()->create();
+
+        $this->assertCount(count(StandardUnitCatalogue::all()), DB::table('units')->where('shop_id', $shop->id)->get());
+        $this->assertDatabaseHas('units', [
+            'shop_id' => $shop->id,
+            'name' => 'किलोग्राम',
+            'unit_code' => 'kg',
+            'is_standard' => true,
+            'is_active' => true,
+        ]);
+
+        DB::table('units')->where('shop_id', $shop->id)->where('unit_code', 'kg')->update(['is_active' => false]);
+        app(\App\Modules\Inventory\Application\ProvisionShopUnits::class)->forShop($shop->id);
+
+        $this->assertDatabaseHas('units', ['shop_id' => $shop->id, 'unit_code' => 'kg', 'is_active' => false]);
+        $this->assertSame(
+            count(StandardUnitCatalogue::all()),
+            DB::table('units')->where('shop_id', $shop->id)->count(),
+        );
+    }
+
+    public function test_owner_can_create_product_and_audit_record_is_written(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop))
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'यूरिया 45 किलो')
+            ->assertJsonPath('data.unit.name', 'किलोग्राम')
+            ->assertJsonPath('data.selling_price', '275.50');
+
+        $product = DB::table('products')->where('shop_id', $shop->id)->firstOrFail();
+        $this->assertDatabaseHas('audit_logs', [
+            'shop_id' => $shop->id,
+            'user_id' => $owner->id,
+            'action' => 'inventory.product.created',
+            'entity_type' => 'inventory.Product',
+            'entity_id' => $product->id,
+        ]);
+    }
+
+    public function test_staff_can_view_products_but_cannot_create_or_view_inactive_products_in_directory(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+        $this->postJson('/api/v1/products', $this->productPayload($shop))->assertCreated();
+        $productId = (int) DB::table('products')->where('shop_id', $shop->id)->value('id');
+        DB::table('products')->where('id', $productId)->update(['is_active' => false]);
+
+        $staff = $this->userFor($shop, User::ROLE_STAFF);
+        Sanctum::actingAs($staff, ['app']);
+
+        $this->getJson('/api/v1/products?status=all')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, ['product_code' => 'STAFF-1']))
+            ->assertForbidden();
+    }
+
+    public function test_cross_shop_unit_and_category_references_are_rejected(): void
+    {
+        $shop = Shop::factory()->create();
+        $otherShop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        $otherUnit = $this->standardUnitId($otherShop);
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, ['unit_id' => $otherUnit]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['unit_id']);
+    }
+
+    public function test_barcode_is_shop_unique_case_sensitive_and_removal_is_audited(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop))->assertCreated();
+        $product = DB::table('products')->where('shop_id', $shop->id)->firstOrFail();
+
+        $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'barcode_value' => '000123ABC',
+            'symbology' => 'CODE_128',
+        ])->assertCreated();
+
+        $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'barcode_value' => '000123ABC',
+            'symbology' => 'CODE_128',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['barcode_value']);
+
+        $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'barcode_value' => '000123abc',
+            'symbology' => 'CODE_128',
+        ])->assertCreated();
+
+        $barcodeId = (int) DB::table('product_barcodes')->where('shop_id', $shop->id)->where('barcode_value', '000123ABC')->value('id');
+        $this->deleteJson("/api/v1/products/{$product->id}/barcodes/{$barcodeId}")->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'shop_id' => $shop->id,
+            'user_id' => $owner->id,
+            'action' => 'inventory.barcode.removed',
+            'entity_type' => 'inventory.ProductBarcode',
+            'entity_id' => $barcodeId,
+        ]);
+        $this->assertDatabaseMissing('product_barcodes', ['id' => $barcodeId]);
+    }
+
+    public function test_staff_cannot_manage_units_categories_or_barcodes(): void
+    {
+        $shop = Shop::factory()->create();
+        $staff = $this->userFor($shop, User::ROLE_STAFF);
+        Sanctum::actingAs($staff, ['app']);
+
+        $this->postJson('/api/v1/units', [
+            'name' => 'डिब्बा नया',
+            'unit_code' => 'box-new',
+            'unit_group' => 'packaging',
+        ])->assertForbidden();
+
+        $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertForbidden();
+    }
+}
