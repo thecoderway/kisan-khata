@@ -22,6 +22,10 @@ class ProductDirectoryQuery
         $query = Product::query()->with(['category', 'unit', 'barcodes'])->orderBy('name')->orderBy('id');
         $status = $validated['status'] ?? 'active';
 
+        if (! $request->user()->can('create', Product::class)) {
+            $status = 'active';
+        }
+
         if ($status !== 'all') {
             $query->where('is_active', $status === 'active');
         }
