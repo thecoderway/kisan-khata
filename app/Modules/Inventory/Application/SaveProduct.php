@@ -108,7 +108,7 @@ class SaveProduct
         if (array_key_exists('category_id', $data) && $data['category_id'] !== null) {
             $category = ProductCategory::query()->find($data['category_id']);
 
-            if (! $category || ! $category->is_active) {
+            if (! $category || (! $category->is_active && (int) $existing?->category_id !== (int) $category?->getKey())) {
                 throw ValidationException::withMessages(['category_id' => 'कृपया उपलब्ध श्रेणी चुनें।']);
             }
         }
