@@ -11,10 +11,10 @@
 The repository's official `docs/10-development-roadmap.md` uses Phase 2 for the Multi-Tenancy Foundation, which is already complete. The newly discussed stock-management phases must therefore be tracked as a separate **Inventory Initiative**. Within that initiative:
 
 1. Inventory Phase 1 — Existing Project Audit: complete.
-2. Inventory Architecture Finalization: this proposal; pending Product Owner approval.
+2. Inventory Architecture Finalization: approved by Product Owner; Hindi Unit display names required.
 3. Inventory Phase 2 — Product Master + Barcode Management: not started.
 
-This proposal supplements, but does not silently amend, approved Docs 01–10 or accepted ADRs. Where inventory requirements are not yet approved, the items below are recommendations or open decisions—not implemented policy.
+This approved proposal supplements, but does not silently amend, approved Docs 01–10 or accepted ADRs. Any future scope change or unresolved business rule must be referred to the Product Owner before implementation.
 
 ## 2. Audit findings relevant to the design
 
@@ -121,7 +121,7 @@ Proposed fields:
 Proposed constraints and behavior:
 - Composite unique `(shop_id, id)`.
 - Unique `(shop_id, product_code)`; nullable Product Codes may be repeated as NULL under MySQL semantics.
-- Composite shop/category foreign key; Unit references the approved global or shop-scoped Unit Master as decided.
+- Composite shop/unit foreign key to the shop-owned Unit Master.
 - Product creation and updates derive `shop_id` from authenticated CurrentShop; clients cannot submit or change it.
 - Selling Price uses MySQL DECIMAL and decimal-safe validation; it must be strictly greater than ₹0; never use PHP float for authoritative monetary values.
 - Product has exactly one name field, stored exactly as entered by the shopkeeper (Hindi, English or another supported script); no duplicate language-specific name fields or automatic translation in this phase. Product name is searchable. Product Code and Barcode are additional lookup keys.
