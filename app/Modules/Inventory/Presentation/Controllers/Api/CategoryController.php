@@ -4,6 +4,7 @@ namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Application\ManageCategory;
+use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductCategory;
 use App\Modules\Inventory\Presentation\Requests\CategoryRequest;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ class CategoryController extends Controller
 {
     public function index(Request $request)
     {
-        Gate::authorize('viewAny', \App\Modules\Inventory\Domain\Models\Product::class);
+        Gate::authorize('viewAny', Product::class);
         $validated = $request->validate([
             'status' => ['nullable', Rule::in(['active', 'inactive', 'all'])],
         ]);
