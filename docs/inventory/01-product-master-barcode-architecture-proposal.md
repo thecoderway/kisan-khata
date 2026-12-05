@@ -265,16 +265,16 @@ The following must be resolved before migrations and Product policies are implem
 |---|---|---|
 | INV-D01 | Product Code | **APPROVED:** Optional; unique within the shop when supplied. |
 | INV-D02 | Unit ownership | **APPROVED:** Shop-specific Units; each shop can create its own Units. |
-| INV-D03 | Unit list and localized labels | **OPEN:** Initial defaults, labels and validation/normalization rules still need definition. |
-| INV-D04 | Minimum Stock Alert quantity precision | **OPEN:** Decide supported precision and integer-only units before schema. |
-| INV-D05 | Product name language/storage | **OPEN:** Proposed single entered Hindi/English name, searchable as entered; no automatic translation in this phase. |
+| INV-D03 | Unit list and localized labels | **CONFIRMED:** Provide a broad standard starter catalogue per shop (agri-retail and general retail units); shops can add their own Units. Final seed list/labels are proposed below for review. |
+| INV-D04 | Minimum Stock Alert quantity precision | **CONFIRMED:** Whole numbers only; schema and validation must reject fractional alert quantities. This does not decide precision for future sale quantities. |
+| INV-D05 | Product name language/storage | **CONFIRMED:** One Product Name field only; store exactly what the shopkeeper enters (Hindi, English or another supported script). No duplicate Hindi/English fields or automatic translation in this phase. |
 | INV-D06 | Product permissions | **APPROVED:** Owner/Manager can create and edit Products; Staff is view-only. |
 | INV-D07 | Category and Barcode permissions | **APPROVED:** Only Owner/Manager can manage Categories and Barcodes. |
 | INV-D08 | Product deactivation | **APPROVED:** Inactive Products are excluded from future Sale Product Selection; historical references remain viewable. |
 | INV-D09 | Price audit mechanism and scope | **OPEN:** Confirm required audit service/table and whether all Product fields or only price changes require audit. |
 | INV-D10 | Barcode normalization and symbology equivalence | **OPEN:** Preserve string values; settle UPC/EAN equivalence and Code 128 case behavior after scanner compatibility testing. |
 | INV-D11 | Category deletion | **OPEN:** Proposed restrict deletion while referenced; allow deactivation. |
-| INV-D12 | Selling Price lower bound | **OPEN:** Positive DECIMAL amount; confirm whether zero-price Products are valid. |
+| INV-D12 | Selling Price lower bound | **CONFIRMED:** Selling Price must be greater than ₹0. Zero is invalid. |
 
 The approved requirement that Owner/Manager may change Selling Price and Staff may not is not open for reconsideration here; it is treated as confirmed.
 
@@ -288,9 +288,9 @@ The approved requirement that Owner/Manager may change Selling Price and Staff m
 
 ## 13. Approval gate
 
-The Product Owner has approved the five business decisions recorded in Section 11 (Product Code optional, shop-specific Units, Staff view-only, Owner/Manager-only Category and Barcode management, and inactive Products excluded from future Sale selection). These decisions are treated as confirmed requirements.
+The Product Owner has confirmed the following business rules: Product Code optional; shop-specific Units; Staff view-only; Owner/Manager-only Product write, Category and Barcode management; inactive Products excluded from future Sale selection; integer-only Minimum Stock Alert; one Product Name stored as entered; and Selling Price strictly greater than ₹0. The initial standard Unit catalogue, Barcode normalization, Product/Category lifecycle and audit details remain proposals/open decisions.
 
-The overall architecture remains **PROPOSED** until the remaining open decisions in Section 11 and the detailed migration specification, API contracts, UI behavior and test cases are reviewed. No migration or application-code implementation is authorized by these five answers alone.
+The overall architecture remains **PROPOSED** until the remaining open decisions in Section 11—especially Barcode normalization, Product/Category lifecycle and audit scope—and the detailed migration specification, API contracts, UI behavior and test cases are reviewed. No migration or application-code implementation is authorized by these five answers alone.
 
 ## 14. Related project documents
 
