@@ -28,9 +28,9 @@ class ProductRequest extends FormRequest
         $currentProduct = $productId ? Product::query()->find($productId) : null;
 
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$this->isMethod('post') ? 'required' : 'sometimes', 'string', 'max:255'],
             'product_code' => [
-                'nullable', 'string', 'max:100',
+                'sometimes', 'nullable', 'string', 'max:100',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if ($value !== null && trim($value) === '') {
                         return;
@@ -42,7 +42,7 @@ class ProductRequest extends FormRequest
                 Rule::unique('products', 'product_code')->where('shop_id', $shopId)->ignore($currentProduct?->getKey()),
             ],
             'category_id' => [
-                'nullable', 'integer',
+                'sometimes', 'nullable', 'integer',
                 Rule::exists('product_categories', 'id')->where('shop_id', $shopId)->where(function ($query) use ($currentProduct): void {
                     $query->where('is_active', true);
                     if ($currentProduct) {
@@ -51,7 +51,7 @@ class ProductRequest extends FormRequest
                 }),
             ],
             'unit_id' => [
-                'required', 'integer',
+                $this->isMethod('post') ? 'required' : 'sometimes', 'integer',
                 Rule::exists('units', 'id')->where('shop_id', $shopId)->where(function ($query) use ($currentProduct): void {
                     $query->where('is_active', true);
                     if ($currentProduct) {
@@ -59,9 +59,9 @@ class ProductRequest extends FormRequest
                     }
                 }),
             ],
-            'selling_price' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'selling_price' => [$this->isMethod('post') ? 'required' : 'sometimes', 'numeric', 'gt:0', 'decimal:0,2'],
             'minimum_stock_qty' => ['nullable', 'integer', 'min:0'],
-            'expiry_applicable' => ['required', 'boolean'],
+            'expiry_applicable' => [$this->isMethod('post') ? 'required' : 'sometimes', 'boolean'],
         ];
     }
 
