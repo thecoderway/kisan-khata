@@ -30,7 +30,7 @@
         </select>
         <button type="button" class="btn btn-outline-secondary" data-inventory-refresh><i class="ti ti-refresh"></i></button>
     </div>
-    <div class="table-responsive" data-inventory-products>
+    <div class="table-responsive" data-inventory-products data-can-manage="{{ auth()->user()->can('create', App\Modules\Inventory\Domain\Models\Product::class) ? '1' : '0' }}">
         <div class="p-4 text-secondary">उत्पाद लोड हो रहे हैं…</div>
     </div>
 </section>
