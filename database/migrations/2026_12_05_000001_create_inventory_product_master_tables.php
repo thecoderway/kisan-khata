@@ -84,7 +84,8 @@ return new class extends Migration
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->unsignedBigInteger('product_id');
             $table->string('barcode_value', 255);
-            $table->string('normalized_value', 255)->collation('utf8mb4_0900_bin');
+            $normalizedValue = $table->string('normalized_value', 255);
+            $normalizedValue->collation(DB::connection()->getDriverName() === 'mysql' ? 'utf8mb4_0900_bin' : 'BINARY');
             $table->string('symbology', 32)->nullable();
             $table->foreignId('created_by')->nullable();
             $table->timestamps();
