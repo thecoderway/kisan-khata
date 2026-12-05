@@ -29,7 +29,7 @@ class RegisteredShopController
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
 
-        $user = DB::transaction(function () use ($validated): User {
+        $user = DB::transaction(function () use ($validated, $provisionShopUnits): User {
             $shop = Shop::create([
                 'name' => $validated['shop_name'],
                 'owner_name' => $validated['owner_name'],
