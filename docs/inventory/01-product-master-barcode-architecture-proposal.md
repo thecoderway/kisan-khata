@@ -98,7 +98,7 @@ Proposed constraints:
 
 Purpose: controlled Unit Master referenced by Products.
 
-Approved approach: Units are shop-specific. The `units` table must carry `shop_id`, and Unit references from Products must be tenant-safe through a composite `(shop_id, unit_id)` foreign key. Each shop can create and manage its own Unit records. Unit names/codes must be unique within a shop under the agreed normalization policy. Initial default Units, if any, may be seeded per shop, but must remain shop-owned records.
+Approved approach: Units are shop-specific. The `units` table must carry `shop_id`, and Unit references from Products must be tenant-safe through a composite `(shop_id, unit_id)` foreign key. Each shop receives the approved standard starter catalogue as shop-owned Unit rows. Owner/Manager can activate or deactivate each standard Unit for that shop and can create additional custom Units; Staff can view available Units but cannot manage them. Deactivation prevents selection for new Products but does not invalidate historical Product references. Unit names/codes must be unique within a shop under the agreed normalization policy. A Unit referenced by a Product must not be hard-deleted.
 
 ### 5.3 `products`
 
@@ -112,7 +112,7 @@ Proposed fields:
 - `product_code` nullable
 - `name`
 - `selling_price DECIMAL(15,2)`
-- `minimum_stock_qty` nullable (precision is an open decision)
+- `minimum_stock_qty` nullable, unsigned whole-number quantity (fractional values rejected)
 - `expiry_applicable BOOLEAN`
 - `is_active BOOLEAN`
 - `created_by`, `updated_by`
@@ -123,8 +123,8 @@ Proposed constraints and behavior:
 - Unique `(shop_id, product_code)`; nullable Product Codes may be repeated as NULL under MySQL semantics.
 - Composite shop/category foreign key; Unit references the approved global or shop-scoped Unit Master as decided.
 - Product creation and updates derive `shop_id` from authenticated CurrentShop; clients cannot submit or change it.
-- Selling Price uses MySQL DECIMAL and decimal-safe validation; never PHP float for authoritative monetary values.
-- Product name is searchable. Product Code and Barcode are additional lookup keys.
+- Selling Price uses MySQL DECIMAL and decimal-safe validation; it must be strictly greater than ₹0; never use PHP float for authoritative monetary values.
+- Product has exactly one name field, stored exactly as entered by the shopkeeper (Hindi, English or another supported script); no duplicate language-specific name fields or automatic translation in this phase. Product name is searchable. Product Code and Barcode are additional lookup keys.
 - Duplicate Product names are not automatically prohibited unless the Product Owner explicitly requests that rule.
 - Deactivation is the safe lifecycle operation. An inactive Product must not appear in any future Sale Product Selection. Historical references remain viewable. Hard deletion should not be exposed as a normal Product action because later purchases, batches and Sales will reference Product identity.
 - Minimum Stock Alert is stored configuration only in this phase; no alert is claimed until stock balances exist.
@@ -151,7 +151,7 @@ Proposed constraints and behavior:
 - Enforce the 100-Barcode limit in a transaction while locking the parent Product row, so concurrent requests cannot exceed the cap.
 - Barcode values are stored as strings; never cast them to integers because leading zeroes are significant.
 - Manual entry and lookup are in scope. Camera decoding and device pairing are not.
-- Barcode normalization must not silently merge distinct symbologies. In particular, UPC-A/EAN-13 equivalence and Code 128 case handling require a scanner-phase compatibility decision.
+- Approved initial Barcode normalization: store the original value as a string; trim leading/trailing whitespace; reject empty values and any embedded whitespace/control characters; do not strip punctuation or alter case; preserve leading zeroes; treat Code 128 values as case-sensitive; do not automatically convert UPC-A to EAN-13 or merge UPC-A/EAN-13 values. Keep symbology metadata optional. Revisit symbology equivalence only if real scanner testing demonstrates a safe need.
 
 ## 6. Tenant isolation and database integrity
 
@@ -184,7 +184,7 @@ Confirmed role rules:
 - Only Owner and Manager may add/remove Barcodes.
 - Owner and Manager may change Product Selling Price; Staff may not.
 
-Unit management follows the same Owner/Manager write and Staff view-only boundary, consistent with the confirmed Staff view-only rule.
+Unit management follows the same Owner/Manager write and Staff view-only boundary. Owner/Manager can add custom Units and activate/deactivate standard Units for their own shop. Staff can only view Units available to that shop.
 
 The confirmed role-permission matrix for Phase 2 is: Owner and Manager may create, edit, activate and deactivate Products; Staff may view/search Products only. Only Owner and Manager may create, edit or deactivate Categories, manage Units, and add/remove Barcodes. Owner and Manager may change Product Selling Price; Staff may not. Enforce every permission server-side.
 
@@ -216,13 +216,15 @@ All endpoints require the existing authenticated API ability and CurrentShop res
 ## 9. Audit and lifecycle
 
 - Record Product Selling Price changes with actor, timestamp, old value and new value.
-- Preserve Product identity; prefer Active/Inactive over deletion.
-- Preserve barcode assignment history if required for audit; at minimum, removal must be authorized and logged.
+- Preserve Product and Category identity; use Active/Inactive lifecycle controls rather than hard deletion. A Category referenced by Products can be deactivated but not hard-deleted.
+- Standard Units can be disabled per shop without deleting the underlying shop-owned Unit row; custom Units follow the same restriction when referenced by Products.
+- Audit all meaningful Product, Category, Unit and Barcode changes: create, field updates, price changes, activation/deactivation, barcode addition/removal, and Unit activation/deactivation. Each event records actor, timestamp, entity, action and relevant before/after values. Reuse the existing audit infrastructure if it meets these requirements; do not create duplicate audit systems.
+- Preserve barcode assignment history; removal is a logical deactivation/removal event, not loss of audit history.
 - A failed Product/Barcode operation must not leave a partial write or misleading audit record.
 - Product Master changes must not rewrite future or past financial Sales. Future Sale items must snapshot the applied Product Selling Price when Sale integration is approved.
 - Product Master price changes must never alter historical Sale item prices.
 
-The precise audit table/service and whether all Product field changes—not only price—require audit events must be decided during implementation planning.
+The exact existing audit service/table integration must be verified during implementation planning. The audit scope itself is approved: all meaningful Product, Category, Unit and Barcode changes must be traceable with actor, timestamp and relevant before/after values.
 
 ## 10. Phase 2 acceptance criteria
 
@@ -265,15 +267,15 @@ The following must be resolved before migrations and Product policies are implem
 |---|---|---|
 | INV-D01 | Product Code | **APPROVED:** Optional; unique within the shop when supplied. |
 | INV-D02 | Unit ownership | **APPROVED:** Shop-specific Units; each shop can create its own Units. |
-| INV-D03 | Unit list and localized labels | **CONFIRMED:** Provide a broad standard starter catalogue per shop (agri-retail and general retail units); shops can add their own Units. Final seed list/labels are proposed below for review. |
+| INV-D03 | Unit list and localized labels | **APPROVED:** Seed the standard starter catalogue per shop; Owner/Manager can enable/disable each standard Unit for that shop and add custom Units. Staff is view-only. The starter list below is the proposed baseline. |
 | INV-D04 | Minimum Stock Alert quantity precision | **CONFIRMED:** Whole numbers only; schema and validation must reject fractional alert quantities. This does not decide precision for future sale quantities. |
 | INV-D05 | Product name language/storage | **CONFIRMED:** One Product Name field only; store exactly what the shopkeeper enters (Hindi, English or another supported script). No duplicate Hindi/English fields or automatic translation in this phase. |
 | INV-D06 | Product permissions | **APPROVED:** Owner/Manager can create and edit Products; Staff is view-only. |
 | INV-D07 | Category and Barcode permissions | **APPROVED:** Only Owner/Manager can manage Categories and Barcodes. |
 | INV-D08 | Product deactivation | **APPROVED:** Inactive Products are excluded from future Sale Product Selection; historical references remain viewable. |
-| INV-D09 | Price audit mechanism and scope | **OPEN:** Confirm required audit service/table and whether all Product fields or only price changes require audit. |
-| INV-D10 | Barcode normalization and symbology equivalence | **OPEN:** Preserve string values; settle UPC/EAN equivalence and Code 128 case behavior after scanner compatibility testing. |
-| INV-D11 | Category deletion | **OPEN:** Proposed restrict deletion while referenced; allow deactivation. |
+| INV-D09 | Audit scope | **APPROVED:** Audit all meaningful Product, Category, Unit and Barcode changes, including actor, timestamp and relevant before/after values; reuse existing audit infrastructure where suitable. |
+| INV-D10 | Barcode normalization and symbology equivalence | **APPROVED:** Trim outer whitespace; reject internal whitespace/control characters; preserve string, leading zeroes, punctuation and case; Code 128 is case-sensitive; do not auto-convert or merge UPC-A/EAN-13. |
+| INV-D11 | Product/Category/Unit lifecycle | **APPROVED:** No normal hard-delete for Product, referenced Category or referenced Unit. Deactivate instead; preserve historical references. Categories in use can be deactivated but not deleted. |
 | INV-D12 | Selling Price lower bound | **CONFIRMED:** Selling Price must be greater than ₹0. Zero is invalid. |
 
 The approved requirement that Owner/Manager may change Selling Price and Staff may not is not open for reconsideration here; it is treated as confirmed.
@@ -288,9 +290,9 @@ The approved requirement that Owner/Manager may change Selling Price and Staff m
 
 ## 13. Approval gate
 
-The Product Owner has confirmed the following business rules: Product Code optional; shop-specific Units; Staff view-only; Owner/Manager-only Product write, Category and Barcode management; inactive Products excluded from future Sale selection; integer-only Minimum Stock Alert; one Product Name stored as entered; and Selling Price strictly greater than ₹0. The initial standard Unit catalogue, Barcode normalization, Product/Category lifecycle and audit details remain proposals/open decisions.
+The Product Owner has approved the following business rules: optional Product Code; shop-specific Units; standard Unit catalogue provisioned per shop with Owner/Manager controls to enable/disable standard Units and add custom Units; Staff view-only; Owner/Manager-only Product, Category, Unit and Barcode management; inactive Products excluded from future Sale selection; integer-only Minimum Stock Alert; one Product Name stored exactly as entered; Selling Price strictly greater than ₹0; approved Barcode normalization rules; deactivation instead of hard deletion for historical Product/Category/Unit identities; and full audit of meaningful Product, Category, Unit and Barcode changes.
 
-The overall architecture remains **PROPOSED** until the remaining open decisions in Section 11—especially Barcode normalization, Product/Category lifecycle and audit scope—and the detailed migration specification, API contracts, UI behavior and test cases are reviewed. No migration or application-code implementation is authorized by these five answers alone.
+The overall architecture remains **PROPOSED** pending the exact standard Unit seed catalogue review and the detailed migration specification, API contracts, UI behavior and test cases. No migration or application-code implementation is authorized until the Product Owner approves that complete implementation plan.
 
 ## 14. Related project documents
 
