@@ -1,0 +1,102 @@
+const root = document.querySelector('[data-inventory-products]');
+if (root) {
+    const api = '/api/v1';
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
+    const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
+    const feedback = document.querySelector('#inventory-feedback');
+    const search = document.querySelector('[data-inventory-search]');
+    const status = document.querySelector('[data-inventory-status]');
+    const canManage = Boolean(document.querySelector('[data-inventory-add-product]'));
+    let products = [], units = [], categories = [], editing = null, timer;
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    const money = v => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v || 0));
+    const notify = (msg, type='success') => { feedback.innerHTML = '<div class="alert alert-'+type+'" role="alert">'+esc(msg)+'</div>'; };
+    async function call(path, options={}) {
+        const response = await fetch(api+path,{credentials:'same-origin',...options,headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf,...(options.headers||{})}});
+        const payload = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(Object.values(payload.errors||{}).flat()[0] || payload.message || 'अनुरोध पूरा नहीं हो सका।');
+        return payload;
+    }
+    const open = title => drawer?.dispatchEvent(new CustomEvent('kk-drawer:open',{detail:{title,width:'wide'}}));
+    const close = () => drawer?.dispatchEvent(new CustomEvent('kk-drawer:close'));
+    async function masters() {
+        const [u,c] = await Promise.all([call('/units'),call('/product-categories')]);
+        units=u.data||[]; categories=c.data||[];
+    }
+    async function load() {
+        const params=new URLSearchParams({status:status?.value||'active',pageSize:'100'});
+        if(search?.value.trim()) params.set('q',search.value.trim());
+        const payload=await call('/products?'+params);
+        products=payload.data||[];
+        render();
+    }
+    function render() {
+        if(!products.length){root.innerHTML='<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';return;}
+        root.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+
+            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+    }
+    function productForm(p=null) {
+        editing=p;
+        const cat=categories.map(x=>'<option value="'+x.id+'" '+(Number(p?.category?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+        const unit=units.map(x=>'<option value="'+x.id+'" '+(Number(p?.unit?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+' ('+esc(x.unit_code)+')</option>').join('');
+        drawerContent.innerHTML='<form id="inventory-entity-form" class="d-grid gap-3"><div><label class="form-label">उत्पाद का नाम *</label><input class="form-control" name="name" maxlength="255" required value="'+esc(p?.name||'')+'"></div><div><label class="form-label">उत्पाद कोड</label><input class="form-control" name="product_code" maxlength="100" value="'+esc(p?.product_code||'')+'"></div><div><label class="form-label">श्रेणी</label><select class="form-select" name="category_id"><option value="">बिना श्रेणी</option>'+cat+'</select></div><div><label class="form-label">इकाई *</label><select class="form-select" name="unit_id" required><option value="">इकाई चुनें</option>'+unit+'</select></div><div><label class="form-label">बिक्री मूल्य (₹) *</label><input class="form-control" type="number" min="0.01" step="0.01" name="selling_price" required value="'+esc(p?.selling_price||'')+'"></div><div><label class="form-label">न्यूनतम स्टॉक चेतावनी</label><input class="form-control" type="number" min="0" step="1" name="minimum_stock_qty" value="'+esc(p?.minimum_stock_qty??'')+'"></div><label class="form-check"><input class="form-check-input" type="checkbox" name="expiry_applicable" '+(p?.expiry_applicable?'checked':'')+'><span class="form-check-label">समाप्ति तिथि लागू होती है</span></label></form>';
+        open(p?'उत्पाद संपादित करें':'नया उत्पाद');
+    }
+    function simpleForm(kind) {
+        editing=null;
+        if(kind==='category') drawerContent.innerHTML='<form id="inventory-entity-form" data-kind="category"><label class="form-label">श्रेणी का नाम *</label><input class="form-control" name="name" maxlength="100" required></form>';
+        if(kind==='unit') drawerContent.innerHTML='<form id="inventory-entity-form" data-kind="unit" class="d-grid gap-3"><div><label class="form-label">इकाई का नाम (हिंदी) *</label><input class="form-control" name="name" maxlength="100" required></div><div><label class="form-label">Short Code *</label><input class="form-control" name="unit_code" maxlength="32" required></div><div><label class="form-label">समूह</label><select class="form-select" name="unit_group"><option value="custom">अन्य</option><option value="mass">वजन</option><option value="volume">आयतन</option><option value="length">लंबाई</option><option value="area">क्षेत्रफल</option><option value="count">गिनती</option><option value="packaging">पैकिंग</option><option value="agriculture">कृषि</option></select></div></form>';
+        open(kind==='unit'?'नई इकाई':'नई श्रेणी');
+    }
+    function renderMasterTables() {
+        const ct=document.querySelector('[data-inventory-categories]');
+        if(ct) ct.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>श्रेणी</th><th>स्थिति</th><th></th></tr></thead><tbody>'+categories.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
+        const ut=document.querySelector('[data-inventory-units]');
+        if(ut) ut.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th></tr></thead><tbody>'+units.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
+    }
+    async function refresh() { try { await masters(); await load(); renderMasterTables(); } catch(e) { notify(e.message,'danger'); } }
+    document.querySelector('[data-inventory-add-product]')?.addEventListener('click',()=>productForm());
+    document.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
+    document.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
+    document.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
+    status?.addEventListener('change',load);
+    search?.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,250);});
+    root.addEventListener('click',async e=>{
+        const edit=e.target.closest('[data-edit]');
+        const toggle=e.target.closest('[data-toggle]');
+        try {
+            if(edit){await masters();productForm(products.find(p=>Number(p.id)===Number(edit.dataset.edit))||null);}
+            if(toggle){const active=toggle.dataset.active==='1';await call('/products/'+toggle.dataset.toggle+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}
+        }catch(err){notify(err.message,'danger');}
+    });
+    document.addEventListener('submit',async e=>{
+        const form=e.target.closest('#inventory-entity-form');if(!form)return;
+        e.preventDefault();
+        const button=drawer?.querySelector('[data-inventory-save]');if(button)button.disabled=true;
+        try {
+            const data=Object.fromEntries(new FormData(form).entries());
+            const kind=form.dataset.kind||'product';
+            if(kind==='product'){
+                data.category_id=data.category_id||null;
+                data.unit_id=Number(data.unit_id);
+                data.minimum_stock_qty=data.minimum_stock_qty===''?null:Number(data.minimum_stock_qty);
+                data.expiry_applicable=form.elements.expiry_applicable.checked;
+                await call(editing?'/products/'+editing.id:'/products',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
+            } else if(kind==='category') await call('/product-categories',{method:'POST',body:JSON.stringify(data)});
+            else if(kind==='unit') await call('/units',{method:'POST',body:JSON.stringify(data)});
+            close();notify('जानकारी सफलतापूर्वक सेव हो गई।');await refresh();
+        }catch(err){notify(err.message,'danger');}
+        finally{if(button)button.disabled=false;}
+    });
+    document.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
+        const b=e.target.closest('[data-cat]');if(!b)return;
+        try{const active=b.dataset.active==='1';await call('/product-categories/'+b.dataset.cat+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
+    });
+    document.querySelector('[data-inventory-units]')?.addEventListener('click',async e=>{
+        const b=e.target.closest('[data-unit]');if(!b)return;
+        try{const active=b.dataset.active==='1';await call('/units/'+b.dataset.unit+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
+    });
+    refresh();
+}
