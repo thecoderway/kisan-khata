@@ -84,7 +84,7 @@ return new class extends Migration
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->unsignedBigInteger('product_id');
             $table->string('barcode_value', 255);
-            $table->string('normalized_value', 255);
+            $table->string('normalized_value', 255)->collation('utf8mb4_0900_bin');
             $table->string('symbology', 32)->nullable();
             $table->foreignId('created_by')->nullable();
             $table->timestamps();
@@ -112,13 +112,17 @@ return new class extends Migration
     public function down(): void
     {
         // Inventory records may contain shop-created data. Never silently destroy them.
-        foreach (['product_barcodes', 'products', 'product_categories', 'units'] as $table) {
+        foreach (['product_barcodes', 'products', 'product_categories'] as $table) {
             if (Schema::hasTable($table) && DB::table($table)->exists()) {
                 throw new RuntimeException(
                     'Cannot roll back Inventory Phase 2 tables while they contain data. '
                     .'Use an explicitly approved data-retention and rollback procedure.'
                 );
             }
+        }
+
+        if (Schema::hasTable('units') && DB::table('units')->where('is_standard', false)->exists()) {
+            throw new RuntimeException('Cannot roll back Inventory Phase 2 while custom shop Units exist. Export or explicitly approve their removal first.');
         }
 
         Schema::dropIfExists('product_barcodes');
