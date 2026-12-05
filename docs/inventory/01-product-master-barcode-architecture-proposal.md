@@ -1,6 +1,6 @@
 # Inventory Initiative — Product Master and Barcode Architecture
 
-**Document status:** PROPOSED — Product Owner approval required  
+**Document status:** APPROVED — Product Owner approval recorded  
 **Workstream:** Inventory Initiative (separate from the official Kisan Khata roadmap numbering)  
 **Audit baseline:** `main` at `d7a24f685c9df34f15b28b33396937a6b6d1209f`  
 **Scope covered:** Inventory Audit follow-up and Inventory Phase 2 — Product Master + Barcode Management  
@@ -98,7 +98,7 @@ Proposed constraints:
 
 Purpose: controlled Unit Master referenced by Products.
 
-Approved approach: Units are shop-specific. The `units` table must carry `shop_id`, and Unit references from Products must be tenant-safe through a composite `(shop_id, unit_id)` foreign key. Each shop receives the approved standard starter catalogue as shop-owned Unit rows. Owner/Manager can activate or deactivate each standard Unit for that shop and can create additional custom Units; Staff can view available Units but cannot manage them. Deactivation prevents selection for new Products but does not invalidate historical Product references. Unit names/codes must be unique within a shop under the agreed normalization policy. A Unit referenced by a Product must not be hard-deleted.
+Approved approach: Units are shop-specific. The `units` table must carry `shop_id`, and Unit references from Products must be tenant-safe through a composite `(shop_id, unit_id)` foreign key. Each shop receives the approved standard starter catalogue as shop-owned Unit rows. Owner/Manager can activate or deactivate each standard Unit for that shop and can create additional custom Units; Staff can view available Units but cannot manage them. Deactivation prevents selection for new Products but does not invalidate historical Product references. Unit display names must be Hindi; short codes remain stable and language-neutral. Names/codes must be unique within a shop under the agreed normalization policy. A Unit referenced by a Product must not be hard-deleted.
 
 ### 5.3 `products`
 
@@ -267,7 +267,7 @@ The following must be resolved before migrations and Product policies are implem
 |---|---|---|
 | INV-D01 | Product Code | **APPROVED:** Optional; unique within the shop when supplied. |
 | INV-D02 | Unit ownership | **APPROVED:** Shop-specific Units; each shop can create its own Units. |
-| INV-D03 | Unit list and localized labels | **APPROVED:** Seed the standard starter catalogue per shop; Owner/Manager can enable/disable each standard Unit for that shop and add custom Units. Staff is view-only. The starter list below is the proposed baseline. |
+| INV-D03 | Unit list and localized labels | **APPROVED:** Seed the agreed standard starter catalogue per shop; all Unit display names must be in Hindi. Stable short codes remain language-neutral. Owner/Manager can enable/disable each standard Unit for that shop and add custom Units. Staff is view-only. |
 | INV-D04 | Minimum Stock Alert quantity precision | **CONFIRMED:** Whole numbers only; schema and validation must reject fractional alert quantities. This does not decide precision for future sale quantities. |
 | INV-D05 | Product name language/storage | **CONFIRMED:** One Product Name field only; store exactly what the shopkeeper enters (Hindi, English or another supported script). No duplicate Hindi/English fields or automatic translation in this phase. |
 | INV-D06 | Product permissions | **APPROVED:** Owner/Manager can create and edit Products; Staff is view-only. |
@@ -292,7 +292,7 @@ The approved requirement that Owner/Manager may change Selling Price and Staff m
 
 The Product Owner has approved the following business rules: optional Product Code; shop-specific Units; standard Unit catalogue provisioned per shop with Owner/Manager controls to enable/disable standard Units and add custom Units; Staff view-only; Owner/Manager-only Product, Category, Unit and Barcode management; inactive Products excluded from future Sale selection; integer-only Minimum Stock Alert; one Product Name stored exactly as entered; Selling Price strictly greater than ₹0; approved Barcode normalization rules; deactivation instead of hard deletion for historical Product/Category/Unit identities; and full audit of meaningful Product, Category, Unit and Barcode changes.
 
-The overall architecture remains **PROPOSED** pending the exact standard Unit seed catalogue review and the detailed migration specification, API contracts, UI behavior and test cases. No migration or application-code implementation is authorized until the Product Owner approves that complete implementation plan.
+The Product Owner has approved the overall Product Master + Barcode architecture and implementation specification, with the explicit localization requirement that all standard Unit display names are Hindi. Short codes remain stable and language-neutral. Implementation may proceed only within this approved scope and the repository's normal implementation workflow; no production migration, destructive database operation or production deployment is authorized by this approval.
 
 ## 14. Related project documents
 
