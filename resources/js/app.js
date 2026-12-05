@@ -8,6 +8,7 @@ import { registerUserAuditHistory } from './user-audit-history';
 import { initialiseVillageFilter } from './village-filter';
 import { initialiseCustomerFilter, observeCustomerSelects } from './customer-filter.js';
 import { initialiseDatepickers } from './date-picker.js';
+if (document.querySelector('[data-inventory-products]')) import('./inventory-workspace.js');
 
 document.querySelectorAll('[data-village-filter-search]').forEach((input) => {
     const select = document.getElementById(input.dataset.villageSelect || '');
