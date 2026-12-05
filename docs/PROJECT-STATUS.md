@@ -871,3 +871,18 @@ Before Inventory Phase 2 implementation:
 All other business decisions listed above have been confirmed by the Product Owner.
 
 **No application code, migration, database record or production data was changed for this Inventory Initiative documentation proposal.** The official roadmap numbering in docs/10-development-roadmap.md is unchanged: its Phase 2 remains the already completed Multi-Tenancy Foundation. Inventory work is tracked separately to avoid changing historical phase references.
+
+
+## 39. Inventory Phase 2 implementation specification drafted (2026-12-05)
+
+The documentation branch now contains `docs/inventory/02-phase-2-implementation-specification.md`. It translates the approved Product Master decisions into a reviewable implementation plan covering:
+
+- Proposed standard Unit starter catalogue with canonical names, short codes and Hindi labels; synonyms are not separate Unit rows, and unit conversion is explicitly excluded.
+- Shop-owned Unit provisioning for existing and newly created shops, idempotent seeding that preserves each shop's enable/disable choices, and custom Unit creation.
+- Logical schema and tenant-safe relationships for Units, Categories, Products and Product Barcodes.
+- Owner/Manager/Staff authorization matrix, proposed API contracts and drawer-based Hindi UI behavior.
+- Audit integration requirements, transaction/concurrency rules, migration rollout, regression tests and explicit non-goals.
+
+**Review status:** The starter Unit list is a proposed baseline, not yet Product Owner-approved. The detailed implementation specification is also awaiting Product Owner approval. In particular, confirm whether the broad Unit catalogue is appropriate for the target shops and approve its canonical codes/labels before implementation.
+
+**Current implementation state:** No application code, migration, database record, stock movement, Sale integration or scanner UI has been created. Inventory Phase 2 remains NOT STARTED. The documentation branch is 9 commits ahead of `main`, with no commits behind; the branch contains only the two Inventory documentation files changed relative to the audited baseline. No PR has been created and no merge is authorized.
