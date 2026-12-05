@@ -9,6 +9,8 @@ use App\Models\InterestPolicy;
 use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\User;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Policies\InventoryPolicy;
 use App\Models\UserAuditLog;
 use App\Policies\CustomerLedgerPolicy;
 use App\Policies\CustomerPolicy;
@@ -43,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(User::class, UserManagementPolicy::class);
+        Gate::policy(Product::class, InventoryPolicy::class);
+        Gate::define('manageInventoryUnits', fn (User $actor): bool => app(InventoryPolicy::class)->manageUnits($actor));
+        Gate::define('manageInventoryCategories', fn (User $actor): bool => app(InventoryPolicy::class)->manageCategories($actor));
         Gate::policy(UserAuditLog::class, UserAuditLogPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(Sale::class, SalePolicy::class);
