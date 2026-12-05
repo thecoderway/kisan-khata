@@ -4,6 +4,7 @@ namespace App\Modules\Auth\Presentation\Controllers;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Inventory\Application\ProvisionShopUnits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class RegisteredShopController
         return view('auth.register');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ProvisionShopUnits $provisionShopUnits): RedirectResponse
     {
         $validated = $request->validate([
             'shop_name' => ['required', 'string', 'max:255'],
@@ -37,6 +38,8 @@ class RegisteredShopController
                 'preferred_language' => 'hi',
                 'timezone' => 'Asia/Kolkata',
             ]);
+
+            $provisionShopUnits->forShop((int) $shop->getKey());
 
             $user = new User;
             $user->forceFill([
