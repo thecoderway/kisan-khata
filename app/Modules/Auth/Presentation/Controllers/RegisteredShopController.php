@@ -4,7 +4,6 @@ namespace App\Modules\Auth\Presentation\Controllers;
 
 use App\Models\Shop;
 use App\Models\User;
-use App\Modules\Inventory\Application\ProvisionShopUnits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +18,7 @@ class RegisteredShopController
         return view('auth.register');
     }
 
-    public function store(Request $request, ProvisionShopUnits $provisionShopUnits): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'shop_name' => ['required', 'string', 'max:255'],
@@ -29,7 +28,7 @@ class RegisteredShopController
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
 
-        $user = DB::transaction(function () use ($validated, $provisionShopUnits): User {
+        $user = DB::transaction(function () use ($validated): User {
             $shop = Shop::create([
                 'name' => $validated['shop_name'],
                 'owner_name' => $validated['owner_name'],
@@ -38,8 +37,6 @@ class RegisteredShopController
                 'preferred_language' => 'hi',
                 'timezone' => 'Asia/Kolkata',
             ]);
-
-            $provisionShopUnits->forShop((int) $shop->getKey());
 
             $user = new User;
             $user->forceFill([
