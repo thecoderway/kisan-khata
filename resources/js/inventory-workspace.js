@@ -22,7 +22,7 @@ if (root) {
     const open = title => drawer?.dispatchEvent(new CustomEvent('kk-drawer:open',{detail:{title,width:'wide'}}));
     const close = () => drawer?.dispatchEvent(new CustomEvent('kk-drawer:close'));
     async function masters() {
-        const [u,c] = await Promise.all([call('/units'),call('/product-categories')]);
+        const [u,c] = await Promise.all([call('/units?include_inactive=1'),call('/product-categories?status=all')]);
         units=u.data||[]; categories=c.data||[];
     }
     async function load() {
@@ -45,8 +45,8 @@ if (root) {
     }
     function productForm(p=null) {
         editing=p;
-        const cat=categories.map(x=>'<option value="'+x.id+'" '+(Number(p?.category?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
-        const unit=units.map(x=>'<option value="'+x.id+'" '+(Number(p?.unit?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+' ('+esc(x.unit_code)+')</option>').join('');
+        const cat=categories.filter(x=>x.is_active || Number(x.id)===Number(p?.category?.id)).map(x=>'<option value="'+x.id+'" '+(Number(p?.category?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+        const unit=units.filter(x=>x.is_active || Number(x.id)===Number(p?.unit?.id)).map(x=>'<option value="'+x.id+'" '+(Number(p?.unit?.id)===Number(x.id)?'selected':'')+'>'+esc(x.name)+' ('+esc(x.unit_code)+')</option>').join('');
         drawerContent.innerHTML='<form id="inventory-entity-form" class="d-grid gap-3"><div><label class="form-label">उत्पाद का नाम *</label><input class="form-control" name="name" maxlength="255" required value="'+esc(p?.name||'')+'"></div><div><label class="form-label">उत्पाद कोड</label><input class="form-control" name="product_code" maxlength="100" value="'+esc(p?.product_code||'')+'"></div><div><label class="form-label">श्रेणी</label><select class="form-select" name="category_id"><option value="">बिना श्रेणी</option>'+cat+'</select></div><div><label class="form-label">इकाई *</label><select class="form-select" name="unit_id" required><option value="">इकाई चुनें</option>'+unit+'</select></div><div><label class="form-label">बिक्री मूल्य (₹) *</label><input class="form-control" type="number" min="0.01" step="0.01" name="selling_price" required value="'+esc(p?.selling_price||'')+'"></div><div><label class="form-label">न्यूनतम स्टॉक चेतावनी</label><input class="form-control" type="number" min="0" step="1" name="minimum_stock_qty" value="'+esc(p?.minimum_stock_qty??'')+'"></div><label class="form-check"><input class="form-check-input" type="checkbox" name="expiry_applicable" '+(p?.expiry_applicable?'checked':'')+'><span class="form-check-label">समाप्ति तिथि लागू होती है</span></label></form>';
         open(p?'उत्पाद संपादित करें':'नया उत्पाद');
     }
