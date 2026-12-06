@@ -91,7 +91,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['shop_id', 'id'], 'product_barcodes_shop_id_id_unique');
-            $table->unique(['shop_id', 'normalized_value'], 'product_barcodes_shop_value_unique');
+            $table->timestamp('removed_at')->nullable();
+            $table->unique(['shop_id', 'normalized_value', 'removed_at'], 'product_barcodes_shop_value_removed_unique');
             $table->index(['shop_id', 'product_id'], 'product_barcodes_shop_product_idx');
             $table->foreign(['shop_id', 'product_id'], 'product_barcodes_shop_product_foreign')
                 ->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
