@@ -10,7 +10,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('units', function (Blueprint $table): void {
+        if (! Schema::hasTable('units')) {
+            Schema::create('units', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->string('name', 100);
@@ -30,9 +31,11 @@ return new class extends Migration
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'updated_by'], 'units_shop_updater_foreign')
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
-        });
+            });
+        }
 
-        Schema::create('product_categories', function (Blueprint $table): void {
+        if (! Schema::hasTable('product_categories')) {
+            Schema::create('product_categories', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->string('name', 100);
@@ -48,9 +51,11 @@ return new class extends Migration
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'updated_by'], 'product_categories_shop_updater_foreign')
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
-        });
+            });
+        }
 
-        Schema::create('products', function (Blueprint $table): void {
+        if (! Schema::hasTable('products')) {
+            Schema::create('products', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->unsignedBigInteger('category_id')->nullable();
@@ -77,9 +82,11 @@ return new class extends Migration
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'updated_by'], 'products_shop_updater_foreign')
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
-        });
+            });
+        }
 
-        Schema::create('product_barcodes', function (Blueprint $table): void {
+        if (! Schema::hasTable('product_barcodes')) {
+            Schema::create('product_barcodes', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('shop_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
             $table->unsignedBigInteger('product_id');
@@ -100,7 +107,8 @@ return new class extends Migration
                 ->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'created_by'], 'product_barcodes_shop_creator_foreign')
                 ->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
-        });
+            });
+        }
 
         // Provision standard shop-owned Unit rows for all shops that already exist.
         // insertOrIgnore makes this safe to retry after partial MySQL DDL completion.
@@ -125,8 +133,8 @@ return new class extends Migration
             }
         }
 
-        if (Schema::hasTable('units') && DB::table('units')->where('is_standard', false)->exists()) {
-            throw new RuntimeException('Cannot roll back Inventory Phase 2 while custom shop Units exist. Export or explicitly approve their removal first.');
+        if (Schema::hasTable('units') && DB::table('units')->exists()) {
+            throw new RuntimeException('Cannot roll back Inventory Phase 2 while shop Unit configuration exists. Export or explicitly approve its removal first.');
         }
 
         Schema::dropIfExists('product_barcodes');
