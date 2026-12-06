@@ -4,6 +4,7 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Inventory\Application\ProvisionShopUnits;
 use App\Modules\Inventory\Domain\StandardUnitCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ class ProductMasterApiTest extends TestCase
         ]);
 
         DB::table('units')->where('shop_id', $shop->id)->where('unit_code', 'kg')->update(['is_active' => false]);
-        app(\App\Modules\Inventory\Application\ProvisionShopUnits::class)->forShop($shop->id);
+        app(ProvisionShopUnits::class)->forShop($shop->id);
 
         $this->assertDatabaseHas('units', ['shop_id' => $shop->id, 'unit_code' => 'kg', 'is_active' => false]);
         $this->assertSame(
