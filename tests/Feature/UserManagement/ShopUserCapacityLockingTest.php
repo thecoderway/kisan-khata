@@ -67,6 +67,7 @@ class ShopUserCapacityLockingTest extends TestCase
             }
 
             DB::disconnect($connectionName);
+            DB::table('units')->where('shop_id', $shop->getKey())->delete();
             $shop->delete();
         }
     }
