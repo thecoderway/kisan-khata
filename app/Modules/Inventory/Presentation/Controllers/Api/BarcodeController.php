@@ -45,7 +45,7 @@ class BarcodeController extends Controller
             return response()->json(['message' => 'अमान्य बारकोड।'], 422);
         }
 
-        $barcode = ProductBarcode::query()->where('normalized_value', $value)->first();
+        $barcode = ProductBarcode::query()->whereNull('removed_at')->where('normalized_value', $value)->first();
 
         if (! $barcode) {
             return response()->json(['message' => 'इस बारकोड का कोई सक्रिय उत्पाद नहीं मिला।'], 404);
