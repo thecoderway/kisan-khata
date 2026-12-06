@@ -18,6 +18,11 @@ class ProductBarcode extends Model
 
     protected $fillable = ['product_id', 'barcode_value', 'normalized_value', 'symbology'];
 
+    protected function casts(): array
+    {
+        return ['removed_at' => 'datetime'];
+    }
+
     /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
