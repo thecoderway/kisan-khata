@@ -3,12 +3,18 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
+use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductBarcode extends Model
 {
     use BelongsToCurrentShop;
+
+    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    {
+        return new InventoryOwnedBuilder($query);
+    }
 
     protected $fillable = ['product_id', 'barcode_value', 'normalized_value', 'symbology'];
 
