@@ -32,6 +32,7 @@ class UnitController extends Controller
     public function update(UnitRequest $request, int $unit, ManageUnit $manage): UnitResource
     {
         $model = Unit::query()->findOrFail($unit);
+
         return new UnitResource($manage->update($request->user(), $model, $request->validated(), $request->ip(), $request->userAgent()));
     }
 
