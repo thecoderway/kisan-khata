@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Inventory\Application\ProvisionShopUnits;
+use App\Modules\Inventory\Domain\StandardUnitCatalogue;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
