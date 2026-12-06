@@ -432,6 +432,7 @@ class FinancialPostingConcurrencyTest extends TestCase
             DB::table('interest_policies')->where('shop_id', $shopId)->delete();
             DB::table('customers')->whereIn('id', $customerIds)->delete();
             DB::table('users')->where('shop_id', $shopId)->delete();
+            DB::table('units')->where('shop_id', $shopId)->delete();
             DB::table('shops')->where('id', $shopId)->delete();
             app(CurrentShop::class)->clear();
         }
