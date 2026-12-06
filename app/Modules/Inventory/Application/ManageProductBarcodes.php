@@ -22,7 +22,7 @@ class ManageProductBarcodes
                 }
 
                 $value = trim($data['barcode_value']);
-                $count = ProductBarcode::query()->where('product_id', $product->getKey())->count();
+                $count = ProductBarcode::query()->where('product_id', $product->getKey())->whereNull('removed_at')->count();
 
                 if ($count >= 100) {
                     throw ValidationException::withMessages(['barcode_value' => 'एक उत्पाद में अधिकतम 100 बारकोड जोड़े जा सकते हैं।']);
@@ -75,21 +75,26 @@ class ManageProductBarcodes
                 ->lockForUpdate()
                 ->findOrFail($barcode->getKey());
 
+            $old = [
+                'product_id' => $product->getKey(),
+                'barcode_value' => $barcode->barcode_value,
+                'symbology' => $barcode->symbology,
+                'removed_at' => null,
+            ];
+            $barcode->forceFill(['removed_at' => now()]);
+            $barcode->save();
+
             app(InventoryAudit::class)->record(
                 $actor, 'inventory.barcode.removed', $barcode,
+                $old,
                 [
                     'product_id' => $product->getKey(),
                     'barcode_value' => $barcode->barcode_value,
                     'symbology' => $barcode->symbology,
+                    'removed_at' => $barcode->removed_at?->toISOString(),
                 ],
-                null, $ip, $agent,
+                $ip, $agent,
             );
-
-            DB::table('product_barcodes')
-                ->where('shop_id', $product->shop_id)
-                ->where('product_id', $product->getKey())
-                ->where('id', $barcode->getKey())
-                ->delete();
         }, 3);
     }
 }
