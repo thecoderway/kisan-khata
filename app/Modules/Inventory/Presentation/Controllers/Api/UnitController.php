@@ -40,6 +40,7 @@ class UnitController extends Controller
     {
         Gate::authorize('manageInventoryUnits');
         $model = Unit::query()->findOrFail($unit);
+
         return new UnitResource($manage->setActive($request->user(), $model, true, $request->ip(), $request->userAgent()));
     }
 
@@ -47,6 +48,7 @@ class UnitController extends Controller
     {
         Gate::authorize('manageInventoryUnits');
         $model = Unit::query()->findOrFail($unit);
+
         return new UnitResource($manage->setActive($request->user(), $model, false, $request->ip(), $request->userAgent()));
     }
 }
