@@ -17,7 +17,7 @@ class ManageProductBarcodes
             return DB::transaction(function () use ($actor, $product, $data, $ip, $agent): ProductBarcode {
             $product = Product::query()->lockForUpdate()->findOrFail($product->getKey());
 
-            if (! $product->is_active) {
+            if (!$product->is_active) {
                 throw ValidationException::withMessages(['barcode' => 'निष्क्रिय उत्पाद में बारकोड नहीं जोड़ा जा सकता।']);
             }
 
