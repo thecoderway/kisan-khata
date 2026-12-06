@@ -8,7 +8,7 @@ if (root) {
     const search = document.querySelector('[data-inventory-search]');
     const status = document.querySelector('[data-inventory-status]');
     const canManage = Boolean(document.querySelector('[data-inventory-add-product]'));
-    let products = [], units = [], categories = [], editing = null, timer;
+    let products = [], units = [], categories = [], editing = null, timer, currentPage = 1, pageSize = 20, lastPage = 1;
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     const money = v => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v || 0));
@@ -26,16 +26,17 @@ if (root) {
         units=u.data||[]; categories=c.data||[];
     }
     async function load() {
-        const params=new URLSearchParams({status:status?.value||'active',pageSize:'100'});
+        const params=new URLSearchParams({status:status?.value||'active',pageSize:String(pageSize),page:String(currentPage)});
         if(search?.value.trim()) params.set('q',search.value.trim());
         const payload=await call('/products?'+params);
         products=payload.data||[];
+        currentPage=payload.meta?.current_page||1; lastPage=payload.meta?.last_page||1;
         render();
     }
     function render() {
         if(!products.length){root.innerHTML='<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';return;}
         root.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+
-            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>'+'<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3"><div class="small text-secondary">पृष्ठ '+currentPage+' / '+lastPage+'</div><div class="d-flex align-items-center gap-2"><label class="small" for="inventory-page-size">प्रति पृष्ठ</label><select id="inventory-page-size" class="form-select form-select-sm" style="width:auto"><option value="10" '+(pageSize===10?'selected':'')+'>10</option><option value="20" '+(pageSize===20?'selected':'')+'>20</option><option value="50" '+(pageSize===50?'selected':'')+'>50</option><option value="100" '+(pageSize===100?'selected':'')+'>100</option></select><button class="btn btn-sm btn-outline-secondary" data-page="prev" '+(currentPage<=1?'disabled':'')+'>पिछला</button><button class="btn btn-sm btn-outline-secondary" data-page="next" '+(currentPage>=lastPage?'disabled':'')+'>अगला</button></div></div>';
     }
     function barcodeForm(p) {
         editing = p;
@@ -67,8 +68,10 @@ if (root) {
     document.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
     document.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
     document.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
-    status?.addEventListener('change',load);
-    search?.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,250);});
+    status?.addEventListener('change',()=>{currentPage=1;load();});
+    search?.addEventListener('input',()=>{currentPage=1;clearTimeout(timer);timer=setTimeout(load,250);});
+    root.addEventListener('change',e=>{if(e.target.id==='inventory-page-size'){pageSize=Number(e.target.value);currentPage=1;load();}});
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;currentPage=Math.max(1,Math.min(lastPage,currentPage+(b.dataset.page==='next'?1:-1)));load();});
     root.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit]');
         const toggle=e.target.closest('[data-toggle]');
