@@ -54,7 +54,7 @@ class Product extends Model
     /** @return HasMany<ProductBarcode, $this> */
     public function barcodes(): HasMany
     {
-        return $this->hasMany(ProductBarcode::class);
+        return $this->hasMany(ProductBarcode::class)->whereNull('removed_at');
     }
 
     /** @return BelongsTo<User, $this> */
