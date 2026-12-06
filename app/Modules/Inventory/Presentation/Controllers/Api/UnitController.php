@@ -17,7 +17,7 @@ class UnitController extends Controller
     {
         Gate::authorize('viewAny', Product::class);
         $query = Unit::query()->orderBy('unit_group')->orderBy('name');
-        if (!$request->user()->can('manageInventoryUnits') || !$request->boolean('include_inactive')) {
+        if (! $request->user()->can('manageInventoryUnits') || ! $request->boolean('include_inactive')) {
             $query->where('is_active', true);
         }
 
