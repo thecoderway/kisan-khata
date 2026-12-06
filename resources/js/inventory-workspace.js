@@ -105,8 +105,8 @@ if (root) {
                 data.minimum_stock_qty=data.minimum_stock_qty===''?null:Number(data.minimum_stock_qty);
                 data.expiry_applicable=form.elements.expiry_applicable.checked;
                 await call(editing?'/products/'+editing.id:'/products',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
-            } else if(kind==='category') await call('/product-categories',{method:'POST',body:JSON.stringify(data)});
-            else if(kind==='unit') await call('/units',{method:'POST',body:JSON.stringify(data)});
+            } else if(kind==='category') await call(editing?'/product-categories/'+editing.id:'/product-categories',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
+            else if(kind==='unit') await call(editing?'/units/'+editing.id:'/units',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
             close();notify('जानकारी सफलतापूर्वक सेव हो गई।');await refresh();
         }catch(err){notify(err.message,'danger');}
         finally{if(button)button.disabled=false;}
@@ -123,10 +123,12 @@ if (root) {
         }catch(err){notify(err.message,'danger');}
     });
     document.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
+        const edit=e.target.closest('[data-edit-cat]');if(edit){simpleForm('category',categories.find(x=>Number(x.id)===Number(edit.dataset.editCat)));return;}
         const b=e.target.closest('[data-cat]');if(!b)return;
         try{const active=b.dataset.active==='1';await call('/product-categories/'+b.dataset.cat+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
     });
     document.querySelector('[data-inventory-units]')?.addEventListener('click',async e=>{
+        const edit=e.target.closest('[data-edit-unit]');if(edit){simpleForm('unit',units.find(x=>Number(x.id)===Number(edit.dataset.editUnit)));return;}
         const b=e.target.closest('[data-unit]');if(!b)return;
         try{const active=b.dataset.active==='1';await call('/units/'+b.dataset.unit+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
     });
