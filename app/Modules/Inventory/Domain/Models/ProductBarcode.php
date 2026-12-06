@@ -16,7 +16,7 @@ class ProductBarcode extends Model
         return new InventoryOwnedBuilder($query);
     }
 
-    protected $fillable = ['product_id', 'barcode_value', 'normalized_value', 'symbology'];
+    protected $fillable = ['product_id', 'barcode_value', 'normalized_value', 'active_barcode_value', 'symbology'];
 
     protected function casts(): array
     {
