@@ -3,8 +3,8 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
-use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
 use App\Models\User;
+use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
