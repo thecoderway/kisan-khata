@@ -29,7 +29,7 @@ class ManageProductBarcodes
                 }
 
                 $barcode = new ProductBarcode;
-                $barcode->fill([
+                $barcode->forceFill([
                     'product_id' => $product->getKey(),
                     'barcode_value' => $value,
                     'normalized_value' => $value,
