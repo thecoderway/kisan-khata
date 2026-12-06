@@ -85,7 +85,11 @@ class ManageProductBarcodes
                 null, $ip, $agent,
             );
 
-            $barcode->delete();
+            DB::table('product_barcodes')
+                ->where('shop_id', $product->shop_id)
+                ->where('product_id', $product->getKey())
+                ->where('id', $barcode->getKey())
+                ->delete();
         }, 3);
     }
 }
