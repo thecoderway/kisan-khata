@@ -29,7 +29,7 @@ class BarcodeController extends Controller
     {
         $model = Product::query()->findOrFail($product);
         Gate::authorize('manageBarcodes', $model);
-        $barcodeModel = ProductBarcode::query()->findOrFail($barcode);
+        $barcodeModel = ProductBarcode::query()->whereNull('removed_at')->findOrFail($barcode);
         $manage->remove($request->user(), $model, $barcodeModel, $request->ip(), $request->userAgent());
 
         return response()->json(['message' => 'बारकोड हटा दिया गया है।']);
