@@ -133,8 +133,26 @@ return new class extends Migration
             }
         }
 
-        if (Schema::hasTable('units') && DB::table('units')->exists()) {
-            throw new RuntimeException('Cannot roll back Inventory Phase 2 while shop Unit configuration exists. Export or explicitly approve its removal first.');
+        if (Schema::hasTable('units')) {
+            $standardUnits = collect(StandardUnitCatalogue::all())->keyBy('unit_code');
+
+            $hasShopCustomization = DB::table('units')
+                ->get(['name', 'unit_code', 'is_standard', 'is_active'])
+                ->contains(static function (object $unit) use ($standardUnits): bool {
+                    $standard = $standardUnits->get($unit->unit_code);
+
+                    return ! (bool) $unit->is_standard
+                        || ! (bool) $unit->is_active
+                        || $standard === null
+                        || $unit->name !== $standard['name'];
+                });
+
+            if ($hasShopCustomization) {
+                throw new RuntimeException(
+                    'Cannot roll back Inventory Phase 2 while customized shop Units exist. '
+                    .'Export or explicitly approve their removal first.'
+                );
+            }
         }
 
         Schema::dropIfExists('product_barcodes');
