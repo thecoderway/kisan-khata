@@ -16,18 +16,18 @@ class ManageProductBarcodes
         try {
             return DB::transaction(function () use ($actor, $product, $data, $ip, $agent): ProductBarcode {
                 $product = Product::query()->lockForUpdate()->findOrFail($product->getKey());
-    
+
                 if ($product->is_active === false) {
                     throw ValidationException::withMessages(['barcode' => 'निष्क्रिय उत्पाद में बारकोड नहीं जोड़ा जा सकता।']);
                 }
-    
+
                 $value = trim($data['barcode_value']);
                 $count = ProductBarcode::query()->where('product_id', $product->getKey())->count();
-    
+
                 if ($count >= 100) {
                     throw ValidationException::withMessages(['barcode_value' => 'एक उत्पाद में अधिकतम 100 बारकोड जोड़े जा सकते हैं।']);
                 }
-    
+
                 $barcode = new ProductBarcode;
                 $barcode->fill([
                     'product_id' => $product->getKey(),
@@ -37,7 +37,7 @@ class ManageProductBarcodes
                 ]);
                 $barcode->forceFill(['created_by' => $actor->getKey()]);
                 $barcode->save();
-    
+
                 app(InventoryAudit::class)->record(
                     $actor, 'inventory.barcode.added', $barcode, null,
                     [
@@ -47,7 +47,7 @@ class ManageProductBarcodes
                     ],
                     $ip, $agent,
                 );
-    
+
                 return $barcode;
             }, 3);
         } catch (QueryException $exception) {
