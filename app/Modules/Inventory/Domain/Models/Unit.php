@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
+use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,11 @@ use LogicException;
 class Unit extends Model
 {
     use BelongsToCurrentShop;
+
+    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    {
+        return new InventoryOwnedBuilder($query);
+    }
 
     protected $fillable = ['name', 'unit_code', 'unit_group'];
 
