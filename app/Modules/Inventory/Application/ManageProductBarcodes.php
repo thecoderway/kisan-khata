@@ -33,6 +33,7 @@ class ManageProductBarcodes
                     'product_id' => $product->getKey(),
                     'barcode_value' => $value,
                     'normalized_value' => $value,
+                    'active_barcode_value' => $value,
                     'symbology' => $data['symbology'] ?? null,
                 ]);
                 $barcode->forceFill(['created_by' => $actor->getKey()]);
@@ -81,7 +82,7 @@ class ManageProductBarcodes
                 'symbology' => $barcode->symbology,
                 'removed_at' => null,
             ];
-            $barcode->forceFill(['removed_at' => now()]);
+            $barcode->forceFill(['removed_at' => now(), 'active_barcode_value' => null]);
             $barcode->save();
 
             app(InventoryAudit::class)->record(
