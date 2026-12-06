@@ -158,7 +158,37 @@ class ProductMasterApiTest extends TestCase
             'entity_type' => 'inventory.ProductBarcode',
             'entity_id' => $barcodeId,
         ]);
-        $this->assertDatabaseMissing('product_barcodes', ['id' => $barcodeId]);
+        $this->assertDatabaseHas('product_barcodes', ['id' => $barcodeId]);
+        $this->assertNotNull(DB::table('product_barcodes')->where('id', $barcodeId)->value('removed_at'));
+
+        $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'barcode_value' => '000123ABC',
+            'symbology' => 'CODE_128',
+        ])->assertCreated();
+        $this->assertSame(3, DB::table('product_barcodes')->where('product_id', $product->id)->count());
+        $this->assertSame(2, DB::table('product_barcodes')->where('product_id', $product->id)->whereNull('removed_at')->count());
+    }
+
+    public function test_owner_can_edit_hindi_unit_and_category_names(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $unitId = $this->standardUnitId($shop);
+        $this->patchJson("/api/v1/units/{$unitId}", [
+            'name' => 'किलोग्राम नया',
+            'unit_code' => 'kg',
+            'unit_group' => 'mass',
+        ])->assertOk()->assertJsonPath('data.name', 'किलोग्राम नया');
+
+        $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertCreated();
+        $categoryId = (int) DB::table('product_categories')->where('shop_id', $shop->id)->value('id');
+        $this->patchJson("/api/v1/product-categories/{$categoryId}", ['name' => 'उर्वरक'])
+            ->assertOk()->assertJsonPath('data.name', 'उर्वरक');
+
+        $this->assertDatabaseHas('audit_logs', ['shop_id' => $shop->id, 'action' => 'inventory.unit.updated']);
+        $this->assertDatabaseHas('audit_logs', ['shop_id' => $shop->id, 'action' => 'inventory.category.updated']);
     }
 
     public function test_staff_cannot_manage_units_categories_or_barcodes(): void
