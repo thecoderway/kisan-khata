@@ -123,6 +123,43 @@ class InventoryStockApiTest extends TestCase
             ->assertJsonValidationErrors(['default_expiry_alert_days']);
     }
 
+
+    public function test_product_expiry_override_controls_expiring_batch_filter(): void
+    {
+        Carbon::setTestNow('2026-12-07 12:00:00');
+        try {
+            [$shop, $owner, $customProduct] = $this->shopAndProduct('0');
+            $customProduct->forceFill(['expiry_alert_days' => 1])->save();
+
+            $defaultProduct = Product::query()->create([
+                'name' => 'डीएपी',
+                'unit_id' => $customProduct->unit_id,
+                'selling_price' => '300.00',
+                'minimum_stock_qty' => 0,
+                'expiry_applicable' => true,
+                'expiry_alert_days' => null,
+            ]);
+
+            $this->receive($customProduct, $owner, 'LOT-CUSTOM-WINDOW', '3.000', '2026-12-12', 701);
+            $this->receive($defaultProduct, $owner, 'LOT-SHOP-WINDOW', '4.000', '2026-12-12', 702);
+
+            Sanctum::actingAs($owner, ['app']);
+
+            $this->getJson('/api/v1/inventory/alerts/expiry')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.product_name', 'डीएपी')
+                ->assertJsonPath('data.0.effective_alert_days', 30);
+
+            $this->getJson('/api/v1/inventory/batches?expiry=expiring')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.product.name', 'डीएपी');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_low_stock_and_expiry_alert_apis_use_shop_inventory_data(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00');
