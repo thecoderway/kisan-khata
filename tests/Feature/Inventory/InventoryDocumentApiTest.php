@@ -135,7 +135,6 @@ class InventoryDocumentApiTest extends TestCase
         $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")->assertForbidden();
     }
 
-
     public function test_stock_management_workspace_is_available_to_staff_with_read_only_controls(): void
     {
         [$shop, $owner] = $this->shopProductAndOwner();
