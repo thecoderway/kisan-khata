@@ -9,6 +9,7 @@ use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Tenancy\CurrentShop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -26,6 +27,8 @@ class InventoryDocumentApiTest extends TestCase
             'role' => User::ROLE_OWNER,
             'is_active' => true,
         ]);
+
+        app(CurrentShop::class)->set($shop);
 
         $unitId = (int) DB::table('units')
             ->where('shop_id', $shop->id)
@@ -138,6 +141,7 @@ class InventoryDocumentApiTest extends TestCase
     {
         [$shop, $owner] = $this->shopProductAndOwner();
         [, , $otherProduct] = $this->shopProductAndOwner();
+        app(CurrentShop::class)->set($shop);
         Sanctum::actingAs($owner, ['app']);
 
         $this->postJson('/api/v1/inventory/purchases', [
