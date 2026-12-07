@@ -729,4 +729,49 @@ class PhaseThreeInventoryModelsTest extends TestCase
         $this->assertSame('999999999999999.999', $movement->quantity);
         $this->assertSame('999999999999999.999', $batch->fresh()->remaining_qty);
     }
+
+    public function test_inventory_document_numbers_are_separate_by_type_year_and_shop(): void
+    {
+        [$shopA] = $this->shopContext();
+        $service = app(InventoryDocumentNumberService::class);
+        $date = Carbon::parse('2026-12-07');
+
+        $this->assertSame('PUR-2026-000001', $service->next('purchase', $date));
+        $this->assertSame('PUR-2026-000002', $service->next('purchase', $date));
+        $this->assertSame('OPN-2026-000001', $service->next('opening_stock', $date));
+        $this->assertSame('PUR-2027-000001', $service->next('purchase', Carbon::parse('2027-01-01')));
+
+        $shopB = Shop::factory()->create();
+        app(CurrentShop::class)->set($shopB);
+
+        $this->assertSame('PUR-2026-000001', $service->next('purchase', $date));
+
+        app(CurrentShop::class)->set($shopA);
+        $this->assertSame('PUR-2026-000003', $service->next('purchase', $date));
+    }
+
+    public function test_inventory_document_number_service_rejects_unknown_types_and_missing_shop(): void
+    {
+        [$shop] = $this->shopContext();
+        $service = app(InventoryDocumentNumberService::class);
+
+        try {
+            $service->next('unsupported', Carbon::parse('2026-12-07'));
+            $this->fail('Unknown inventory document types must be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Unsupported inventory document type.', $exception->getMessage());
+        }
+
+        app(CurrentShop::class)->clear();
+
+        try {
+            $service->next('purchase', Carbon::parse('2026-12-07'));
+            $this->fail('Document numbers require a current shop.');
+        } catch (LogicException $exception) {
+            $this->assertSame('A current shop context is required to generate an inventory document number.', $exception->getMessage());
+        } finally {
+            app(CurrentShop::class)->set($shop);
+        }
+    }
+
 }
