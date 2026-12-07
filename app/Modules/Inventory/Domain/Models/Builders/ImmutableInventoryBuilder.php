@@ -48,6 +48,41 @@ class ImmutableInventoryBuilder extends InventoryOwnedBuilder
         throw new LogicException('Inventory documents and lines cannot be bulk decremented.');
     }
 
+    public function insert(array $values)
+    {
+        throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
+    }
+
+    public function insertOrIgnore(array $values)
+    {
+        throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
+    }
+
+    public function insertGetId(array $values, $sequence = null)
+    {
+        throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
+    }
+
+    public function insertUsing(array $columns, $query)
+    {
+        throw new LogicException('Bulk inventory document inserts are not allowed.');
+    }
+
+    public function insertOrIgnoreUsing(array $columns, $query)
+    {
+        throw new LogicException('Bulk inventory document inserts are not allowed.');
+    }
+
+    public function insertOrIgnoreReturning(array $values, array $returning = ['*'], array|string|null $uniqueBy = null)
+    {
+        throw new LogicException('Bulk inventory document inserts are not allowed.');
+    }
+
+    public function updateOrInsert(array $attributes, array|callable $values = [])
+    {
+        throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
+    }
+
     public function truncate()
     {
         throw new LogicException('Inventory documents and lines cannot be truncated.');
