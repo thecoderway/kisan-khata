@@ -205,4 +205,24 @@ class ProductMasterApiTest extends TestCase
 
         $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertForbidden();
     }
+
+    public function test_category_and_unit_directories_support_search_and_pagination(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertCreated();
+        $this->postJson('/api/v1/product-categories', ['name' => 'बीज'])->assertCreated();
+
+        $this->getJson('/api/v1/product-categories?q=खाद&pageSize=10&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'खाद')
+            ->assertJsonPath('meta.per_page', 10);
+
+        $this->getJson('/api/v1/units?q=kg&pageSize=10&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.unit_code', 'kg')
+            ->assertJsonPath('meta.per_page', 10);
+    }
 }
