@@ -17,6 +17,7 @@ use App\Modules\Inventory\Domain\Models\Supplier;
 use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
 use App\Modules\Inventory\Domain\Services\InventoryAlertQueryService;
 use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
+use App\Modules\Inventory\Domain\Services\OpeningStockPostingService;
 use App\Modules\Inventory\Domain\Services\PurchasePostingService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
@@ -852,4 +853,110 @@ class PhaseThreeInventoryModelsTest extends TestCase
             $this->assertSame(0, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
         }
     }
+
+    public function test_opening_stock_posting_creates_batch_and_movement_once(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $document = OpeningStockDocument::query()->create([
+            'document_number' => 'OPN-2026-000010',
+            'stock_date' => '2026-12-07',
+            'status' => OpeningStockDocument::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ]);
+
+        $item = OpeningStockItem::query()->create([
+            'opening_stock_document_id' => $document->id,
+            'product_id' => $product->id,
+            'batch_code' => 'OPEN-LOT-001',
+            'quantity' => '18.250',
+            'unit_cost' => '15.2500',
+        ]);
+
+        $service = app(OpeningStockPostingService::class);
+        $posted = $service->post($document->id, $user->id);
+
+        $this->assertSame(OpeningStockDocument::STATUS_POSTED, $posted->status);
+        $this->assertNotNull($posted->posted_at);
+        $this->assertSame($user->id, (int) $posted->posted_by);
+        $this->assertNotNull($item->fresh()->batch_id);
+        $this->assertSame('18.250', ProductBatch::query()->where('product_id', $product->id)->where('identity_key', 'OPEN-LOT-001')->value('remaining_qty'));
+        $this->assertSame(1, StockMovement::query()->where('source_type', 'opening_stock')->where('source_id', $document->id)->count());
+
+        $service->post($document->id, $user->id);
+
+        $this->assertSame('18.250', ProductBatch::query()->where('product_id', $product->id)->where('identity_key', 'OPEN-LOT-001')->value('remaining_qty'));
+        $this->assertSame(1, StockMovement::query()->where('source_type', 'opening_stock')->where('source_id', $document->id)->count());
+    }
+
+    public function test_opening_stock_rejects_existing_product_batch_and_rolls_back_all_lines(): void
+    {
+        [, $user, $product] = $this->shopContext();
+        $existingBatch = $this->receiveBatch($product, $user, 'ALREADY-OPENED', '4.000', null, 901);
+
+        $document = OpeningStockDocument::query()->create([
+            'document_number' => 'OPN-2026-000011',
+            'stock_date' => '2026-12-07',
+            'status' => OpeningStockDocument::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ]);
+
+        OpeningStockItem::query()->create([
+            'opening_stock_document_id' => $document->id,
+            'product_id' => $product->id,
+            'batch_code' => 'NEW-OPENING-LOT',
+            'quantity' => '2.000',
+            'unit_cost' => '10.0000',
+        ]);
+
+        OpeningStockItem::query()->create([
+            'opening_stock_document_id' => $document->id,
+            'product_id' => $product->id,
+            'batch_code' => 'ALREADY-OPENED',
+            'quantity' => '3.000',
+            'unit_cost' => '10.0000',
+        ]);
+
+        try {
+            app(OpeningStockPostingService::class)->post($document->id, $user->id);
+            $this->fail('An existing product batch must not receive opening stock.');
+        } catch (ValidationException) {
+            $this->assertSame(OpeningStockDocument::STATUS_DRAFT, $document->fresh()->status);
+            $this->assertNull($document->items()->first()->batch_id);
+            $this->assertSame(1, StockMovement::query()->where('source_type', 'purchase')->where('source_id', 901)->count());
+            $this->assertSame(0, StockMovement::query()->where('source_type', 'opening_stock')->where('source_id', $document->id)->count());
+            $this->assertSame('4.000', $existingBatch->fresh()->remaining_qty);
+        }
+    }
+
+    public function test_opening_stock_requires_expiry_for_expiry_applicable_products(): void
+    {
+        [, $user, $product] = $this->shopContext();
+        $product->forceFill(['expiry_applicable' => true])->save();
+
+        $document = OpeningStockDocument::query()->create([
+            'document_number' => 'OPN-2026-000012',
+            'stock_date' => '2026-12-07',
+            'status' => OpeningStockDocument::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ]);
+
+        OpeningStockItem::query()->create([
+            'opening_stock_document_id' => $document->id,
+            'product_id' => $product->id,
+            'batch_code' => 'EXPIRY-MISSING',
+            'quantity' => '1.000',
+            'unit_cost' => '0.0000',
+        ]);
+
+        try {
+            app(OpeningStockPostingService::class)->post($document->id, $user->id);
+            $this->fail('Expiry-applicable products must have an expiry date on every batch.');
+        } catch (ValidationException) {
+            $this->assertSame(OpeningStockDocument::STATUS_DRAFT, $document->fresh()->status);
+            $this->assertSame(0, ProductBatch::query()->where('product_id', $product->id)->count());
+            $this->assertSame(0, StockMovement::query()->where('source_type', 'opening_stock')->where('source_id', $document->id)->count());
+        }
+    }
+
 }
