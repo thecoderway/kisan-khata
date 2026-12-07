@@ -4,18 +4,24 @@ namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
 use App\Models\User;
-use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
+use App\Modules\Inventory\Domain\Models\Builders\ImmutableProductBatchBuilder;
+use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use LogicException;
 
 class ProductBatch extends Model
 {
+    use AllowsInventoryModelLifecycleMutations;
     use BelongsToCurrentShop;
+
+    private bool $ledgerBalanceMutation = false;
 
     protected $fillable = [
         'product_id', 'batch_code', 'identity_key', 'received_at',
-        'manufacturing_date', 'expiry_date', 'unit_cost', 'remaining_qty',
+        'manufacturing_date', 'expiry_date', 'unit_cost',
         'created_from_type', 'created_from_id', 'created_from_line_id', 'created_by',
     ];
 
@@ -30,9 +36,50 @@ class ProductBatch extends Model
         ];
     }
 
-    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    public function newEloquentBuilder($query): ImmutableProductBatchBuilder
     {
-        return new InventoryOwnedBuilder($query);
+        return new ImmutableProductBatchBuilder($query);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (ProductBatch $batch): void {
+            if ((float) $batch->getAttribute('remaining_qty') !== 0.0) {
+                throw new LogicException('New product batches must start with zero stock; post a stock movement instead.');
+            }
+
+            $batch->setAttribute('remaining_qty', '0.000');
+        });
+
+        static::updating(function (ProductBatch $batch): void {
+            if ($batch->isDirty('remaining_qty') && ! $batch->ledgerBalanceMutation) {
+                throw new LogicException('Product batch balances can only be synchronized from the stock movement ledger.');
+            }
+        });
+    }
+
+    /**
+     * Synchronize the cached balance after the corresponding immutable movement
+     * has been written in the same database transaction.
+     */
+    public function synchronizeRemainingQtyFromLedger(string $quantity): void
+    {
+        if (! $this->exists || DB::transactionLevel() < 1) {
+            throw new LogicException('Stock balance synchronization requires a persisted batch inside a database transaction.');
+        }
+
+        if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity)) {
+            throw new LogicException('Stock balance must be a non-negative quantity with at most three decimal places.');
+        }
+
+        $this->ledgerBalanceMutation = true;
+
+        try {
+            $this->setAttribute('remaining_qty', $quantity);
+            $this->save();
+        } finally {
+            $this->ledgerBalanceMutation = false;
+        }
     }
 
     public function product(): BelongsTo
