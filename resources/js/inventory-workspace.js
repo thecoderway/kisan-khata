@@ -9,6 +9,11 @@ if (page) {
     const search = document.querySelector('[data-inventory-search]');
     const status = document.querySelector('[data-inventory-status]');
     const canManage = Boolean(page.querySelector('[data-inventory-add-product]'));
+    const masterKind = page.dataset.inventoryWorkspace;
+    const isMasterPage = ['categories', 'units'].includes(masterKind);
+    const masterSearch = page.querySelector('[data-inventory-master-search]');
+    const masterStatus = page.querySelector('[data-inventory-master-status]');
+    let masterRows = [], masterCurrentPage = 1, masterLastPage = 1, masterPageSize = 20;
     let products = [], units = [], categories = [], editing = null, timer, currentPage = 1, pageSize = 20, lastPage = 1;
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
@@ -60,18 +65,34 @@ if (page) {
         open(entity?(kind==='unit'?'इकाई संपादित करें':'श्रेणी संपादित करें'):(kind==='unit'?'नई इकाई':'नई श्रेणी'));
     }
     function renderMasterTables() {
-        const ct=page.querySelector('[data-inventory-categories]');
-        if(ct) ct.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>श्रेणी</th><th>स्थिति</th><th></th></tr></thead><tbody>'+categories.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-cat="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
-        const ut=page.querySelector('[data-inventory-units]');
-        if(ut) ut.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th></tr></thead><tbody>'+units.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-unit="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
+        const target = page.querySelector(masterKind === 'categories' ? '[data-inventory-categories]' : '[data-inventory-units]');
+        if (!target) return;
+        const rows = masterKind === 'categories'
+            ? masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-cat="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')
+            : masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-unit="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('');
+        const headers = masterKind === 'categories' ? '<th>श्रेणी</th><th>स्थिति</th><th></th>' : '<th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th>';
+        target.innerHTML = '<table class="table table-vcenter card-table"><thead><tr>'+headers+'</tr></thead><tbody>'+(rows || '<tr><td colspan="5" class="p-4 text-center text-secondary">कोई रिकॉर्ड नहीं मिला।</td></tr>')+'</tbody></table><div class="customer-pagination-wrap d-flex flex-wrap align-items-center justify-content-between gap-3"><div class="small text-secondary">पृष्ठ '+masterCurrentPage+' / '+masterLastPage+'</div><div class="d-flex align-items-center gap-2"><label class="small customer-page-size" for="inventory-master-page-size">प्रति पृष्ठ</label><select id="inventory-master-page-size" class="form-select form-select-sm" style="width:76px"><option value="10" '+(masterPageSize===10?'selected':'')+'>10</option><option value="20" '+(masterPageSize===20?'selected':'')+'>20</option><option value="50" '+(masterPageSize===50?'selected':'')+'>50</option><option value="100" '+(masterPageSize===100?'selected':'')+'>100</option></select><div class="customer-pagination-controls d-flex align-items-center gap-1"><button class="btn btn-sm btn-outline-secondary" data-master-page="prev" '+(masterCurrentPage<=1?'disabled':'')+'>पिछला</button><button class="btn btn-sm btn-outline-secondary" data-master-page="next" '+(masterCurrentPage>=masterLastPage?'disabled':'')+'>अगला</button></div></div></div>';
     }
-    async function refresh() { try { await masters(); if(root) await load(); renderMasterTables(); } catch(e) { notify(e.message,'danger'); } }
+    async function loadMasterDirectory() {
+        const params = new URLSearchParams({status:masterStatus?.value || 'active', pageSize:String(masterPageSize), page:String(masterCurrentPage)});
+        if (masterSearch?.value.trim()) params.set('q', masterSearch.value.trim());
+        const payload = await call((masterKind === 'categories' ? '/product-categories?' : '/units?') + params);
+        masterRows = payload.data || [];
+        masterCurrentPage = payload.meta?.current_page || 1;
+        masterLastPage = payload.meta?.last_page || 1;
+        renderMasterTables();
+    }
+    async function refresh() { try { await masters(); if(root) await load(); if(isMasterPage) await loadMasterDirectory(); } catch(e) { notify(e.message,'danger'); } }
     page.querySelector('[data-inventory-add-product]')?.addEventListener('click',()=>productForm());
     page.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
     page.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
     page.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
     status?.addEventListener('change',()=>{currentPage=1;load();});
     search?.addEventListener('input',()=>{currentPage=1;clearTimeout(timer);timer=setTimeout(load,250);});
+    masterStatus?.addEventListener('change',()=>{masterCurrentPage=1;loadMasterDirectory().catch(e=>notify(e.message,'danger'));});
+    masterSearch?.addEventListener('input',()=>{masterCurrentPage=1;clearTimeout(timer);timer=setTimeout(()=>loadMasterDirectory().catch(e=>notify(e.message,'danger')),250);});
+    page.addEventListener('change',e=>{if(e.target.id==='inventory-master-page-size'){masterPageSize=Number(e.target.value);masterCurrentPage=1;loadMasterDirectory().catch(err=>notify(err.message,'danger'));}});
+    page.addEventListener('click',e=>{const b=e.target.closest('[data-master-page]');if(!b)return;masterCurrentPage=Math.max(1,Math.min(masterLastPage,masterCurrentPage+(b.dataset.masterPage==='next'?1:-1)));loadMasterDirectory().catch(err=>notify(err.message,'danger'));});
     root?.addEventListener('change',e=>{if(e.target.id==='inventory-page-size'){pageSize=Number(e.target.value);currentPage=1;load();}});
     root?.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;currentPage=Math.max(1,Math.min(lastPage,currentPage+(b.dataset.page==='next'?1:-1)));load();});
     root?.addEventListener('click',async e=>{
