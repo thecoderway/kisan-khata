@@ -18,6 +18,7 @@ class ProductResource extends JsonResource
             'selling_price' => $this->selling_price,
             'minimum_stock_qty' => $this->minimum_stock_qty,
             'expiry_applicable' => $this->expiry_applicable,
+            'expiry_alert_days' => $this->expiry_alert_days,
             'is_active' => $this->is_active,
             'barcodes' => $this->whenLoaded('barcodes', fn () => $this->barcodes->map(fn ($barcode) => [
                 'id' => $barcode->id,
