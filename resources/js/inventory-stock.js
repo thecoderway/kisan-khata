@@ -1,6 +1,7 @@
 const root = document.querySelector('[data-inventory-stock]');
 if (root) {
     const api = '/api/v1/inventory';
+    const baseApi = '/api/v1';
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
@@ -100,7 +101,9 @@ if (root) {
     }
 
     async function loadProducts() {
-        const payload = await call('/products?status=active&pageSize=100');
+        const response = await fetch(baseApi+'/products?status=active&pageSize=100', {credentials:'same-origin', headers:{Accept:'application/json'}});
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || 'उत्पाद सूची लोड नहीं हो सकी।');
         products = payload.data || [];
     }
 
