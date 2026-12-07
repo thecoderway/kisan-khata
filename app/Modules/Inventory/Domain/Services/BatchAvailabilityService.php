@@ -110,7 +110,7 @@ class BatchAvailabilityService
 
     private function toMilliUnits(string $quantity): BigInteger
     {
-        if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity)) {
+        if (!preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity)) {
             throw new InvalidArgumentException('Stock quantities must be non-negative and have at most three decimal places.');
         }
 
