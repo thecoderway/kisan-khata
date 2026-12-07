@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\Inventory\Domain\Models\Builders;
+namespace App\\Modules\\Inventory\\Domain\\Models\\Builders;
 
 use LogicException;
 
 /**
- * Stock movements are append-only; all mutation paths are disabled.
+ * Stock movements are append-only; set-based mutation paths are disabled.
  *
- * @template TModel of \Illuminate\Database\Eloquent\Model
+ * @template TModel of \\Illuminate\\Database\\Eloquent\\Model
  *
  * @extends InventoryOwnedBuilder<TModel>
  */
@@ -33,9 +33,39 @@ class ImmutableStockMovementBuilder extends InventoryOwnedBuilder
         throw new LogicException('Stock movements are immutable.');
     }
 
+    public function incrementEach(array $columns, array $extra = [])
+    {
+        throw new LogicException('Stock movements are immutable.');
+    }
+
+    public function decrementEach(array $columns, array $extra = [])
+    {
+        throw new LogicException('Stock movements are immutable.');
+    }
+
     public function upsert(array $values, $uniqueBy, $update = null)
     {
         throw new LogicException('Stock movements are append-only; upsert is not allowed.');
+    }
+
+    public function updateOrInsert(array $attributes, array|callable $values = [])
+    {
+        throw new LogicException('Stock movements are append-only; updateOrInsert is not allowed.');
+    }
+
+    public function insertUsing(array $columns, $query)
+    {
+        throw new LogicException('Stock movements must be created through model lifecycle operations.');
+    }
+
+    public function insertOrIgnoreUsing(array $columns, $query)
+    {
+        throw new LogicException('Stock movements must be created through model lifecycle operations.');
+    }
+
+    public function insertOrIgnoreReturning(array $values, array $returning = ['*'], array|string|null $uniqueBy = null)
+    {
+        throw new LogicException('Stock movements must be created through model lifecycle operations.');
     }
 
     public function truncate()
