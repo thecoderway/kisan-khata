@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Modules\Inventory\Domain\Models;
+
+use App\Models\Concerns\BelongsToCurrentShop;
+use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
+
+class PurchaseItem extends Model
+{
+    use BelongsToCurrentShop;
+
+    protected $fillable = [
+        'purchase_id', 'product_id', 'batch_id', 'batch_code',
+        'quantity', 'unit_cost', 'manufacturing_date', 'expiry_date',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'decimal:3',
+            'unit_cost' => 'decimal:4',
+            'manufacturing_date' => 'immutable_date',
+            'expiry_date' => 'immutable_date',
+        ];
+    }
+
+    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    {
+        return new InventoryOwnedBuilder($query);
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (PurchaseItem $item): void {
+            if ($item->purchase()->where('status', Purchase::STATUS_POSTED)->exists()) {
+                throw new LogicException('Items of a posted purchase are immutable.');
+            }
+        });
+
+        static::deleting(function (PurchaseItem $item): void {
+            if ($item->purchase()->where('status', Purchase::STATUS_POSTED)->exists()) {
+                throw new LogicException('Items of a posted purchase are immutable.');
+            }
+        });
+    }
+
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class);
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(ProductBatch::class, 'batch_id');
+    }
+}
