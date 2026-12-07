@@ -13,7 +13,7 @@ use LogicException;
 class InventoryAlertQueryService
 {
     /**
-     * @return \\Illuminate\\Support\\Collection<int, array{product: \\App\\Modules\\Inventory\\Domain\\Models\\Product, available_quantity: string, minimum_stock_qty: int}>
+     * @return \Illuminate\Support\Collection<int, array{product: \App\Modules\Inventory\Domain\Models\Product, available_quantity: string, minimum_stock_qty: int}>
      */
     public function lowStockAlerts(): Collection
     {
