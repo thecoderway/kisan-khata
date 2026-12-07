@@ -1,0 +1,332 @@
+# Inventory Phase 3 — Stock Ledger, Purchase and Batch Management Design
+
+**Status:** DESIGN SPECIFICATION — Product Owner approved for design/documentation; implementation not authorized  
+**Workstream:** Inventory Initiative (separate from official Kisan Khata roadmap numbering)  
+**Baseline:** Inventory Phase 1 audit and Phase 2 Product Master on `main`  
+**Date:** 2026-12-07
+
+## 1. Purpose and scope
+
+Phase 3 introduces the inventory stock foundation: Opening Stock, Purchase/Stock In, batch records, immutable stock movements, FEFO-ready batch balances, low-stock and expiry alerts, tenant-safe authorization, and concurrency protection.
+
+### Included
+- Shop-scoped supplier identity, optional on a Purchase.
+- Draft and Posted Purchase documents with multiple Product lines and batch/lot details.
+- Multiple batches per Product and multiple Products per document.
+- Opening Stock documents, supporting multiple documents per Shop.
+- Batch quantity, remaining quantity, unit cost, received date, manufacturing date and expiry date.
+- Immutable stock movement ledger and a reconciled current-balance projection.
+- FEFO eligibility and deterministic allocation contract for future stock-out operations.
+- Shop Default and Product-specific expiry-alert days.
+- Low-stock and expiry alert queries.
+- Authorization, audit, idempotency, tenant isolation, locking and automated test contracts.
+
+### Explicitly excluded
+- Product selection or stock deduction in the existing Sale form (Inventory Phase 4).
+- Camera/mobile/laptop scanning (Phase 5).
+- Customer/Supplier returns, manual adjustments, damaged/expired write-offs and old Sale revision (Phase 6).
+- Inventory reporting screens beyond the minimum stock/expiry alert surfaces required by this phase (Phase 7).
+- Supplier payable accounts, supplier Payments, purchase accounting, tax/GST, landed-cost allocation and financial ledger integration.
+- Any change to Customer balances, Sales amounts, Payments, Payment allocations, financial ledger, late-fee/interest calculations or settlements.
+- Production migration, backfill, deployment or release.
+
+## 2. Domain and source-of-truth boundaries
+
+Inventory remains a dedicated domain under `App\\Modules\\Inventory`. Financial remains authoritative for Customer Sales, Payments, allocations, ledger entries, late fees and balance projections.
+
+- Purchase posting changes Inventory stock only.
+- Opening Stock changes Inventory stock only.
+- Batch cost is inventory valuation metadata only.
+- Stock movements are never Financial ledger entries or Payment allocations.
+- No Phase 3 operation may create a Customer Payment or mutate a Customer account.
+- Existing amount-based Sale API and Sale posting behavior remain unchanged.
+
+The immutable `stock_movements` table is the stock quantity source of truth. Batch remaining quantity and any product-level aggregate are projections maintained in the same database transaction. Reconciliation must be able to recompute each batch balance from its movement history and detect projection drift.
+
+## 3. Approved business rules
+
+| Area | Rule |
+|---|---|
+| Stock quantity precision | `DECIMAL(18,3)`; values beyond three fractional places are rejected, not silently rounded |
+| Batch unit cost | Per Product Unit, `DECIMAL(18,4)`; non-negative |
+| Expiry requirement | If Product.expiry_applicable is true, every newly received Batch requires an expiry date |
+| Expiry boundary | Batch remains valid through its expiry date in the Shop timezone; it is expired starting the following local calendar day |
+| FEFO | Earliest expiry date, then earliest received timestamp/date, then lowest Batch ID |
+| No-expiry batches | Eligible after all dated, non-expired batches for stock-out allocation; this fallback is deterministic |
+| Negative stock | Reject the complete stock-out operation if eligible quantity is insufficient; no partial commit |
+| Purchase states | Draft and Posted; Draft does not affect stock; Posted is immutable |
+| Supplier | Optional; supplier payable/accounting and supplier Payments are excluded |
+| Opening Stock | Multiple documents per Shop are allowed; a specific Product-Batch may receive its Opening Stock only once |
+| Low-stock threshold | Alert when non-expired available quantity is less than or equal to Product.minimum_stock_qty |
+| Expiry alert | Shop default plus optional Product-specific override; initial Shop default is 30 days |
+| Permissions | Owner/Manager may create and post Opening Stock and Purchase; Staff is view-only for stock, purchases and alerts |
+| Corrections | Posted records are not edited/deleted; correction requires a separately audited compensating movement/workflow (manual adjustment UX is Phase 6) |
+
+## 4. Expiry alert configuration
+
+### Shop default
+
+Add a shop-scoped Inventory Settings record (one row per Shop) with:
+- `shop_id` unique and tenant-safe.
+- `default_expiry_alert_days` unsigned positive integer, default `30`.
+- actor/timestamps consistent with existing audit conventions.
+
+The value is configurable by Owner/Manager. Validation should impose a documented safe upper bound (recommended 3650 days) to avoid invalid or impractical values.
+
+### Product override
+
+Add nullable `products.expiry_alert_days`:
+- `NULL` means inherit the Shop default.
+- Positive integer means use this Product-specific alert window.
+- Product UI should expose “Shop Default” or “Custom Days”.
+- The effective value is computed at read time; do not copy the Shop default onto each Product.
+
+Effective window:
+
+`effective_days = product.expiry_alert_days ?? inventory_settings.default_expiry_alert_days`
+
+Changing the Shop default therefore affects only Products inheriting the default. Custom Product settings remain unchanged.
+
+Expiry alerts are informational only. They do not extend batch validity. Expired batches remain ineligible for normal stock-out regardless of alert configuration.
+
+Alert classification uses the Shop's local calendar date:
+- Expired: expiry date is before today's Shop-local date.
+- Expiring soon: expiry date is from today through today + effective alert days, inclusive.
+- Safe: expiry date is later than that window.
+- Products with expiry not applicable may still have a batch expiry date if captured, but the Product's applicability rule governs whether a date is mandatory.
+
+## 5. Logical data model
+
+Names are proposed logical names; final Laravel migration names and column conventions must match the repository. Every tenant-owned table carries `shop_id`, a composite unique key `(shop_id, id)`, and composite foreign keys for tenant-owned references. Use InnoDB and explicit indexes.
+
+### 5.1 `suppliers`
+- `id, shop_id, name, phone nullable, notes nullable, is_active, created_by, updated_by, timestamps`.
+- Supplier is optional on Purchase.
+- No balances, credit terms, supplier payment, or payable ledger in Phase 3.
+- Deactivation must not erase historical Purchase references.
+
+### 5.2 `inventory_settings`
+- `id, shop_id, default_expiry_alert_days, created_by, updated_by, timestamps`.
+- Unique `shop_id`; provision default 30 days when a Shop first uses Inventory settings.
+- All reads resolve settings for CurrentShop; client-supplied shop IDs are ignored.
+
+### 5.3 `purchases`
+- `id, shop_id, supplier_id nullable, document_number, purchase_date, status, notes nullable, posted_at nullable, posted_by nullable, created_by, updated_by, timestamps`.
+- Status: `draft` or `posted`.
+- Document number unique per Shop.
+- Draft may be edited by authorized Owner/Manager.
+- Posting is a one-way state transition; posted header and lines are immutable.
+- No total amount is posted to Financial. A display-only purchase value may be derived from quantity × unit cost.
+
+### 5.4 `purchase_items`
+- `id, shop_id, purchase_id, product_id, batch_id nullable until posting, batch_code nullable, quantity DECIMAL(18,3), unit_cost DECIMAL(18,4), manufacturing_date nullable, expiry_date nullable, timestamps`.
+- A Purchase may contain multiple lines and Products.
+- A Product may occur on multiple lines only when the lines represent distinct batches; duplicate same-batch lines should be consolidated or rejected.
+- Product Unit is read from Product Master at entry/posting time; no unit conversion is supported in Phase 3.
+- Quantity must be greater than zero; unit cost must be non-negative.
+- For expiry-applicable Products, expiry date is required.
+
+### 5.5 `opening_stock_documents` and `opening_stock_items`
+- Header: `id, shop_id, document_number, stock_date, status, notes nullable, posted_at, posted_by, created_by, timestamps`.
+- Item: `id, shop_id, opening_stock_document_id, product_id, batch_id nullable until posting, batch_code nullable, quantity DECIMAL(18,3), unit_cost DECIMAL(18,4), manufacturing_date nullable, expiry_date nullable, timestamps`.
+- Multiple documents per Shop are permitted.
+- Each item creates or references one concrete Product-Batch identity. Opening quantity is accepted once for that batch identity; a later receipt for the same batch is a separate receipt movement, not a second opening entry.
+- Draft does not affect stock. Posted document and items are immutable.
+- Opening Stock is an Inventory baseline event, not a Customer balance or Financial opening balance.
+
+### 5.6 `product_batches`
+- `id, shop_id, product_id, batch_code nullable, received_at, manufacturing_date nullable, expiry_date nullable, unit_cost DECIMAL(18,4), created_from_type, created_from_id, created_from_line_id, created_by, timestamps`.
+- A Batch belongs to exactly one Product and one Shop.
+- Batch identity must be stable. Where a manufacturer batch code exists, enforce uniqueness for the normalized Product + batch code within the Shop. If no manufacturer code exists, assign an internal batch identifier.
+- A Batch is created only as part of posting an Opening Stock or Purchase receipt.
+- Batch metadata is not silently rewritten after posting; corrections use compensating/audited records.
+- Product Unit is inherited from Product Master; changing a Product Unit is blocked once any stock movement exists for that Product.
+
+### 5.7 `stock_movements`
+- `id, shop_id, product_id, batch_id, movement_type, direction, quantity DECIMAL(18,3), effective_at, source_type, source_id, source_line_id, idempotency_key, actor_id, metadata JSON nullable, created_at`.
+- Quantity is always positive; direction is `in` or `out`.
+- Phase 3 movement types include `opening_stock_in` and `purchase_in`. Reserve future types for Phase 4/6 without implementing their workflows now.
+- Source references identify the originating posted document line. Unique source-line/movement-type constraints prevent duplicate posting.
+- Movement rows are append-only: no update/delete. Corrections are new compensating movements with explicit source/reason in a later approved workflow.
+- Add indexes for `(shop_id, product_id, effective_at, id)`, `(shop_id, batch_id, effective_at, id)`, and source/idempotency lookup.
+- Do not rely on polymorphic references alone for tenant safety; validate source ownership in the application transaction and use concrete foreign keys where practical.
+
+### 5.8 Balance projections
+- `product_batches.remaining_qty DECIMAL(18,3)` may be maintained as a locked projection, or use a dedicated `stock_balances` table keyed by `(shop_id, batch_id)`.
+- One projection strategy must be selected during implementation; do not maintain duplicate competing balances.
+- Update projection in the same transaction as the movement insert.
+- Reconciliation formula per batch: `opening + SUM(in movements) - SUM(out movements) = remaining quantity`.
+- Product available quantity is derived from non-expired batch balances; never treat the projection as more authoritative than movement history.
+
+## 6. Posting workflows
+
+### 6.1 Purchase
+1. Owner/Manager creates a Draft Purchase and adds one or more Product/batch lines.
+2. Validate CurrentShop, active Product, current Product Unit, quantity precision, non-negative cost, batch identity and expiry rules.
+3. Posting request carries an idempotency key.
+4. Begin DB transaction; lock affected Product rows in ascending ID order.
+5. Revalidate Product activity, Unit, expiry applicability and all line values under lock.
+6. Create or resolve Batch identities; insert one `purchase_in` movement per posted line.
+7. Update batch balance projection in the same transaction.
+8. Mark Purchase and all lines Posted with actor/time; append audit event; commit.
+9. Any failure rolls back the document state, batches, movements, balances and audit event together.
+
+### 6.2 Opening Stock
+The same transactional posting pattern applies, with `opening_stock_in` as the movement type. The application must enforce one opening event for each Product-Batch identity. Multiple Opening Stock documents are allowed for distinct batches. A later quantity correction is not a second Opening Stock entry; it requires a separately approved Stock Adjustment workflow.
+
+### 6.3 Draft and Posted rules
+- Drafts may be edited or discarded by Owner/Manager, with audit for meaningful changes.
+- Only Draft can transition to Posted.
+- A repeated Post request with the same idempotency key returns the original result and creates no additional movement.
+- A second distinct Post request against an already Posted document is rejected as a state conflict.
+- Posted headers, lines, batch receipt facts and movements are immutable.
+
+## 7. FEFO and stock availability contract
+
+Phase 3 establishes the reusable batch eligibility/allocation service contract; Phase 4 will invoke it when Sale product lines are integrated.
+
+Eligible batches for a Product:
+1. Belong to CurrentShop and requested Product.
+2. Have positive remaining quantity.
+3. Are not expired as of Shop-local date.
+4. Are ordered by expiry date ascending, then received timestamp ascending, then Batch ID ascending.
+5. Batches without expiry date sort after dated, non-expired batches.
+
+Allocation accepts Product + requested quantity and returns an ordered list of batch/quantity slices. It must not mutate stock unless invoked inside a later approved stock-out transaction. If aggregate eligible quantity is insufficient, return a domain-level insufficient-stock result and make no changes. Multi-product allocation must be deterministic and all-or-nothing.
+
+## 8. Low-stock and expiry alert queries
+
+- Low-stock quantity = sum of positive remaining quantities from non-expired batches for the Product.
+- If Product.minimum_stock_qty is NULL, no low-stock alert is generated.
+- Alert when available quantity is less than or equal to the configured threshold.
+- Expiry alert is batch-specific and uses Product override or Shop default.
+- Alert queries are strictly shop-scoped and must exclude inactive Products from future Sale selection; whether inactive Products remain visible in historical stock/alert screens must preserve audit visibility.
+- Alerts are derived/read-only; they do not create stock movements.
+
+## 9. Permissions and audit
+
+| Action | Owner | Manager | Staff |
+|---|---:|---:|---:|
+| View Products, batches, stock and alerts | Yes | Yes | Yes |
+| View Purchase / Opening Stock history | Yes | Yes | Yes |
+| Create/edit Draft Purchase | Yes | Yes | No |
+| Post Purchase | Yes | Yes | No |
+| Create/edit Draft Opening Stock | Yes | Yes | No |
+| Post Opening Stock | Yes | Yes | No |
+| Manage Inventory Settings | Yes | Yes | No |
+| Manage Suppliers | Yes | Yes | No |
+
+All writes derive `shop_id` from CurrentShop. Every route and service validates actor role and ownership; hidden UI controls are not authorization. Audit records include actor, Shop, action, entity, before/after values or event metadata, reason where applicable, and timestamp. Stock movement history is append-only.
+
+## 10. Transaction safety, lock order and idempotency
+
+- Use MySQL 8.4 / InnoDB transactions.
+- For multi-Product documents, lock Product rows in ascending Product ID order.
+- Then lock existing Batch rows in deterministic FEFO order (expiry, received_at, ID) when allocating stock out.
+- Do not lock Customer or CustomerAccount during Phase 3; no Financial service is called.
+- All stock mutations, movement inserts, projection updates, document state transitions and audit writes commit or roll back together.
+- Implement Inventory-specific idempotency; do not expand or alter Financial IdempotencyService allowlists as a shortcut.
+- Retry only recognized deadlock/serialization failures with a bounded retry count consistent with repository conventions.
+- Validate quantity precision before persistence; never round a quantity silently.
+- Database constraints must enforce positive movement quantity, valid direction/status and tenant-safe foreign keys wherever supported by MySQL 8.4.
+- Avoid inconsistent lock ordering between Purchase/Opening Stock posting and future Sale stock-out. Phase 4 must reuse the same Product-first ordering and document cross-domain lock order before code changes.
+
+## 11. Product Master lifecycle guards
+
+- Product Unit cannot change after the Product has any stock movement/batch history; no unit conversion is in scope.
+- Product deactivation must not erase stock. A Product with positive stock cannot be deactivated until a separately approved stock disposition workflow exists; until then, block deactivation and explain why.
+- Turning Expiry Applicable ON requires all existing batches to have expiry dates; otherwise block and direct the operator to resolve them through an approved correction path.
+- Turning Expiry Applicable OFF does not delete existing expiry dates; expiry-based sale eligibility remains enforced for batches that carry an expiry date.
+- A Product with stock cannot be hard-deleted.
+- Product-specific expiry alert days can be changed without changing batch validity or movement history.
+
+## 12. API contract outline
+
+Exact route names follow current API conventions during implementation. Proposed operations:
+
+| Operation | Method | Contract |
+|---|---|---|
+| Inventory settings read/update | GET / PATCH | Return Shop default; Owner/Manager may update positive day count |
+| Supplier directory/manage | GET / POST / PATCH | Shop-scoped; Owner/Manager writes |
+| Purchase directory/create | GET / POST | Paginated, searchable; create Draft |
+| Purchase detail/update | GET / PATCH | Draft only; tenant-scoped |
+| Purchase post | POST | Idempotency key; atomic stock-in |
+| Opening Stock directory/create | GET / POST | Create Draft document |
+| Opening Stock detail/update | GET / PATCH | Draft only |
+| Opening Stock post | POST | Idempotency key; one opening per Product-Batch |
+| Batch directory/detail | GET | Shop-scoped; filters by Product, expiry and availability |
+| Stock availability | GET | Available, expired and total quantities clearly distinguished |
+| Low-stock alerts | GET | Threshold and non-expired quantity |
+| Expiry alerts | GET | Expired / expiring-soon / safe classification |
+| Stock reconciliation | GET | Read-only discrepancy report; no automatic repair |
+
+All list endpoints require pagination and server-side search/filtering. All write endpoints validate role, tenant ownership, state transition and idempotency. API response quantities use decimal strings to avoid floating-point ambiguity.
+
+## 13. Test and acceptance plan
+
+### Schema and tenant integrity
+- Every tenant-owned table has shop-scoped unique/FK constraints.
+- Cross-Shop Supplier, Product, Purchase, Batch and source references are rejected.
+- MySQL 8.4 migration tests verify InnoDB, decimal precision, check constraints and indexes.
+
+### Purchase and Opening Stock
+- Draft creation/edit does not affect stock.
+- Posting adds exactly the line quantity to the correct batch.
+- Multiple products and batches post atomically.
+- Invalid line or failure injection rolls back document, batch, movement, projection and audit.
+- Multiple Opening Stock documents work for distinct Product-Batch identities.
+- Duplicate Opening Stock for the same Product-Batch is rejected.
+- Posted document edit/delete and duplicate posting are rejected.
+- Repeated same idempotency key does not duplicate movements.
+
+### Batch, expiry and FEFO
+- Expiry-required Product rejects missing expiry.
+- Expiry date is valid through Shop-local expiry date and expired the following day.
+- FEFO order and tie-breakers are deterministic.
+- Expired batches are excluded; no-expiry batches follow dated eligible batches.
+- Partial-batch allocation spans batches correctly.
+- Insufficient stock rejects the complete allocation with no partial mutation.
+- Shop timezone boundaries are tested.
+
+### Alerts and Product guards
+- Shop default starts at 30 days.
+- Product NULL override inherits Shop default.
+- Product custom days override Shop default.
+- Changing Shop default affects inherited Products only.
+- Low-stock threshold uses non-expired available quantity and <= comparison.
+- Product Unit change, deactivation and Expiry Applicable transitions obey stock-history guards.
+
+### Authorization, concurrency and reconciliation
+- Staff can read but cannot create/edit/post/manage settings/suppliers.
+- Owner/Manager can perform permitted operations.
+- Cross-Shop access returns safe denial/not-found behavior.
+- Concurrent posting of same document cannot duplicate stock.
+- Concurrent receipts and future stock-outs cannot produce negative balances.
+- Multi-Product operations use deterministic Product lock order.
+- Movement sum reconciles to batch projection; deliberate projection corruption is detected.
+- All inventory tests run against MySQL 8.4, not SQLite-only substitutes.
+
+## 14. Implementation sequence proposal
+
+1. Migration/model foundation: settings, suppliers, purchase/opening documents and lines, batches, movements and chosen balance projection.
+2. Domain services: quantity validation, batch identity, movement writer, inventory idempotency and audit.
+3. Purchase Draft/Post workflow.
+4. Opening Stock Draft/Post workflow.
+5. Read APIs: batches, available stock, low-stock and expiry alerts.
+6. FEFO eligibility/allocation service contract (no Sale integration).
+7. Reconciliation command/read API and MySQL concurrency tests.
+8. UI, pagination, filters, responsive states and browser acceptance.
+9. Documentation/status closeout and CI acceptance.
+
+## 15. Decisions reserved for implementation planning
+
+The business baseline above is approved for detailed design. Before implementation, the Product Owner must review these technical choices where the repository implementation may constrain them:
+- Whether batch balances live on `product_batches.remaining_qty` or a dedicated `stock_balances` projection (choose exactly one).
+- Exact normalized batch-code uniqueness behavior for blank/manufacturer batch codes.
+- Exact document-number generation format.
+- Exact route names and response envelopes.
+- Maximum permitted alert days (3650 recommended).
+- Whether Supplier phone/notes fields are needed in the first UI.
+- Whether Purchase unit cost may be zero (design permits zero; confirm if business wants strictly positive cost).
+
+No code, migration, database mutation, production backfill, deployment or release is authorized by this design document. A separate explicit Product Owner instruction is required to begin implementation.
