@@ -206,7 +206,6 @@ class ProductMasterApiTest extends TestCase
         $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertForbidden();
     }
 
-
     public function test_product_expiry_alert_override_is_validated_and_returned(): void
     {
         $shop = Shop::factory()->create();
