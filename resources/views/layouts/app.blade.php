@@ -59,7 +59,7 @@
                 <div class="sidebar-user">
                     <span class="user-avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
                     <span class="sidebar-user-details"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role === \App\Models\User::ROLE_OWNER ? 'दुकान मालिक' : (auth()->user()->role === \App\Models\User::ROLE_MANAGER ? 'प्रबंधक' : 'कर्मचारी') }}</small></span>
-                    @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
+                    @if (in_array(auth()->user()->role, [\App\Models\User::ROLE_OWNER, \App\Models\User::ROLE_MANAGER], true))->user()->role === \App\Models\User::ROLE_OWNER)
                         <button type="button" class="sidebar-settings-button" aria-label="सेटिंग्स खोलें" :aria-expanded="settingsOpen.toString()" @click.stop="settingsOpen = !settingsOpen">
                             <i class="ti ti-settings"></i>
                         </button>
