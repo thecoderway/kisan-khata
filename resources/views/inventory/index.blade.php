@@ -4,7 +4,8 @@
 @section('page-title', 'उत्पाद')
 
 @section('content')
-<div data-inventory-workspace="products">\n<div class="page-heading">
+<div data-inventory-workspace="products">
+<div class="page-heading">
     <div>
         <span class="eyebrow">INVENTORY · PRODUCT MASTER</span>
         <h1>उत्पाद</h1>
@@ -35,7 +36,7 @@
     </div>
 </section>
 
-
+</div>
 @endsection
 
 @push('drawers')
