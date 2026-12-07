@@ -83,6 +83,7 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::post('/inventory/opening-stocks/{openingStock}/post', [InventoryDocumentController::class, 'postOpeningStock']);
             Route::get('/inventory/batches', [InventoryStockController::class, 'batches']);
             Route::get('/inventory/stock-movements', [InventoryStockController::class, 'movements']);
+            Route::get('/inventory/reconciliation', [InventoryStockController::class, 'reconciliation']);
             Route::get('/inventory/alerts/low-stock', [InventoryStockController::class, 'lowStockAlerts']);
             Route::get('/inventory/alerts/expiry', [InventoryStockController::class, 'expiryAlerts']);
             Route::get('/inventory/settings', [InventoryStockController::class, 'settings']);
