@@ -42,6 +42,7 @@ class SaveProduct
         return DB::transaction(function () use ($actor, $product, $data, $ip, $agent): Product {
             $product = Product::query()->lockForUpdate()->findOrFail($product->getKey());
             $this->assertReferences($data, $product);
+            $this->assertStockHistoryAllowsChanges($product, $data);
             $old = $product->only(self::AUDITED_FIELDS);
             $product->fill($this->normalize($data));
             $dirty = array_keys(array_intersect_key($product->getDirty(), array_flip(self::AUDITED_FIELDS)));
@@ -72,6 +73,16 @@ class SaveProduct
                 return $product;
             }
 
+            if (! $active && DB::table('product_batches')
+                ->where('shop_id', $product->shop_id)
+                ->where('product_id', $product->id)
+                ->where('remaining_qty', '>', 0)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'मौजूदा stock शून्य किए बिना product निष्क्रिय नहीं किया जा सकता।',
+                ]);
+            }
+
             $old = ['is_active' => $product->is_active];
             $product->forceFill(['is_active' => $active, 'updated_by' => $actor->getKey()]);
             $product->save();
@@ -84,6 +95,31 @@ class SaveProduct
 
             return $product;
         });
+    }
+
+    private function assertStockHistoryAllowsChanges(Product $product, array $data): void
+    {
+        $hasBatches = DB::table('product_batches')
+            ->where('shop_id', $product->shop_id)
+            ->where('product_id', $product->id)
+            ->exists();
+
+        if (! $hasBatches) {
+            return;
+        }
+
+        if (array_key_exists('unit_id', $data) && (int) $data['unit_id'] !== (int) $product->unit_id) {
+            throw ValidationException::withMessages([
+                'unit_id' => 'Stock history बनने के बाद product की इकाई नहीं बदली जा सकती।',
+            ]);
+        }
+
+        if (array_key_exists('expiry_applicable', $data)
+            && (bool) $data['expiry_applicable'] !== (bool) $product->expiry_applicable) {
+            throw ValidationException::withMessages([
+                'expiry_applicable' => 'Batch history बनने के बाद expiry tracking setting नहीं बदली जा सकती।',
+            ]);
+        }
     }
 
     private function normalize(array $data): array
