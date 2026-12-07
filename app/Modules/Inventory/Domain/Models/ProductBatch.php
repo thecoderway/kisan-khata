@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCurrentShop;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Builders\ImmutableProductBatchBuilder;
 use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
