@@ -13,7 +13,7 @@ class SaveProduct
 {
     private const AUDITED_FIELDS = [
         'category_id', 'unit_id', 'product_code', 'name', 'selling_price',
-        'minimum_stock_qty', 'expiry_applicable', 'is_active',
+        'minimum_stock_qty', 'expiry_applicable', 'expiry_alert_days', 'is_active',
     ];
 
     public function create(User $actor, array $data, ?string $ip, ?string $agent): Product
