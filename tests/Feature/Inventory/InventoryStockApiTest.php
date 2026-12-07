@@ -123,7 +123,6 @@ class InventoryStockApiTest extends TestCase
             ->assertJsonValidationErrors(['default_expiry_alert_days']);
     }
 
-
     public function test_product_expiry_override_controls_expiring_batch_filter(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00');
