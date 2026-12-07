@@ -16,9 +16,31 @@ class UnitController extends Controller
     public function index(Request $request)
     {
         Gate::authorize('viewAny', Product::class);
+        $validated = $request->validate([
+            'status' => ['nullable', IlluminateValidationRule::in(['active', 'inactive', 'all'])],
+            'q' => ['nullable', 'string', 'max:100'],
+            'pageSize' => ['nullable', 'integer', IlluminateValidationRule::in([10, 20, 50, 100])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
         $query = Unit::query()->orderBy('unit_group')->orderBy('name');
-        if ($request->user()->can('manageInventoryUnits') === false || $request->boolean('include_inactive') === false) {
-            $query->where('is_active', true);
+        $status = $validated['status'] ?? ($request->boolean('include_inactive') ? 'all' : 'active');
+        if (! $request->user()->can('manageInventoryUnits')) {
+            $status = 'active';
+        }
+        if ($status !== 'all') {
+            $query->where('is_active', $status === 'active');
+        }
+        if (($validated['q'] ?? '') !== '') {
+            $term = '%'.trim($validated['q']).'%';
+            $query->where(function ($builder) use ($term): void {
+                $builder->where('name', 'like', $term)
+                    ->orWhere('unit_code', 'like', $term)
+                    ->orWhere('unit_group', 'like', $term);
+            });
+        }
+
+        if (isset($validated['pageSize'])) {
+            return UnitResource::collection($query->paginate((int) $validated['pageSize']));
         }
 
         return UnitResource::collection($query->get());
