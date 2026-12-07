@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Domain\Models;
 use App\Models\Concerns\BelongsToCurrentShop;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Builders\ImmutableStockMovementBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -52,6 +53,21 @@ class StockMovement extends Model
     public function newEloquentBuilder($query): ImmutableStockMovementBuilder
     {
         return new ImmutableStockMovementBuilder($query);
+    }
+
+    protected function performInsert(Builder $query)
+    {
+        if ($query instanceof ImmutableStockMovementBuilder) {
+            $query->allowModelLifecycleInsert(true);
+        }
+
+        try {
+            return parent::performInsert($query);
+        } finally {
+            if ($query instanceof ImmutableStockMovementBuilder) {
+                $query->allowModelLifecycleInsert(false);
+            }
+        }
     }
 
     protected static function booted(): void
