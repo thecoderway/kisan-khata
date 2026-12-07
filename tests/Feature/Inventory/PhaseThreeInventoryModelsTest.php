@@ -99,7 +99,7 @@ class PhaseThreeInventoryModelsTest extends TestCase
             'identity_key' => 'LOT-001',
             'received_at' => now(),
             'unit_cost' => '25.5000',
-            'remaining_qty' => '10.000',
+            'remaining_qty' => '0.000',
             'created_from_type' => 'purchase',
             'created_from_id' => $purchase->id,
             'created_from_line_id' => $item->id,
@@ -108,6 +108,8 @@ class PhaseThreeInventoryModelsTest extends TestCase
 
         $item->batch_id = $batch->id;
         $item->save();
+
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
 
         $this->assertTrue($purchase->supplier->is($supplier));
         $this->assertTrue($item->product->is($product));
@@ -210,12 +212,14 @@ class PhaseThreeInventoryModelsTest extends TestCase
             'identity_key' => 'OPEN-001',
             'received_at' => now(),
             'unit_cost' => '0.0000',
-            'remaining_qty' => '5.000',
+            'remaining_qty' => '0.000',
             'created_from_type' => 'opening_stock',
             'created_from_id' => 1,
             'created_from_line_id' => 1,
             'created_by' => $user->id,
         ]);
+
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
 
         $movement = StockMovement::query()->create([
             'product_id' => $product->id,
@@ -230,6 +234,27 @@ class PhaseThreeInventoryModelsTest extends TestCase
             'actor_id' => $user->id,
             'created_at' => now(),
         ]);
+
+        DB::transaction(function () use ($batch): void {
+            $batch->synchronizeRemainingQtyFromLedger('5.000');
+        });
+
+        $this->assertSame('5.000', $batch->fresh()->remaining_qty);
+
+        try {
+            $batch->remaining_qty = '4.000';
+            $batch->save();
+            $this->fail('Direct product batch balance update should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Product batch balances can only be synchronized from the stock movement ledger.', $exception->getMessage());
+        }
+
+        try {
+            ProductBatch::query()->whereKey($batch->id)->update(['remaining_qty' => '4.000']);
+            $this->fail('Bulk product batch balance update should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('model lifecycle', $exception->getMessage());
+        }
 
         try {
             $movement->quantity = '4.000';
@@ -276,6 +301,26 @@ class PhaseThreeInventoryModelsTest extends TestCase
                 'created_at' => now(),
             ]);
             $this->fail('Bulk stock movement insert should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Stock movements must be created through model lifecycle operations.', $exception->getMessage());
+        }
+
+        try {
+            StockMovement::query()->insertGetId([
+                'shop_id' => $movement->shop_id,
+                'product_id' => $product->id,
+                'batch_id' => $batch->id,
+                'movement_type' => StockMovement::TYPE_OPENING_STOCK_IN,
+                'direction' => 'in',
+                'quantity' => '1.000',
+                'effective_at' => now(),
+                'source_type' => 'opening_stock',
+                'source_id' => 3,
+                'source_line_id' => 3,
+                'actor_id' => $user->id,
+                'created_at' => now(),
+            ]);
+            $this->fail('Direct stock movement insertGetId should be rejected.');
         } catch (LogicException $exception) {
             $this->assertSame('Stock movements must be created through model lifecycle operations.', $exception->getMessage());
         }
