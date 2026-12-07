@@ -16,6 +16,7 @@ use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Models\Supplier;
 use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
 use App\Modules\Inventory\Domain\Services\InventoryAlertQueryService;
+use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
 use Carbon\Carbon;
