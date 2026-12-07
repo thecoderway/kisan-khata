@@ -773,5 +773,5 @@ class PhaseThreeInventoryModelsTest extends TestCase
         } finally {
             app(CurrentShop::class)->set($shop);
         }
-     }
+    }
 }
