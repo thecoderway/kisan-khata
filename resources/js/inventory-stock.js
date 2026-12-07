@@ -1,0 +1,197 @@
+const root = document.querySelector('[data-inventory-stock]');
+if (root) {
+    const api = '/api/v1/inventory';
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
+    const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
+    const feedback = root.querySelector('#stock-feedback');
+    const canManage = root.dataset.canManage === '1';
+    let products = [], currentKind = 'purchase', currentDocument = null;
+
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+    const money = value => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(Number(value || 0));
+    const notify = (message, error = false) => window.dispatchEvent(new CustomEvent('kk-toast:show', {detail:{message, variant:error?'error':'success'}}));
+    async function call(path, options = {}) {
+        const response = await fetch(api + path, {credentials:'same-origin', ...options, headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf,...(options.headers || {})}});
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(Object.values(payload.errors || {}).flat()[0] || payload.message || 'अनुरोध पूरा नहीं हो सका।');
+        return payload;
+    }
+    const open = title => drawer?.dispatchEvent(new CustomEvent('kk-drawer:open', {detail:{title,width:'wide'}}));
+    const close = () => drawer?.dispatchEvent(new CustomEvent('kk-drawer:close'));
+    const today = () => new Date().toLocaleDateString('en-CA');
+
+    function table(headers, rows, empty = 'कोई रिकॉर्ड नहीं मिला।') {
+        return rows.length
+            ? '<table class="table table-vcenter card-table"><thead><tr>' + headers.map(x=>'<th>'+x+'</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+            : '<div class="p-4 text-secondary">' + empty + '</div>';
+    }
+
+    function documentRows(items, kind) {
+        return items.map(doc => {
+            const date = kind === 'purchase' ? doc.purchase_date : doc.stock_date;
+            const actions = canManage && doc.status === 'draft'
+                ? '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-edit="'+doc.id+'" data-kind="'+kind+'">संपादित</button><button class="btn btn-sm btn-primary" data-doc-post="'+doc.id+'" data-kind="'+kind+'">Post करें</button>'
+                : '';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td>'+esc(doc.items_count)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+        });
+    }
+
+    async function loadDocuments(kind) {
+        const panel = root.querySelector('[data-stock-panel="'+(kind==='purchase'?'purchases':'opening')+'"]');
+        const target = panel.querySelector('[data-stock-documents]');
+        const status = panel.querySelector('[data-doc-status]')?.value || 'all';
+        const path = kind === 'purchase' ? '/purchases' : '/opening-stocks';
+        const payload = await call(path+'?status='+encodeURIComponent(status)+'&pageSize=50');
+        const rows = documentRows(payload.data || [], kind);
+        target.innerHTML = table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows);
+    }
+
+    async function loadBatches() {
+        const panel = root.querySelector('[data-stock-panel="batches"]');
+        const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
+        const payload = await call('/batches?'+params);
+        const rows = (payload.data || []).map(batch => '<tr><td>'+esc(batch.product.name)+'</td><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>');
+        panel.querySelector('[data-stock-batches]').innerHTML = table(['उत्पाद','बैच कोड','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'],rows);
+    }
+
+    async function loadMovements() {
+        const panel = root.querySelector('[data-stock-panel="movements"]');
+        const params = new URLSearchParams({pageSize:'100'});
+        const from = panel.querySelector('[data-movement-from]').value;
+        const to = panel.querySelector('[data-movement-to]').value;
+        if(from) params.set('from',from);
+        if(to) params.set('to',to);
+        const payload = await call('/stock-movements?'+params);
+        const labels = {opening_stock_in:'ओपनिंग स्टॉक',purchase_in:'खरीद',sale_out:'बिक्री',adjustment_in:'समायोजन (+)',adjustment_out:'समायोजन (-)',damage_out:'क्षति',expiry_out:'समाप्ति',customer_return_in:'ग्राहक वापसी',supplier_return_out:'सप्लायर वापसी'};
+        const rows = (payload.data || []).map(m => '<tr><td>'+esc(new Date(m.effective_at).toLocaleString('en-IN'))+'</td><td>'+esc(m.product.name)+'</td><td>'+esc(m.batch.batch_code || '—')+'</td><td>'+esc(labels[m.movement_type] || m.movement_type)+'</td><td>'+esc(m.direction==='in'?'आवक':'जावक')+'</td><td class="text-end">'+esc(m.quantity)+'</td><td>'+esc(m.actor?.name || '—')+'</td></tr>');
+        panel.querySelector('[data-stock-movements]').innerHTML = table(['तारीख','उत्पाद','बैच','प्रकार','दिशा','मात्रा','कर्मचारी'],rows);
+    }
+
+    async function loadAlerts() {
+        const panel = root.querySelector('[data-stock-panel="alerts"] [data-stock-alerts]');
+        const [low, expiry] = await Promise.all([call('/alerts/low-stock'), call('/alerts/expiry')]);
+        const lowRows = (low.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
+        const expiryRows = (expiry.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
+        panel.innerHTML = '<h3 class="h4">कम स्टॉक</h3>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'कम स्टॉक की कोई चेतावनी नहीं।')+'<h3 class="h4 mt-4">समाप्ति चेतावनी</h3>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'समाप्ति की कोई चेतावनी नहीं।');
+    }
+
+    async function loadSettings() {
+        const payload = await call('/settings');
+        const field = root.querySelector('[data-stock-settings] [name="default_expiry_alert_days"]');
+        if(field) field.value = payload.data.default_expiry_alert_days;
+    }
+
+    async function refresh(kind = null) {
+        try {
+            const active = kind || root.querySelector('[data-stock-panel]:not(.d-none)')?.dataset.stockPanel || 'purchases';
+            if (active === 'purchases') await loadDocuments('purchase');
+            else if (active === 'opening') await loadDocuments('opening');
+            else if (active === 'batches') await loadBatches();
+            else if (active === 'movements') await loadMovements();
+            else if (active === 'alerts') await loadAlerts();
+            else if (active === 'settings') await loadSettings();
+        } catch(error) { notify(error.message, true); }
+    }
+
+    function itemMarkup(item = {}) {
+        const options = products.map(p => '<option value="'+p.id+'" '+(Number(p.id)===Number(item.product_id || item.product?.id)?'selected':'')+'>'+esc(p.name)+' ('+esc(p.unit?.name || '')+')</option>').join('');
+        return '<div class="border rounded p-3 mb-3" data-stock-item><div class="d-flex justify-content-between align-items-center mb-2"><strong>उत्पाद / बैच</strong><button type="button" class="btn btn-sm btn-outline-danger" data-item-remove>हटाएँ</button></div><div class="row g-2"><div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+options+'</select></div><div class="col-md-6"><label class="form-label">बैच कोड</label><input class="form-control" name="batch_code" maxlength="255" value="'+esc(item.batch_code || '')+'"></div><div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div><div class="col-md-4"><label class="form-label">इकाई लागत (₹) *</label><input class="form-control" name="unit_cost" type="number" min="0" step="0.0001" required value="'+esc(item.unit_cost || '0.0000')+'"></div><div class="col-md-4"><label class="form-label">निर्माण तारीख</label><input class="form-control" name="manufacturing_date" type="date" value="'+esc(item.manufacturing_date || '')+'"></div><div class="col-md-4"><label class="form-label">समाप्ति तारीख</label><input class="form-control" name="expiry_date" type="date" value="'+esc(item.expiry_date || '')+'"></div></div></div>';
+    }
+
+    async function loadProducts() {
+        const payload = await call('/products?status=active&pageSize=100');
+        products = payload.data || [];
+    }
+
+    function documentForm(kind, doc = null) {
+        currentKind = kind;
+        currentDocument = doc;
+        const isPurchase = kind === 'purchase';
+        const dateName = isPurchase ? 'purchase_date' : 'stock_date';
+        const title = isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक';
+        const items = doc?.items || [{}];
+        drawerContent.innerHTML = '<form id="inventory-stock-document-form" class="d-grid gap-3"><div class="row g-3"><div class="col-md-6"><label class="form-label">'+title+' तारीख *</label><input class="form-control" type="date" name="'+dateName+'" required value="'+esc(doc?.[dateName] || today())+'"></div>'+(isPurchase?'<div class="col-md-6"><label class="form-label">सप्लायर (वैकल्पिक)</label><input class="form-control" name="supplier_id" type="number" min="1" placeholder="सप्लायर ID" value="'+esc(doc?.supplier?.id || '')+'"></div>':'')+'</div><div data-stock-items>'+items.map(itemMarkup).join('')+'</div><button type="button" class="btn btn-outline-secondary" data-item-add><i class="ti ti-plus me-1"></i> एक और उत्पाद जोड़ें</button><div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2">'+esc(doc?.notes || '')+'</textarea></div></form>';
+        open(doc ? title+' संपादित करें' : 'नई '+title);
+    }
+
+    async function createDocument(kind) {
+        await loadProducts();
+        documentForm(kind);
+    }
+
+    root.querySelectorAll('[data-stock-tab]').forEach(button => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-stock-tab]').forEach(x=>{x.classList.toggle('btn-primary',x===button);x.classList.toggle('btn-outline-secondary',x!==button);});
+        root.querySelectorAll('[data-stock-panel]').forEach(x=>x.classList.toggle('d-none',x.dataset.stockPanel!==button.dataset.stockTab));
+        refresh(button.dataset.stockTab);
+    }));
+    root.querySelectorAll('[data-stock-create]').forEach(button => button.addEventListener('click', () => createDocument(button.dataset.stockCreate).catch(e=>notify(e.message,true))));
+    root.querySelectorAll('[data-stock-refresh]').forEach(button => button.addEventListener('click', () => refresh()));
+    root.querySelectorAll('[data-doc-status]').forEach(select => select.addEventListener('change', () => loadDocuments(select.closest('[data-stock-panel]').dataset.stockPanel==='purchases'?'purchase':'opening').catch(e=>notify(e.message,true))));
+    root.querySelectorAll('[data-batch-expiry],[data-batch-availability],[data-movement-from],[data-movement-to]').forEach(el => el.addEventListener('change', () => refresh()));
+
+    root.addEventListener('click', async event => {
+        const post = event.target.closest('[data-doc-post]');
+        const edit = event.target.closest('[data-doc-edit]');
+        try {
+            if(post) {
+                const kind = post.dataset.kind, type = kind==='purchase'?'purchases':'opening-stocks';
+                if(!window.confirm('इस दस्तावेज़ को Post करने के बाद बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
+                await call('/'+type+'/'+post.dataset.docPost+'/post',{method:'POST',body:'{}'});
+                notify('दस्तावेज़ Post हो गया और स्टॉक अपडेट हो गया।');
+                await loadDocuments(kind);
+            }
+            if(edit) {
+                const kind=edit.dataset.kind, type=kind==='purchase'?'purchases':'opening-stocks';
+                await loadProducts();
+                const payload=await call('/'+type+'/'+edit.dataset.docEdit);
+                documentForm(kind,payload.data);
+            }
+        } catch(error) { notify(error.message,true); }
+    });
+
+    drawerContent?.addEventListener('click', event => {
+        if(event.target.closest('[data-item-add]')) drawerContent.querySelector('[data-stock-items]').insertAdjacentHTML('beforeend',itemMarkup());
+        if(event.target.closest('[data-item-remove]')) {
+            const items=drawerContent.querySelectorAll('[data-stock-item]');
+            if(items.length>1) event.target.closest('[data-stock-item]').remove();
+            else notify('कम-से-कम एक उत्पाद आवश्यक है।',true);
+        }
+    });
+
+    document.addEventListener('submit', async event => {
+        const form=event.target.closest('#inventory-stock-document-form');
+        if(!form) return;
+        event.preventDefault();
+        const button=drawer?.querySelector('[data-stock-save]');
+        if(button) button.disabled=true;
+        try {
+            const dateName=currentKind==='purchase'?'purchase_date':'stock_date';
+            const data={[dateName]:form.elements.namedItem(dateName).value,notes:form.elements.namedItem('notes').value,items:Array.from(form.querySelectorAll('[data-stock-item]')).map(row=>({
+                product_id:Number(row.querySelector('[name="product_id"]').value),
+                batch_code:row.querySelector('[name="batch_code"]').value || null,
+                quantity:row.querySelector('[name="quantity"]').value,
+                unit_cost:row.querySelector('[name="unit_cost"]').value,
+                manufacturing_date:row.querySelector('[name="manufacturing_date"]').value || null,
+                expiry_date:row.querySelector('[name="expiry_date"]').value || null,
+            }))};
+            if(currentKind==='purchase' && form.elements.namedItem('supplier_id').value) data.supplier_id=Number(form.elements.namedItem('supplier_id').value);
+            const type=currentKind==='purchase'?'purchases':'opening-stocks';
+            const editing=Boolean(currentDocument);
+            await call('/'+type+(editing?'/'+currentDocument.id:''),{method:editing?'PUT':'POST',body:JSON.stringify(data)});
+            close();
+            notify(editing?'Draft अपडेट हो गया।':'Draft सेव हो गया।');
+            await loadDocuments(currentKind);
+        } catch(error) { notify(error.message,true); }
+        finally { if(button) button.disabled=false; }
+    });
+
+    root.querySelector('[data-stock-settings]')?.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const days=Number(event.currentTarget.elements.default_expiry_alert_days.value);
+        try { await call('/settings',{method:'PUT',body:JSON.stringify({default_expiry_alert_days:days})}); notify('सेटिंग सेव हो गई।'); }
+        catch(error) { notify(error.message,true); }
+    });
+
+    refresh('purchases');
+}
