@@ -15,7 +15,7 @@ use LogicException;
 class InventoryAlertQueryService
 {
     /**
-     * @return \Illuminate\Support\Collection<int, array{product: \App\Modules\Inventory\Domain\Models\Product, available_quantity: string, minimum_stock_qty: int}>
+     * @return Collection<int, array{product: Product, available_quantity: string, minimum_stock_qty: int}>
      */
     public function lowStockAlerts(): Collection
     {
@@ -57,7 +57,7 @@ class InventoryAlertQueryService
     /**
      * Return positive-stock batches that are expired or within their effective alert window.
      *
-     * @return Collection<int, array{product: Product, batch: \App\Modules\Inventory\Domain\Models\ProductBatch, status: string, effective_alert_days: int, days_until_expiry: int}>
+     * @return Collection<int, array{product: Product, batch: ProductBatch, status: string, effective_alert_days: int, days_until_expiry: int}>
      */
     public function expiryAlerts(): Collection
     {
@@ -108,7 +108,7 @@ class InventoryAlertQueryService
     {
         $shop = app(CurrentShop::class)->require();
 
-        if (!$shop instanceof \App\Models\Shop) {
+        if (!$shop instanceof Shop) {
             throw new LogicException('A current shop context is required for inventory alerts.');
         }
 
