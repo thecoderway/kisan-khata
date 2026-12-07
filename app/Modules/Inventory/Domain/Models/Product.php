@@ -57,6 +57,12 @@ class Product extends Model
         return $this->hasMany(ProductBarcode::class)->whereNull('removed_at');
     }
 
+    /** @return HasMany<ProductBatch, $this> */
+    public function batches(): HasMany
+    {
+        return $this->hasMany(ProductBatch::class)->orderBy('received_at')->orderBy('id');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
