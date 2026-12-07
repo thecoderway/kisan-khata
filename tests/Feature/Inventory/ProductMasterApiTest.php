@@ -218,7 +218,7 @@ class ProductMasterApiTest extends TestCase
         $this->getJson('/api/v1/product-categories?q=खाद&pageSize=10&page=1')
             ->assertOk()
             ->assertJsonPath('data.0.name', 'खाद')
-            ->assertJsonPath('meta.per_page', 10);
+            ->assertJsonPath('per_page', 10);
 
         $this->getJson('/api/v1/units?q=kg&pageSize=10&page=1')
             ->assertOk()
