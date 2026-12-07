@@ -20,7 +20,7 @@ class UnitController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', Rule::in(['active', 'inactive', 'all'])],
             'q' => ['nullable', 'string', 'max:100'],
-            'pageSize' => ['nullable', 'integer', IlluminateValidationRule::in([10, 20, 50, 100])],
+            'pageSize' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $query = Unit::query()->orderBy('unit_group')->orderBy('name');
