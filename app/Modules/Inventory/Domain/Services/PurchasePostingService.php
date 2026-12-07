@@ -16,8 +16,7 @@ class PurchasePostingService
 {
     public function __construct(
         private readonly StockMovementPostingService $movements,
-    ) {
-    }
+    ) {}
 
     public function post(int $purchaseId, int $actorId): Purchase
     {
