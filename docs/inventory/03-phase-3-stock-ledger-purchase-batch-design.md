@@ -1,6 +1,6 @@
 # Inventory Phase 3 — Stock Ledger, Purchase and Batch Management Design
 
-**Status:** DESIGN SPECIFICATION — Product Owner approved for design/documentation; implementation not authorized  
+**Status:** IMPLEMENTATION AUTHORIZED — Phase 3 implementation in progress  
 **Workstream:** Inventory Initiative (separate from official Kisan Khata roadmap numbering)  
 **Baseline:** Inventory Phase 1 audit and Phase 2 Product Master on `main`  
 **Date:** 2026-12-07
