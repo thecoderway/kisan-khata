@@ -17,6 +17,7 @@
     <div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="स्टॉक प्रबंधन अनुभाग">
         <button class="btn btn-primary" type="button" data-stock-tab="purchases">खरीद</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="opening">ओपनिंग स्टॉक</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="suppliers">सप्लायर</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="batches">बैच / उपलब्ध स्टॉक</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="movements">स्टॉक हिसाब</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="alerts">चेतावनियाँ</button>
@@ -47,6 +48,17 @@
         </div>
         <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
         <div class="table-responsive" data-stock-documents></div>
+    </section>
+
+    <section class="content-card d-none" data-stock-panel="suppliers">
+        <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h2 class="h3 mb-0">सप्लायर</h2><p class="text-secondary mb-0 small">खरीद में वैकल्पिक सप्लायर का रिकॉर्ड रखें।</p></div>
+            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
+                <button type="button" class="btn btn-primary" data-supplier-add><i class="ti ti-plus me-1"></i> नया सप्लायर</button>
+            @endcan
+        </div>
+        <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" style="max-width:320px" type="search" placeholder="सप्लायर खोजें" data-supplier-search><select class="form-select" style="max-width:180px" data-supplier-status><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="all">सभी</option></select></div>
+        <div class="table-responsive" data-stock-suppliers></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="batches">
