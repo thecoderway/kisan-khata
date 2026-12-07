@@ -8,7 +8,6 @@ use App\Modules\Inventory\Domain\Models\OpeningStockItem;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\PurchaseItem;
-use App\Modules\Inventory\Domain\Models\Supplier;
 use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
 use App\Modules\Inventory\Domain\Services\OpeningStockPostingService;
 use App\Modules\Inventory\Domain\Services\PurchasePostingService;
