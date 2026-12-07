@@ -71,9 +71,9 @@ class PurchasePostingService
                 $quantity = (string) $item->getRawOriginal('quantity');
                 $unitCost = (string) $item->getRawOriginal('unit_cost');
 
-                if (!preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity)
+                if (preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity) !== 1
                     || (float) $quantity <= 0
-                    || !preg_match('/^(?:0|[1-9]\d{0,13})(?:\.\d{1,4})?$/', $unitCost)) {
+                    || preg_match('/^(?:0|[1-9]\d{0,13})(?:\.\d{1,4})?$/', $unitCost) !== 1) {
                     throw ValidationException::withMessages([
                         'items' => 'Quantity या unit cost का format मान्य नहीं है।',
                     ]);
