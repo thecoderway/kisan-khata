@@ -13,13 +13,28 @@ use LogicException;
  */
 class ImmutableInventoryBuilder extends InventoryOwnedBuilder
 {
+    private bool $modelLifecycleMutation = false;
+
+    public function allowModelLifecycleMutation(bool $allow): void
+    {
+        $this->modelLifecycleMutation = $allow;
+    }
+
     public function update(array $values)
     {
+        if ($this->modelLifecycleMutation) {
+            return parent::update($values);
+        }
+
         throw new LogicException('Inventory documents and lines must be changed through model lifecycle operations.');
     }
 
     public function delete($id = null)
     {
+        if ($this->modelLifecycleMutation) {
+            return parent::delete($id);
+        }
+
         throw new LogicException('Inventory documents and lines cannot be bulk deleted.');
     }
 
