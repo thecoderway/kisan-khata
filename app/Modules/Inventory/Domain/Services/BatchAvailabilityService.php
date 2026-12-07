@@ -2,7 +2,6 @@
 
 namespace App\Modules\Inventory\Domain\Services;
 
-use App\Models\Shop;
 use App\Modules\Inventory\Domain\Exceptions\InsufficientStockException;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
@@ -91,7 +90,7 @@ class BatchAvailabilityService
     private function resolveProduct(Product|int $product): Product
     {
         if ($product instanceof Product) {
-            if (! $product->exists || (int) $product->shop_id !== (int) app(CurrentShop::class)->id()) {
+            if (!$product->exists || (int) $product->shop_id !== (int) app(CurrentShop::class)->id()) {
                 throw new LogicException('The product does not belong to the current shop.');
             }
 
