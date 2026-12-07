@@ -468,7 +468,7 @@ class PhaseThreeInventoryModelsTest extends TestCase
                 $user->id,
             );
             $this->fail('Stock quantities beyond three decimal places must be rejected.');
-        } catch (\InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException $exception) {
             $this->assertSame('Stock quantities must be non-negative and have at most three decimal places.', $exception->getMessage());
         }
 
