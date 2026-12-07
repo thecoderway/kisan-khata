@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class InventoryStockController extends Controller
 {
-    public function batches(Request $request): JsonResponse
+    public function batches(Request $request, InventoryAlertQueryService $alerts): JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
 
@@ -50,9 +50,11 @@ class InventoryStockController extends Controller
         } elseif ($expiry === 'expired') {
             $query->whereDate('expiry_date', '<', $today);
         } elseif ($expiry === 'expiring') {
-            $days = (int) (InventorySetting::query()->value('default_expiry_alert_days') ?? 30);
-            $query->whereDate('expiry_date', '>=', $today)
-                ->whereDate('expiry_date', '<=', CarbonImmutable::parse($today)->addDays($days)->toDateString());
+            $batchIds = $alerts->expiryAlerts()
+                ->filter(fn (array $alert): bool => $alert['status'] === 'expiring_soon')
+                ->map(fn (array $alert): int => (int) $alert['batch']->id)
+                ->all();
+            $query->whereIn('id', $batchIds);
         }
 
         $pageSize = (int) ($validated['pageSize'] ?? 20);
