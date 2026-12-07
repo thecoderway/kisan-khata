@@ -23,6 +23,16 @@ class ImmutableStockMovementBuilder extends InventoryOwnedBuilder
         throw new LogicException('Stock movements are immutable.');
     }
 
+    public function insert(array $values)
+    {
+        throw new LogicException('Stock movements must be created through model lifecycle operations.');
+    }
+
+    public function insertOrIgnore(array $values)
+    {
+        throw new LogicException('Stock movements must be created through model lifecycle operations.');
+    }
+
     public function increment($column, $amount = 1, array $extra = [])
     {
         throw new LogicException('Stock movements are immutable.');
