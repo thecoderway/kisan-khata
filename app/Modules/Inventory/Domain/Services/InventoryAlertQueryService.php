@@ -107,7 +107,7 @@ class InventoryAlertQueryService
     {
         $shop = app(CurrentShop::class)->require();
 
-        if (! $shop instanceof \App\Models\Shop) {
+        if (!$shop instanceof \App\Models\Shop) {
             throw new LogicException('A current shop context is required for inventory alerts.');
         }
 
