@@ -269,12 +269,12 @@ return new class extends Migration
         if ($driver === 'mysql') {
             DB::statement('ALTER TABLE inventory_settings ADD CONSTRAINT inv_settings_alert_days_check CHECK (default_expiry_alert_days BETWEEN 1 AND 3650)');
             DB::statement('ALTER TABLE product_batches ADD CONSTRAINT batches_unit_cost_check CHECK (unit_cost >= 0), ADD CONSTRAINT batches_remaining_check CHECK (remaining_qty >= 0)');
-            DB::statement('ALTER TABLE purchases ADD CONSTRAINT purchases_status_check CHECK (status IN (''draft'', ''posted''))');
+            DB::statement("ALTER TABLE purchases ADD CONSTRAINT purchases_status_check CHECK (status IN ('draft', 'posted'))");
             DB::statement('ALTER TABLE purchase_items ADD CONSTRAINT purchase_items_quantity_check CHECK (quantity > 0), ADD CONSTRAINT purchase_items_cost_check CHECK (unit_cost >= 0)');
-            DB::statement('ALTER TABLE opening_stock_documents ADD CONSTRAINT opening_docs_status_check CHECK (status IN (''draft'', ''posted''))');
+            DB::statement("ALTER TABLE opening_stock_documents ADD CONSTRAINT opening_docs_status_check CHECK (status IN ('draft', 'posted'))");
             DB::statement('ALTER TABLE opening_stock_items ADD CONSTRAINT opening_items_quantity_check CHECK (quantity > 0), ADD CONSTRAINT opening_items_cost_check CHECK (unit_cost >= 0)');
-            DB::statement('ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_quantity_check CHECK (quantity > 0), ADD CONSTRAINT stock_movements_direction_check CHECK (direction IN (''in'', ''out'')), ADD CONSTRAINT stock_movements_type_check CHECK (movement_type IN (''opening_stock_in'', ''purchase_in'', ''sale_out'', ''customer_return_in'', ''supplier_return_out'', ''adjustment_in'', ''adjustment_out'', ''damage_out'', ''expiry_out''))');
-            DB::statement('ALTER TABLE inventory_idempotency_keys ADD CONSTRAINT inv_idem_status_check CHECK (status IN (''IN_PROGRESS'', ''COMPLETED'', ''FAILED''))');
+            DB::statement("ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_quantity_check CHECK (quantity > 0), ADD CONSTRAINT stock_movements_direction_check CHECK (direction IN ('in', 'out')), ADD CONSTRAINT stock_movements_type_check CHECK (movement_type IN ('opening_stock_in', 'purchase_in', 'sale_out', 'customer_return_in', 'supplier_return_out', 'adjustment_in', 'adjustment_out', 'damage_out', 'expiry_out'))");
+            DB::statement("ALTER TABLE inventory_idempotency_keys ADD CONSTRAINT inv_idem_status_check CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED'))");
         }
     }
 
