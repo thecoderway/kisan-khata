@@ -64,7 +64,7 @@
                             <i class="ti ti-settings"></i>
                         </button>
                         <div class="sidebar-settings-menu" x-cloak x-show="settingsOpen" x-transition.origin.bottom.right @click.outside="settingsOpen = false" @keydown.escape.window="settingsOpen = false">
-                            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+                            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                                 <a href="{{ route('shop-profile.edit') }}" @click="settingsOpen = false; sidebarOpen = false">
                                     <i class="ti ti-building-store"></i><span>दुकान की जानकारी</span>
                                 </a>
