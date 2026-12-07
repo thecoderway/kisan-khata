@@ -774,4 +774,80 @@ class PhaseThreeInventoryModelsTest extends TestCase
             app(CurrentShop::class)->set($shop);
         }
     }
+
+    public function test_purchase_posting_creates_batch_and_inbound_movement_atomically_and_is_idempotent(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $purchase = Purchase::query()->create([
+            'document_number' => 'PUR-2026-000010',
+            'purchase_date' => '2026-12-07',
+            'status' => Purchase::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ]);
+
+        $item = PurchaseItem::query()->create([
+            'purchase_id' => $purchase->id,
+            'product_id' => $product->id,
+            'batch_code' => 'LOT-POST-001',
+            'quantity' => '12.500',
+            'unit_cost' => '20.0000',
+        ]);
+
+        $service = app(PurchasePostingService::class);
+        $posted = $service->post($purchase->id, $user->id);
+
+        $this->assertSame(Purchase::STATUS_POSTED, $posted->status);
+        $this->assertNotNull($posted->posted_at);
+        $this->assertSame($user->id, (int) $posted->posted_by);
+        $this->assertSame(1, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
+        $this->assertSame('12.500', ProductBatch::query()->where('product_id', $product->id)->where('identity_key', 'LOT-POST-001')->value('remaining_qty'));
+        $this->assertNotNull($item->fresh()->batch_id);
+
+        $service->post($purchase->id, $user->id);
+
+        $this->assertSame(1, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
+        $this->assertSame('12.500', ProductBatch::query()->where('product_id', $product->id)->where('identity_key', 'LOT-POST-001')->value('remaining_qty'));
+    }
+
+    public function test_purchase_posting_rolls_back_all_stock_when_any_line_is_invalid(): void
+    {
+        [, $user, $product] = $this->shopContext();
+        $product->forceFill(['expiry_applicable' => true])->save();
+
+        $purchase = Purchase::query()->create([
+            'document_number' => 'PUR-2026-000011',
+            'purchase_date' => '2026-12-07',
+            'status' => Purchase::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ]);
+
+        PurchaseItem::query()->create([
+            'purchase_id' => $purchase->id,
+            'product_id' => $product->id,
+            'batch_code' => 'LOT-ROLLBACK-001',
+            'quantity' => '5.000',
+            'unit_cost' => '10.0000',
+            'expiry_date' => '2027-01-01',
+        ]);
+
+        PurchaseItem::query()->create([
+            'purchase_id' => $purchase->id,
+            'product_id' => $product->id,
+            'batch_code' => 'LOT-ROLLBACK-002',
+            'quantity' => '3.000',
+            'unit_cost' => '10.0000',
+            'expiry_date' => null,
+        ]);
+
+        try {
+            app(PurchasePostingService::class)->post($purchase->id, $user->id);
+            $this->fail('A purchase line without required expiry must fail posting.');
+        } catch (\\Illuminate\\Validation\\ValidationException) {
+            $this->assertSame(Purchase::STATUS_DRAFT, $purchase->fresh()->status);
+            $this->assertSame(0, ProductBatch::query()->where('product_id', $product->id)->count());
+            $this->assertSame(0, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
+        }
+    }
+
 }
