@@ -2,7 +2,6 @@
 
 namespace App\Modules\Inventory\Domain\Models\Builders;
 
-use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
 /**
