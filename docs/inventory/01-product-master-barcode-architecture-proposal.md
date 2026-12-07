@@ -1,10 +1,10 @@
 # Inventory Initiative — Product Master and Barcode Architecture
 
-**Document status:** APPROVED — Product Owner approval recorded  
+**Document status:** APPROVED — Product Owner approval recorded; implementation delivered  
 **Workstream:** Inventory Initiative (separate from the official Kisan Khata roadmap numbering)  
-**Audit baseline:** `main` at `d7a24f685c9df34f15b28b33396937a6b6d1209f`  
-**Scope covered:** Inventory Audit follow-up and Inventory Phase 2 — Product Master + Barcode Management  
-**Implementation status:** Not started. This document does not authorize migrations, application code, or production data changes.
+**Audit baseline:** Inventory Phase 1 audit completed; latest implementation verification on `main` commit `1a18ea7eff765904f0920fb88215a83d5279a037`  
+**Scope covered:** Inventory Phase 1 Existing Project Audit, architecture boundary, and Inventory Phase 2 Product Master + Barcode Management  
+**Implementation status:** Inventory Phase 1 COMPLETE; Inventory Phase 2 COMPLETE / accepted for delivered scope. Inventory Phase 3 is not started.
 
 ## 1. Numbering and authority
 
@@ -310,3 +310,18 @@ The Product Owner has approved the overall Product Master + Barcode architecture
 - `docs/decisions/ADR-0010-user-lifecycle-and-role-permissions.md`
 - `docs/decisions/ADR-0013-asynchronous-action-drawer-form-submission.md`
 - `docs/decisions/ADR-0014-application-wide-right-side-drawer-standard.md`
+
+
+## 12. Delivered implementation status — 2026-12-07
+
+Inventory Phase 1 audit and Inventory Phase 2 Product Master + Barcode Management are complete for their approved scopes. The detailed Phase 1 findings and current Financial/Inventory integration boundaries are recorded in `00-phase-1-existing-project-audit.md`.
+
+The Product Master implementation is present on `main` commit `1a18ea7eff765904f0920fb88215a83d5279a037`. It includes shop-scoped Products, Categories, Units and Barcodes; standard Hindi Unit provisioning; Owner/Manager write permissions and Staff read-only access; Product/Barcode APIs and workspace UI; search by Product Name, Product Code and Barcode; audited lifecycle operations; and tenant-safe database relationships.
+
+Verification:
+- Exact `main` CI run [47781739471](https://github.com/thecoderway/kisan-khata/actions/runs/47781739471) completed successfully.
+- `ProductMasterApiTest` contains eight feature test cases in the merged code; exact-head CI passed.
+- Product Owner confirmed the final searchable Category and Unit selectors and Product Master UI behavior.
+- Product Owner supplied local verification: clean/synchronized `main`, no pending migrations, cache clear successful and Vite production build successful.
+
+The delivered scope does **not** include Opening Stock, Purchase, Batches, Stock Ledger/Movements, FEFO, stock deduction, expiry enforcement, alerts based on actual stock, returns, adjustments, camera scanning, QR pairing or Sale Form integration. Those remain in their assigned later Inventory phases. No production deployment is claimed.
