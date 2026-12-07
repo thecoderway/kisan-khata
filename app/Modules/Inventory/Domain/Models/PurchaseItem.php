@@ -34,6 +34,12 @@ class PurchaseItem extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (PurchaseItem $item): void {
+            if ($item->purchase()->where('status', Purchase::STATUS_POSTED)->exists()) {
+                throw new LogicException('Items cannot be added to a posted purchase.');
+            }
+        });
+
         static::updating(function (PurchaseItem $item): void {
             if ($item->purchase()->where('status', Purchase::STATUS_POSTED)->exists()) {
                 throw new LogicException('Items of a posted purchase are immutable.');
