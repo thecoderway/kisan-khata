@@ -13,6 +13,22 @@ use LogicException;
  */
 class ImmutableStockMovementBuilder extends InventoryOwnedBuilder
 {
+    private bool $modelLifecycleInsert = false;
+
+    public function allowModelLifecycleInsert(bool $allow): void
+    {
+        $this->modelLifecycleInsert = $allow;
+    }
+
+    public function insertGetId(array $values, $sequence = null)
+    {
+        if (! $this->modelLifecycleInsert) {
+            throw new LogicException('Stock movements must be created through model lifecycle operations.');
+        }
+
+        return parent::insertGetId($values, $sequence);
+    }
+
     public function update(array $values)
     {
         throw new LogicException('Stock movements are immutable.');
