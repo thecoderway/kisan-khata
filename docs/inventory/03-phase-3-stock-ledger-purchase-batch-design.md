@@ -71,13 +71,13 @@ Add a shop-scoped Inventory Settings record (one row per Shop) with:
 - `default_expiry_alert_days` unsigned positive integer, default `30`.
 - actor/timestamps consistent with existing audit conventions.
 
-The value is configurable by Owner/Manager. Validation should impose a documented safe upper bound (recommended 3650 days) to avoid invalid or impractical values.
+The value is configurable by Owner/Manager. Validate `default_expiry_alert_days` within the inclusive range 1–3650.
 
 ### Product override
 
 Add nullable `products.expiry_alert_days`:
 - `NULL` means inherit the Shop default.
-- Positive integer means use this Product-specific alert window.
+- Integer from 1 through 3650 means use this Product-specific alert window.
 - Product UI should expose “Shop Default” or “Custom Days”.
 - The effective value is computed at read time; do not copy the Shop default onto each Product.
 
@@ -123,7 +123,7 @@ Names are proposed logical names; final Laravel migration names and column conve
 - A Purchase may contain multiple lines and Products.
 - A Product may occur on multiple lines only when the lines represent distinct batches; duplicate same-batch lines should be consolidated or rejected.
 - Product Unit is read from Product Master at entry/posting time; no unit conversion is supported in Phase 3.
-- Quantity must be greater than zero; unit cost must be non-negative.
+- Quantity must be greater than zero; unit cost may be zero but must not be negative.
 - For expiry-applicable Products, expiry date is required.
 
 ### 5.5 `opening_stock_documents` and `opening_stock_items`
@@ -137,7 +137,7 @@ Names are proposed logical names; final Laravel migration names and column conve
 ### 5.6 `product_batches`
 - `id, shop_id, product_id, batch_code nullable, received_at, manufacturing_date nullable, expiry_date nullable, unit_cost DECIMAL(18,4), created_from_type, created_from_id, created_from_line_id, created_by, timestamps`.
 - A Batch belongs to exactly one Product and one Shop.
-- Batch identity must be stable. Where a manufacturer batch code exists, enforce uniqueness for the normalized Product + batch code within the Shop. If no manufacturer code exists, assign an internal batch identifier.
+- Batch identity must be stable. For a manufacturer batch code, trim leading/trailing whitespace only; preserve case and all remaining characters. Enforce case-sensitive uniqueness for the resulting Product + batch code within the Shop. The same code may be used by a different Product. If the trimmed code is empty or no manufacturer code is supplied, assign an internal generated batch identifier.
 - A Batch is created only as part of posting an Opening Stock or Purchase receipt.
 - Batch metadata is not silently rewritten after posting; corrections use compensating/audited records.
 - Product Unit is inherited from Product Master; changing a Product Unit is blocked once any stock movement exists for that Product.
@@ -318,15 +318,19 @@ All list endpoints require pagination and server-side search/filtering. All writ
 8. UI, pagination, filters, responsive states and browser acceptance.
 9. Documentation/status closeout and CI acceptance.
 
-## 15. Decisions reserved for implementation planning
+## 15. Final technical decisions and remaining implementation planning
 
-The business baseline above is approved for detailed design. Before implementation, the Product Owner must review these technical choices where the repository implementation may constrain them:
-- Whether batch balances live on `product_batches.remaining_qty` or a dedicated `stock_balances` projection (choose exactly one).
-- Exact normalized batch-code uniqueness behavior for blank/manufacturer batch codes.
-- Exact document-number generation format.
+The Product Owner has explicitly approved the following final technical decisions:
+
+1. **Batch balance projection:** use `product_batches.remaining_qty DECIMAL(18,3)`; movement history remains the source of truth. Update both atomically. Do not add a separate `stock_balances` table.
+2. **Manufacturer batch code:** trim leading/trailing whitespace only; preserve case and remaining characters; enforce case-sensitive uniqueness within the same Product and Shop. The same code may appear on a different Product. Blank/missing manufacturer codes receive an internal generated batch identifier.
+3. **Document numbers:** Purchase uses `PUR-YYYY-000001`; Opening Stock uses `OPN-YYYY-000001`. Sequences are separate per Shop, document type and calendar year. Generated numbers are immutable.
+4. **Expiry alert days:** valid inclusive range is 1–3650 days. Shop default starts at 30 days; Product `NULL` inherits the Shop default.
+5. **Purchase unit cost:** zero is allowed; negative values are rejected. Cost precision remains `DECIMAL(18,4)` per Product Unit.
+
+The following details remain for implementation planning and repository-level design review:
 - Exact route names and response envelopes.
-- Maximum permitted alert days (3650 recommended).
 - Whether Supplier phone/notes fields are needed in the first UI.
-- Whether Purchase unit cost may be zero (design permits zero; confirm if business wants strictly positive cost).
+- Exact sequence-allocation mechanism and concurrency constraints for document numbers.
 
 No code, migration, database mutation, production backfill, deployment or release is authorized by this design document. A separate explicit Product Owner instruction is required to begin implementation.
