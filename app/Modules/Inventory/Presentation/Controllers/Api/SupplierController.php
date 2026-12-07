@@ -3,7 +3,6 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Modules\Inventory\Application\InventoryAudit;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\Supplier;
