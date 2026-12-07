@@ -260,6 +260,6 @@ class StockMovementPostingService
             throw new InvalidArgumentException('Stock quantities must be non-negative and have at most three decimal places.');
         }
 
-        return BigDecimal::of($quantity)->multipliedBy(1000)->toBigIntegerExact();
+        return BigInteger::of(BigDecimal::of($quantity)->multipliedBy(1000)->toScale(0)->toString());
     }
 }
