@@ -4,6 +4,8 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Inventory\Domain\Exceptions\InsufficientStockException;
+use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
 use App\Modules\Inventory\Domain\Models\OpeningStockItem;
 use App\Modules\Inventory\Domain\Models\Product;
@@ -12,8 +14,11 @@ use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\PurchaseItem;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Models\Supplier;
+use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
+use App\Modules\Inventory\Domain\Services\InventoryAlertQueryService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -47,6 +52,36 @@ class PhaseThreeInventoryModelsTest extends TestCase
         ]);
 
         return [$shop, $user, $product];
+    }
+
+    private function receiveBatch(Product $product, User $user, string $code, string $quantity, ?string $expiryDate, int $lineId, ?string $receivedAt = null): ProductBatch
+    {
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => $code,
+            'identity_key' => $code,
+            'received_at' => $receivedAt ?? now(),
+            'expiry_date' => $expiryDate,
+            'unit_cost' => '10.0000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => $lineId,
+            'created_from_line_id' => $lineId,
+            'created_by' => $user->id,
+        ]);
+
+        app(StockMovementPostingService::class)->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            $quantity,
+            now(),
+            'purchase',
+            $lineId,
+            $lineId,
+            $user->id,
+        );
+
+        return $batch->fresh();
     }
 
     public function test_inventory_models_are_scoped_to_the_current_shop(): void
@@ -556,6 +591,103 @@ class PhaseThreeInventoryModelsTest extends TestCase
 
         $this->assertSame('8.000', $batch->fresh()->remaining_qty);
         $this->assertSame(1, StockMovement::query()->where('batch_id', $batch->id)->count());
+    }
+
+    public function test_fefo_allocation_uses_expiry_then_received_time_then_batch_id_and_excludes_expired_batches(): void
+    {
+        [$shop, $user, $product] = $this->shopContext();
+        $shop->timezone = 'Asia/Kolkata';
+        $shop->save();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-07 12:00:00', 'Asia/Kolkata'));
+
+        try {
+            $laterExpiry = $this->receiveBatch($product, $user, 'FEFO-LATE', '4.000', '2026-12-20', 501);
+            $olderReceipt = $this->receiveBatch($product, $user, 'FEFO-EARLY-RECEIPT', '3.000', '2026-12-10', 502, '2026-12-01 09:00:00');
+            $newerReceipt = $this->receiveBatch($product, $user, 'FEFO-NEW-RECEIPT', '5.000', '2026-12-10', 503, '2026-12-02 09:00:00');
+            $noExpiry = $this->receiveBatch($product, $user, 'FEFO-NO-EXPIRY', '6.000', null, 504);
+            $expired = $this->receiveBatch($product, $user, 'FEFO-EXPIRED', '9.000', '2026-12-06', 505);
+
+            $allocations = app(BatchAvailabilityService::class)->allocate($product, '9.500');
+
+            $this->assertSame(
+                [$olderReceipt->id, $newerReceipt->id, $laterExpiry->id],
+                array_map(fn (array $allocation): int => (int) $allocation['batch']->id, $allocations),
+            );
+            $this->assertSame(['3.000', '5.000', '1.500'], array_column($allocations, 'quantity'));
+            $this->assertNotContains($expired->id, array_map(fn (array $allocation): int => (int) $allocation['batch']->id, $allocations));
+            $this->assertSame('6.000', $noExpiry->remaining_qty);
+            $this->assertSame('3.000', $olderReceipt->fresh()->remaining_qty);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_fefo_allocation_is_read_only_and_throws_with_available_quantity_when_stock_is_insufficient(): void
+    {
+        [, $user, $product] = $this->shopContext();
+        $batch = $this->receiveBatch($product, $user, 'FEFO-SHORT', '2.125', null, 511);
+
+        try {
+            app(BatchAvailabilityService::class)->allocate($product, '3.000');
+            $this->fail('Allocation must reject a request larger than eligible stock.');
+        } catch (InsufficientStockException $exception) {
+            $this->assertSame($product->id, $exception->productId);
+            $this->assertSame('3.000', $exception->requestedQuantity);
+            $this->assertSame('2.125', $exception->availableQuantity);
+        }
+
+        $this->assertSame('2.125', $batch->fresh()->remaining_qty);
+        $this->assertSame(1, StockMovement::query()->where('batch_id', $batch->id)->count());
+    }
+
+    public function test_inventory_alerts_apply_shop_default_and_product_override_using_shop_local_date(): void
+    {
+        [$shop, $user, $product] = $this->shopContext();
+        $shop->timezone = 'Asia/Kolkata';
+        $shop->save();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-07 00:15:00', 'Asia/Kolkata'));
+
+        try {
+            InventorySetting::query()->create([
+                'default_expiry_alert_days' => 5,
+                'created_by' => $user->id,
+                'updated_by' => $user->id,
+            ]);
+
+            $product->minimum_stock_qty = 10;
+            $product->expiry_alert_days = null;
+            $product->save();
+
+            $soon = $this->receiveBatch($product, $user, 'ALERT-SOON', '4.000', '2026-12-12', 521);
+            $expired = $this->receiveBatch($product, $user, 'ALERT-EXPIRED', '2.000', '2026-12-06', 522);
+            $this->receiveBatch($product, $user, 'ALERT-OUTSIDE', '3.000', '2026-12-20', 523);
+            $this->receiveBatch($product, $user, 'ALERT-NO-EXPIRY', '1.000', null, 524);
+
+            $product->expiry_alert_days = 1;
+            $product->save();
+
+            $alerts = app(InventoryAlertQueryService::class);
+            $expiryRows = $alerts->expiryAlerts()->keyBy(fn (array $row): int => (int) $row['batch']->id);
+
+            $this->assertSame('expired', $expiryRows[$expired->id]['status']);
+            $this->assertSame('expiring_soon', $expiryRows[$soon->id]['status']);
+            $this->assertSame(1, $expiryRows[$soon->id]['effective_alert_days']);
+            $this->assertArrayNotHasKey($this->getBatchIdByCode('ALERT-OUTSIDE'), $expiryRows->all());
+
+            $lowStock = $alerts->lowStockAlerts()->firstWhere('product.id', $product->id);
+            $this->assertNotNull($lowStock);
+            $this->assertSame('8.000', $lowStock['available_quantity']);
+            $this->assertSame(10, $lowStock['minimum_stock_qty']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    private function getBatchIdByCode(string $code): int
+    {
+        return (int) ProductBatch::query()->where('batch_code', $code)->value('id');
     }
 
     public function test_stock_movement_quantity_conversion_supports_full_decimal_range_without_integer_overflow(): void
