@@ -11,8 +11,8 @@ use LogicException;
 
 class PurchaseItem extends Model
 {
-    use BelongsToCurrentShop;
     use AllowsInventoryModelLifecycleMutations;
+    use BelongsToCurrentShop;
 
     protected $fillable = [
         'purchase_id', 'product_id', 'batch_id', 'batch_code',
