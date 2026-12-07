@@ -16,6 +16,7 @@ use App\Modules\Financial\Presentation\Controllers\Api\PaymentCorrectionControll
 use App\Modules\Financial\Presentation\Controllers\Api\SaleController;
 use App\Modules\Inventory\Presentation\Controllers\Api\BarcodeController;
 use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
+use App\Modules\Inventory\Presentation\Controllers\Api\InventoryDocumentController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryStockController;
 use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
 use App\Modules\Inventory\Presentation\Controllers\Api\UnitController;
@@ -70,6 +71,16 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::post('/products/{product}/deactivate', [ProductController::class, 'deactivate']);
             Route::post('/products/{product}/barcodes', [BarcodeController::class, 'store']);
             Route::delete('/products/{product}/barcodes/{barcode}', [BarcodeController::class, 'destroy']);
+            Route::get('/inventory/purchases', [InventoryDocumentController::class, 'purchases']);
+            Route::post('/inventory/purchases', [InventoryDocumentController::class, 'createPurchase']);
+            Route::get('/inventory/purchases/{purchase}', [InventoryDocumentController::class, 'showPurchase']);
+            Route::put('/inventory/purchases/{purchase}', [InventoryDocumentController::class, 'updatePurchase']);
+            Route::post('/inventory/purchases/{purchase}/post', [InventoryDocumentController::class, 'postPurchase']);
+            Route::get('/inventory/opening-stocks', [InventoryDocumentController::class, 'openingStocks']);
+            Route::post('/inventory/opening-stocks', [InventoryDocumentController::class, 'createOpeningStock']);
+            Route::get('/inventory/opening-stocks/{openingStock}', [InventoryDocumentController::class, 'showOpeningStock']);
+            Route::put('/inventory/opening-stocks/{openingStock}', [InventoryDocumentController::class, 'updateOpeningStock']);
+            Route::post('/inventory/opening-stocks/{openingStock}/post', [InventoryDocumentController::class, 'postOpeningStock']);
             Route::get('/inventory/batches', [InventoryStockController::class, 'batches']);
             Route::get('/inventory/stock-movements', [InventoryStockController::class, 'movements']);
             Route::get('/inventory/alerts/low-stock', [InventoryStockController::class, 'lowStockAlerts']);
