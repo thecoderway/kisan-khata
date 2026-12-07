@@ -6,9 +6,7 @@ use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
 use App\Modules\Inventory\Domain\Models\Product;
-use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\Purchase;
-use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Tenancy\CurrentShop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -70,8 +68,8 @@ class InventoryDocumentApiTest extends TestCase
             ->assertJsonPath('data.document_number', 'PUR-2026-000001');
 
         $purchaseId = (int) $response->json('data.id');
-        $this->assertSame(0, ProductBatch::query()->count());
-        $this->assertSame(0, StockMovement::query()->count());
+        $this->assertSame(0, DB::table('product_batches')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->count());
 
         $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")
             ->assertOk()
@@ -81,8 +79,8 @@ class InventoryDocumentApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', Purchase::STATUS_POSTED);
 
-        $this->assertSame('12.500', ProductBatch::query()->value('remaining_qty'));
-        $this->assertSame(1, StockMovement::query()->count());
+        $this->assertSame('12.500', DB::table('product_batches')->where('shop_id', $owner->shop_id)->value('remaining_qty'));
+        $this->assertSame(1, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->count());
     }
 
     public function test_opening_stock_draft_posts_to_inventory_without_financial_side_effects(): void
@@ -98,14 +96,14 @@ class InventoryDocumentApiTest extends TestCase
             ->assertJsonPath('data.document_number', 'OPN-2026-000001');
 
         $documentId = (int) $response->json('data.id');
-        $this->assertSame(0, StockMovement::query()->count());
+        $this->assertSame(0, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->count());
 
         $this->postJson("/api/v1/inventory/opening-stocks/{$documentId}/post")
             ->assertOk()
             ->assertJsonPath('data.status', OpeningStockDocument::STATUS_POSTED);
 
-        $this->assertSame('12.500', ProductBatch::query()->value('remaining_qty'));
-        $this->assertSame(1, StockMovement::query()->where('source_type', 'opening_stock')->count());
+        $this->assertSame('12.500', DB::table('product_batches')->where('shop_id', $owner->shop_id)->value('remaining_qty'));
+        $this->assertSame(1, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->where('source_type', 'opening_stock')->count());
         $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
     }
