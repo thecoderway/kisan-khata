@@ -10,6 +10,7 @@ use App\Modules\Inventory\Presentation\Requests\UnitRequest;
 use App\Modules\Inventory\Presentation\Resources\UnitResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class UnitController extends Controller
 {
@@ -17,7 +18,7 @@ class UnitController extends Controller
     {
         Gate::authorize('viewAny', Product::class);
         $validated = $request->validate([
-            'status' => ['nullable', IlluminateValidationRule::in(['active', 'inactive', 'all'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive', 'all'])],
             'q' => ['nullable', 'string', 'max:100'],
             'pageSize' => ['nullable', 'integer', IlluminateValidationRule::in([10, 20, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
