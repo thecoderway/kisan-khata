@@ -20,6 +20,7 @@
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="batches">बैच / उपलब्ध स्टॉक</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="movements">स्टॉक हिसाब</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="alerts">चेतावनियाँ</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="reconciliation">स्टॉक मिलान</button>
         @can('create', App\Modules\Inventory\Domain\Models\Product::class)
             <button class="btn btn-outline-secondary" type="button" data-stock-tab="settings">सेटिंग</button>
         @endcan
@@ -63,6 +64,14 @@
     <section class="content-card d-none" data-stock-panel="alerts">
         <div class="content-card-header"><h2 class="h3 mb-0">स्टॉक चेतावनियाँ</h2></div>
         <div class="p-3" data-stock-alerts></div>
+    </section>
+
+    <section class="content-card d-none" data-stock-panel="reconciliation">
+        <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h2 class="h3 mb-0">स्टॉक मिलान</h2><p class="small text-secondary mb-0">स्टॉक हिसाब और उपलब्ध मात्रा का मिलान करें।</p></div>
+            <label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label>
+        </div>
+        <div class="p-3" data-stock-reconciliation></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="settings">
