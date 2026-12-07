@@ -1060,3 +1060,32 @@ This is the current delivery-status overlay for the phase descriptions above. Ol
 ### Delivery and merge gate
 
 Green CI is necessary but not sufficient for merge. The Product Owner must explicitly approve merging each PR. After merge, synchronize local `main`, remove the temporary feature branch locally and remotely, and confirm no unintended open PR remains.
+
+
+---
+
+## 27. Inventory Initiative — separate workstream status (2026-12-07)
+
+The Inventory Initiative uses its own phase numbering and does not replace or renumber the official Kisan Khata roadmap phases above.
+
+| Inventory phase | Scope | Status |
+|---|---|---|
+| Phase 1 | Existing Project Audit: Git/CI, database, Sales/Sale Revision/API, roles/tenant isolation, ledger/payment allocation/late-fee integration and safe architecture plan | **COMPLETE** — see `docs/inventory/00-phase-1-existing-project-audit.md` |
+| Phase 2 | Product Master and Barcode Management | **COMPLETE / accepted for delivered scope** — see `docs/inventory/02-phase-2-implementation-specification.md` |
+| Phase 3 | Stock Ledger, Purchase and Batch Management | **NOT STARTED** — design and Product Owner approval required |
+| Phase 4 | Existing Sale Form Integration | Not started |
+| Phase 5 | Mobile/Laptop Barcode Scanner | Not started |
+| Phase 6 | Returns, Adjustments and Old Sale Revision | Not started |
+| Phase 7 | Inventory Reports and UI | Not started |
+| Phase 8 | Regression Testing and Final Release | Not started |
+
+### Completion evidence and boundaries
+
+- Phase 1 audit findings and the safe Financial/Inventory boundary are recorded in the Inventory audit report.
+- Phase 2 Product, Category, Unit and Barcode implementation is merged to `main` commit `1a18ea7eff765904f0920fb88215a83d5279a037`; exact-head Laravel CI run [47781739471](https://github.com/thecoderway/kisan-khata/actions/runs/47781739471) passed.
+- Product Owner browser acceptance and local synchronization/build evidence are recorded in `docs/PROJECT-STATUS.md`.
+- Phase 2 does not include Opening Stock, Purchase, Batch, stock movement, FEFO, expiry enforcement, stock alerts, Sale integration, camera scanning, returns or adjustments.
+- Inventory stock quantities/movements remain separate from Financial customer balances, Payment allocations, ledger entries and late-fee/interest records.
+- Phase 3 requires a read-only review of current merged code and approved architecture, a detailed design/decision list, automated test plan and explicit Product Owner approval before implementation. No Phase 3 migration or code is authorized by this status entry.
+
+**Official roadmap numbering remains unchanged.** The official roadmap's Phase 2 continues to mean Multi-Tenancy Foundation; “Inventory Phase 2” is a distinct workstream label.

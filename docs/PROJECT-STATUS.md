@@ -1,7 +1,7 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-03  
-**Status Snapshot Base:** `main` after PR #116 (Dashboard Financial Summary Cards) merge `a4def9d4cc0a82bcaaca63f6a72bcdb57e7bb0c2`.  
+**Last Updated:** 2026-12-07  
+**Status Snapshot Base:** `main` at `1a18ea7eff765904f0920fb88215a83d5279a037` (Inventory Phase 2 Product Master + Barcode Management merged).  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
 **Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
@@ -899,3 +899,44 @@ Product Owner approval recorded for the Inventory Phase 2 Product Master + Barco
 - All other documented schema, tenant isolation, role permissions, API, UI, audit, migration rollout and test scope is approved.
 
 **Implementation status:** Specification approved; application implementation is now authorized within the documented Phase 2 scope. No code or database migration has been executed yet. Production migration, destructive database operations and production deployment continue to require separate explicit approval.
+
+
+---
+
+## 41. Inventory Phase 1 and Phase 2 — completion and documentation closeout (2026-12-07)
+
+**Verified repository baseline:** `main` at `1a18ea7eff765904f0920fb88215a83d5279a037`. The local terminal output supplied by the Product Owner confirmed local `main` is clean and synchronized to this commit. No open PRs were reported by GitHub at verification time.
+
+### Inventory Phase 1 — Existing Project Audit
+
+**Status: COMPLETE.** The read-only audit is recorded in [`docs/inventory/00-phase-1-existing-project-audit.md`](inventory/00-phase-1-existing-project-audit.md). It covers Git/CI, database boundaries, Sales and controlled Sale Revision/API, roles and tenant isolation, Financial Ledger, Payment Allocation, late-fee/interest integration and the separate Inventory architecture.
+
+Key safety findings:
+- Current Sale API remains amount-only; there are no Sale product lines or stock allocations.
+- Sale Revision is currently description-only; amount and date changes are not permitted under the approved scope.
+- Financial posting uses a Customer then CustomerAccount lock order, idempotency and a transactional posting boundary.
+- Normal Payments invoke the existing late-fee/interest calculation and FIFO allocation flow. Inventory stock must remain a separate ledger and must not alter financial Payment allocations, customer balances or late-fee history.
+- Sale Form and stock deduction integration belongs to Inventory Phase 4, not Phase 2.
+
+### Inventory Phase 2 — Product Master and Barcode Management
+
+**Status: COMPLETE / accepted for the documented delivered scope.** The approved specification and as-built evidence are recorded in [`docs/inventory/02-phase-2-implementation-specification.md`](inventory/02-phase-2-implementation-specification.md). Product, Category, Unit and Barcode implementation is merged on the verified `main` commit.
+
+Verification evidence:
+- Exact-head GitHub Actions Laravel CI [run 47781739471](https://github.com/thecoderway/kisan-khata/actions/runs/47781739471) completed successfully.
+- The Product Master feature test file contains eight test methods; the full exact-head CI workflow passed.
+- Product Owner confirmed the final searchable Category/Unit selectors and Product Master UI behavior.
+- Local terminal output confirmed clean/synchronized `main`, no pending migrations, cache clear and Vite build success.
+- Product Master creates no Sale, Payment, Payment Allocation, Customer Ledger, stock movement or late-fee/interest posting.
+
+### Inventory Phase 3 gate
+
+Inventory Phase 3 has **NOT STARTED**. Before implementation, prepare and review a Phase 3 design covering Opening Stock, Purchase/Stock In, batch identity and cost, expiry, FEFO eligibility and tie-breaks, stock ledger/reversal semantics, low-stock/expiry alerts, negative-stock prevention, concurrency/locking, tenant-safe schema and tests. No Phase 3 code or migration is authorized by this closeout.
+
+### Repository and release notes
+
+- GitHub reports the latest `main` CI as successful on the exact commit.
+- GitHub API reports `main` branch protection disabled (`protected=false`); required status checks are therefore not enforced by branch protection. CI itself is green, but repository protection should be configured separately if required.
+- No production deployment or release is claimed. Production database operations and deployment remain subject to separate approval.
+
+**Documentation synchronization:** This closeout updates the Inventory architecture proposal, Phase 2 implementation specification, official Project Status and official Roadmap workstream note. The official roadmap phase numbers are unchanged; Inventory phase numbers remain a separate workstream.

@@ -1,8 +1,8 @@
 # Inventory Phase 2 — Product Master + Barcode Implementation Specification
 
-**Status:** APPROVED — Product Owner approval recorded  
+**Status:** COMPLETE — implemented, CI-verified and Product Owner UI-accepted on 2026-12-07  
 **Workstream:** Inventory Initiative (separate from official roadmap Phase 2)  
-**Implementation authorization:** Granted for the documented Inventory Phase 2 scope. Production migration, destructive database operations and production deployment require separate approval.
+**Implementation authorization:** The documented Phase 2 scope has been implemented and merged to `main`. Production deployment remains a separate release decision.
 
 ## 1. Confirmed business rules
 
@@ -316,3 +316,36 @@ Product Owner approval recorded for:
 4. Test and acceptance criteria — APPROVED.
 
 The Product Owner has approved this implementation specification, including Hindi Unit display names. This authorizes implementation within the documented scope; production migration, destructive database operations and production deployment still require separate explicit approval.
+
+
+## 11. As-built delivery and acceptance record — 2026-12-07
+
+### 11.1 Implemented components
+
+The approved Phase 2 scope is delivered in the dedicated `App\\Modules\\Inventory` module:
+
+- Domain models: Product, ProductCategory, Unit and ProductBarcode, with tenant-aware persistence.
+- Application services: SaveProduct, ManageCategory, ManageUnit, ManageProductBarcodes, ProductDirectoryQuery, ProvisionShopUnits and InventoryAudit.
+- Web workspace and API controllers/resources/requests for Product, Category, Unit and Barcode operations.
+- Migration: `2026_12_05_000001_create_inventory_product_master_tables.php`.
+- Tables: `products`, `product_categories`, `units` and `product_barcodes`.
+- Shop-specific Hindi standard Unit catalogue is provisioned for existing shops and new shops; provisioning is idempotent and preserves shop activation choices.
+- Product search covers Product Name, Product Code and Barcode. Product management uses the shared workspace/drawer and searchable Category/Unit selectors.
+- Product and reference lifecycle changes, price changes and Barcode add/remove operations are recorded through the existing audit log.
+- Barcode values remain strings, preserve leading zeroes/case/punctuation, and active values are unique within a shop. Removed assignments retain history and can be reassigned.
+
+### 11.2 Verification evidence
+
+- Exact merged `main` commit: `1a18ea7eff765904f0920fb88215a83d5279a037`.
+- GitHub Actions Laravel CI: [run 47781739471](https://github.com/thecoderway/kisan-khata/actions/runs/47781739471), completed successfully on the exact `main` commit. The workflow job for tests, formatting and frontend build succeeded.
+- `tests/Feature/Inventory/ProductMasterApiTest.php` contains eight feature test methods; the exact-head full CI workflow passed.
+- Product Owner browser verification confirmed Product form Category and Unit selectors behave like the searchable Customer selector.
+- Local verification reported by the Product Owner: `git status` clean, local `main` at the same commit, migrations up to date (`Nothing to migrate`), `optimize:clear` successful and `npm run build` successful.
+
+### 11.3 Acceptance boundary
+
+Phase 2 acceptance covers Product Master and manual Barcode management only. It does not implement stock quantities or any of the following: Opening Stock, Purchase, Suppliers, Batches, batch cost, expiry enforcement, Stock Ledger/Movements, FEFO, low-stock/expiry alerts from live stock, negative-stock prevention, Sale Form product selection, stock deduction, camera scanning, QR pairing, returns or adjustments.
+
+No existing Sale, Payment, Payment Allocation, Customer Ledger, financial transaction, projection or late-fee/interest record is created or changed by Product Master operations. No production deployment is claimed.
+
+**Inventory Phase 2 result: COMPLETE / accepted for the documented delivered scope. Inventory Phase 3 remains NOT STARTED and requires its own reviewed design/approval gate.**
