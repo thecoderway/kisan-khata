@@ -657,16 +657,22 @@ class PhaseThreeInventoryModelsTest extends TestCase
             ]);
 
             $product->minimum_stock_qty = 10;
-            $product->expiry_alert_days = null;
+            $product->expiry_alert_days = 1;
             $product->save();
 
-            $soon = $this->receiveBatch($product, $user, 'ALERT-SOON', '4.000', '2026-12-12', 521);
+            $soon = $this->receiveBatch($product, $user, 'ALERT-SOON', '4.000', '2026-12-08', 521);
             $expired = $this->receiveBatch($product, $user, 'ALERT-EXPIRED', '2.000', '2026-12-06', 522);
             $this->receiveBatch($product, $user, 'ALERT-OUTSIDE', '3.000', '2026-12-20', 523);
             $this->receiveBatch($product, $user, 'ALERT-NO-EXPIRY', '1.000', null, 524);
 
-            $product->expiry_alert_days = 1;
-            $product->save();
+            $defaultProduct = Product::query()->create([
+                'name' => 'डीएपी',
+                'unit_id' => $product->unit_id,
+                'selling_price' => '1200.00',
+                'expiry_applicable' => false,
+                'expiry_alert_days' => null,
+            ]);
+            $defaultBatch = $this->receiveBatch($defaultProduct, $user, 'ALERT-DEFAULT', '1.000', '2026-12-12', 525);
 
             $alerts = app(InventoryAlertQueryService::class);
             $expiryRows = $alerts->expiryAlerts()->keyBy(fn (array $row): int => (int) $row['batch']->id);
@@ -674,6 +680,8 @@ class PhaseThreeInventoryModelsTest extends TestCase
             $this->assertSame('expired', $expiryRows[$expired->id]['status']);
             $this->assertSame('expiring_soon', $expiryRows[$soon->id]['status']);
             $this->assertSame(1, $expiryRows[$soon->id]['effective_alert_days']);
+            $this->assertSame('expiring_soon', $expiryRows[$defaultBatch->id]['status']);
+            $this->assertSame(5, $expiryRows[$defaultBatch->id]['effective_alert_days']);
             $this->assertArrayNotHasKey($this->getBatchIdByCode('ALERT-OUTSIDE'), $expiryRows->all());
 
             $lowStock = $alerts->lowStockAlerts()->firstWhere('product.id', $product->id);
