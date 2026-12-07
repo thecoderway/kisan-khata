@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class InventoryDocumentController extends Controller
@@ -247,7 +248,7 @@ class InventoryDocumentController extends Controller
 
             $identity = (string) $item['product_id']."\0".$batchCode;
             if (isset($seenBatches[$identity])) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     "items.{$index}.batch_code" => 'एक ही दस्तावेज़ में एक product का batch code दोबारा न जोड़ें। एक ही batch की मात्रा एक line में दर्ज करें।',
                 ]);
             }
