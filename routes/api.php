@@ -16,6 +16,7 @@ use App\Modules\Financial\Presentation\Controllers\Api\PaymentCorrectionControll
 use App\Modules\Financial\Presentation\Controllers\Api\SaleController;
 use App\Modules\Inventory\Presentation\Controllers\Api\BarcodeController;
 use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
+use App\Modules\Inventory\Presentation\Controllers\Api\InventoryStockController;
 use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
 use App\Modules\Inventory\Presentation\Controllers\Api\UnitController;
 use Illuminate\Http\Request;
@@ -69,6 +70,12 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::post('/products/{product}/deactivate', [ProductController::class, 'deactivate']);
             Route::post('/products/{product}/barcodes', [BarcodeController::class, 'store']);
             Route::delete('/products/{product}/barcodes/{barcode}', [BarcodeController::class, 'destroy']);
+            Route::get('/inventory/batches', [InventoryStockController::class, 'batches']);
+            Route::get('/inventory/stock-movements', [InventoryStockController::class, 'movements']);
+            Route::get('/inventory/alerts/low-stock', [InventoryStockController::class, 'lowStockAlerts']);
+            Route::get('/inventory/alerts/expiry', [InventoryStockController::class, 'expiryAlerts']);
+            Route::get('/inventory/settings', [InventoryStockController::class, 'settings']);
+            Route::put('/inventory/settings', [InventoryStockController::class, 'updateSettings']);
             Route::get('/registers/sales', [FinancialRegisterController::class, 'sales']);
             Route::get('/registers/payments', [FinancialRegisterController::class, 'payments']);
             Route::get('/sales', [SaleController::class, 'index']);
