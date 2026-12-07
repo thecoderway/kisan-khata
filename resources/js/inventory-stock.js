@@ -5,7 +5,6 @@ if (root) {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
-    const feedback = root.querySelector('#stock-feedback');
     const canManage = root.dataset.canManage === '1';
     let products = [], currentKind = 'purchase', currentDocument = null;
 
@@ -100,8 +99,10 @@ if (root) {
         return '<div class="border rounded p-3 mb-3" data-stock-item><div class="d-flex justify-content-between align-items-center mb-2"><strong>उत्पाद / बैच</strong><button type="button" class="btn btn-sm btn-outline-danger" data-item-remove>हटाएँ</button></div><div class="row g-2"><div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+options+'</select></div><div class="col-md-6"><label class="form-label">बैच कोड</label><input class="form-control" name="batch_code" maxlength="255" value="'+esc(item.batch_code || '')+'"></div><div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div><div class="col-md-4"><label class="form-label">इकाई लागत (₹) *</label><input class="form-control" name="unit_cost" type="number" min="0" step="0.0001" required value="'+esc(item.unit_cost || '0.0000')+'"></div><div class="col-md-4"><label class="form-label">निर्माण तारीख</label><input class="form-control" name="manufacturing_date" type="date" value="'+esc(item.manufacturing_date || '')+'"></div><div class="col-md-4"><label class="form-label">समाप्ति तारीख</label><input class="form-control" name="expiry_date" type="date" value="'+esc(item.expiry_date || '')+'"></div></div></div>';
     }
 
-    async function loadProducts() {
-        const response = await fetch(baseApi+'/products?status=active&pageSize=100', {credentials:'same-origin', headers:{Accept:'application/json'}});
+    async function loadProducts(term = '') {
+        const params = new URLSearchParams({status:'active', pageSize:'100'});
+        if (term.trim()) params.set('q', term.trim());
+        const response = await fetch(baseApi+'/products?'+params, {credentials:'same-origin', headers:{Accept:'application/json'}});
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || 'उत्पाद सूची लोड नहीं हो सकी।');
         products = payload.data || [];
@@ -114,7 +115,7 @@ if (root) {
         const dateName = isPurchase ? 'purchase_date' : 'stock_date';
         const title = isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक';
         const items = doc?.items || [{}];
-        drawerContent.innerHTML = '<form id="inventory-stock-document-form" class="d-grid gap-3"><div class="row g-3"><div class="col-md-6"><label class="form-label">'+title+' तारीख *</label><input class="form-control" type="date" name="'+dateName+'" required value="'+esc(doc?.[dateName] || today())+'"></div>'+(isPurchase?'<div class="col-md-6"><label class="form-label">सप्लायर (वैकल्पिक)</label><input class="form-control" name="supplier_id" type="number" min="1" placeholder="सप्लायर ID" value="'+esc(doc?.supplier?.id || '')+'"></div>':'')+'</div><div data-stock-items>'+items.map(itemMarkup).join('')+'</div><button type="button" class="btn btn-outline-secondary" data-item-add><i class="ti ti-plus me-1"></i> एक और उत्पाद जोड़ें</button><div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2">'+esc(doc?.notes || '')+'</textarea></div></form>';
+        drawerContent.innerHTML = '<form id="inventory-stock-document-form" class="d-grid gap-3"><div class="row g-3"><div class="col-md-6"><label class="form-label">'+title+' तारीख *</label><input class="form-control" type="date" name="'+dateName+'" required value="'+esc(doc?.[dateName] || today())+'"></div>'+(isPurchase?'<input type="hidden" name="supplier_id" value="'+esc(doc?.supplier?.id || '')+'">':'')+'</div><div><label class="form-label" for="stock-product-search">उत्पाद खोजें</label><input class="form-control" id="stock-product-search" type="search" autocomplete="off" placeholder="उत्पाद का नाम लिखें" data-product-search><div class="form-hint">खोज के अनुसार उत्पाद सूची अपडेट होगी।</div></div><div data-stock-items>'+items.map(itemMarkup).join('')+'</div><button type="button" class="btn btn-outline-secondary" data-item-add><i class="ti ti-plus me-1"></i> एक और उत्पाद जोड़ें</button><div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2">'+esc(doc?.notes || '')+'</textarea></div></form>';
         open(doc ? title+' संपादित करें' : 'नई '+title);
     }
 
@@ -153,6 +154,25 @@ if (root) {
         } catch(error) { notify(error.message,true); }
     });
 
+    let productSearchTimer;
+    drawerContent?.addEventListener('input', event => {
+        if (!event.target.matches('[data-product-search]')) return;
+        window.clearTimeout(productSearchTimer);
+        productSearchTimer = window.setTimeout(async () => {
+            try {
+                const selected = Array.from(drawerContent.querySelectorAll('[data-stock-item] select[name="product_id"]')).map(select => select.value);
+                await loadProducts(event.target.value);
+                drawerContent.querySelectorAll('[data-stock-item] select[name="product_id"]').forEach((select, index) => {
+                    const current = selected[index];
+                    select.innerHTML = '<option value="">उत्पाद चुनें</option>' + products.map(product => '<option value="'+product.id+'" '+(String(product.id)===String(current)?'selected':'')+'>'+esc(product.name)+' ('+esc(product.unit?.name || '')+')</option>').join('');
+                    if (current && !products.some(product => String(product.id)===String(current))) {
+                        select.insertAdjacentHTML('beforeend','<option value="'+esc(current)+'" selected>पहले से चुना गया उत्पाद</option>');
+                    }
+                });
+            } catch(error) { notify(error.message, true); }
+        }, 250);
+    });
+
     drawerContent?.addEventListener('click', event => {
         if(event.target.closest('[data-item-add]')) drawerContent.querySelector('[data-stock-items]').insertAdjacentHTML('beforeend',itemMarkup());
         if(event.target.closest('[data-item-remove]')) {
@@ -178,7 +198,7 @@ if (root) {
                 manufacturing_date:row.querySelector('[name="manufacturing_date"]').value || null,
                 expiry_date:row.querySelector('[name="expiry_date"]').value || null,
             }))};
-            if(currentKind==='purchase' && form.elements.namedItem('supplier_id').value) data.supplier_id=Number(form.elements.namedItem('supplier_id').value);
+            if(currentKind==='purchase' && form.elements.namedItem('supplier_id')?.value) data.supplier_id=Number(form.elements.namedItem('supplier_id').value);
             const type=currentKind==='purchase'?'purchases':'opening-stocks';
             const editing=Boolean(currentDocument);
             await call('/'+type+(editing?'/'+currentDocument.id:''),{method:editing?'PUT':'POST',body:JSON.stringify(data)});
