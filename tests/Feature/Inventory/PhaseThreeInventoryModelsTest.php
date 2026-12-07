@@ -246,6 +246,40 @@ class PhaseThreeInventoryModelsTest extends TestCase
             $this->assertSame('Stock movements are immutable.', $exception->getMessage());
         }
 
+        try {
+            StockMovement::query()->whereKey($movement->id)->incrementEach(['quantity' => 1]);
+            $this->fail('Bulk stock movement increment should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Stock movements are immutable.', $exception->getMessage());
+        }
+
+        try {
+            StockMovement::query()->whereKey($movement->id)->decrementEach(['quantity' => 1]);
+            $this->fail('Bulk stock movement decrement should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Stock movements are immutable.', $exception->getMessage());
+        }
+
+        try {
+            StockMovement::query()->insert([
+                'shop_id' => $movement->shop_id,
+                'product_id' => $product->id,
+                'batch_id' => $batch->id,
+                'movement_type' => StockMovement::TYPE_OPENING_STOCK_IN,
+                'direction' => 'in',
+                'quantity' => '1.000',
+                'effective_at' => now(),
+                'source_type' => 'opening_stock',
+                'source_id' => 2,
+                'source_line_id' => 2,
+                'actor_id' => $user->id,
+                'created_at' => now(),
+            ]);
+            $this->fail('Bulk stock movement insert should be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Stock movements must be created through model lifecycle operations.', $exception->getMessage());
+        }
+
         $this->expectException(LogicException::class);
         StockMovement::query()->whereKey($movement->id)->delete();
     }
