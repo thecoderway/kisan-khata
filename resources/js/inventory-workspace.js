@@ -82,8 +82,8 @@ if (page) {
         if (masterSearch?.value.trim()) params.set('q', masterSearch.value.trim());
         const payload = await call((masterKind === 'categories' ? '/product-categories?' : '/units?') + params);
         masterRows = payload.data || [];
-        masterCurrentPage = payload.meta?.current_page || 1;
-        masterLastPage = payload.meta?.last_page || 1;
+        masterCurrentPage = payload.meta?.current_page || payload.current_page || 1;
+        masterLastPage = payload.meta?.last_page || payload.last_page || 1;
         renderMasterTables();
     }
     async function refresh() { try { await masters(); if(root) await load(); if(isMasterPage) await loadMasterDirectory(); } catch(e) { notify(e.message,'danger'); } }
