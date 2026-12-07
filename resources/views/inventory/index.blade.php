@@ -35,22 +35,7 @@
     </div>
 </section>
 
-@can('manageInventoryCategories')
-<section class="content-card mt-4">
-    <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center">
-        <div><h2 class="h3 mb-1">श्रेणियाँ</h2><p class="text-secondary mb-0">उत्पादों को व्यवस्थित करने के लिए श्रेणियाँ बनाएँ।</p></div>
-        <button type="button" class="btn btn-outline-primary" data-inventory-add-category>नई श्रेणी</button>
-    </div>
-    <div class="table-responsive" data-inventory-categories><div class="p-3 text-secondary">लोड हो रहा है…</div></div>
-</section>
-<section class="content-card mt-4">
-    <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center">
-        <div><h2 class="h3 mb-1">इकाइयाँ</h2><p class="text-secondary mb-0">इकाइयों को अपनी दुकान के अनुसार चालू या बंद करें।</p></div>
-        <button type="button" class="btn btn-outline-primary" data-inventory-add-unit>नई इकाई</button>
-    </div>
-    <div class="table-responsive" data-inventory-units><div class="p-3 text-secondary">लोड हो रहा है…</div></div>
-</section>
-@endcan
+
 @endsection
 
 @push('drawers')
