@@ -206,6 +206,81 @@ class ProductMasterApiTest extends TestCase
         $this->postJson('/api/v1/product-categories', ['name' => 'खाद'])->assertForbidden();
     }
 
+
+    public function test_product_expiry_alert_override_is_validated_and_returned(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, ['expiry_alert_days' => 45]))
+            ->assertCreated()
+            ->assertJsonPath('data.expiry_alert_days', 45);
+
+        $productId = (int) DB::table('products')->where('shop_id', $shop->id)->value('id');
+
+        $this->patchJson("/api/v1/products/{$productId}", ['expiry_alert_days' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['expiry_alert_days']);
+
+        $this->patchJson("/api/v1/products/{$productId}", ['expiry_alert_days' => 3651])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['expiry_alert_days']);
+
+        $this->patchJson("/api/v1/products/{$productId}", ['expiry_alert_days' => null])
+            ->assertOk()
+            ->assertJsonPath('data.expiry_alert_days', null);
+    }
+
+    public function test_product_unit_and_expiry_tracking_cannot_change_after_batch_history_and_active_stock_blocks_deactivation(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, [
+            'product_code' => 'GUARD-001',
+            'expiry_applicable' => false,
+        ]))->assertCreated();
+
+        $productId = (int) DB::table('products')->where('shop_id', $shop->id)->where('product_code', 'GUARD-001')->value('id');
+        $otherUnitId = $this->standardUnitId($shop, 'pcs');
+
+        $purchase = $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-07',
+            'items' => [[
+                'product_id' => $productId,
+                'batch_code' => 'GUARD-BATCH-01',
+                'quantity' => '10.000',
+                'unit_cost' => '5.0000',
+                'manufacturing_date' => null,
+                'expiry_date' => null,
+            ]],
+        ])->assertCreated();
+
+        $purchaseId = (int) $purchase->json('data.id');
+        $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")->assertOk();
+
+        $this->patchJson("/api/v1/products/{$productId}", ['unit_id' => $otherUnitId])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['unit_id']);
+
+        $this->patchJson("/api/v1/products/{$productId}", ['expiry_applicable' => true])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['expiry_applicable']);
+
+        $this->postJson("/api/v1/products/{$productId}/deactivate")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_active']);
+
+        $this->assertDatabaseHas('products', ['id' => $productId, 'is_active' => true]);
+        $this->assertDatabaseHas('product_batches', [
+            'shop_id' => $shop->id,
+            'product_id' => $productId,
+            'remaining_qty' => '10.000',
+        ]);
+    }
+
     public function test_category_and_unit_directories_support_search_and_pagination(): void
     {
         $shop = Shop::factory()->create();
