@@ -23,6 +23,8 @@ use App\Tenancy\CurrentShop;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use LogicException;
 use Tests\TestCase;
 
