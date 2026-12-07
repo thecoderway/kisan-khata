@@ -1,3 +1,4 @@
+import { initialiseCustomerSelect } from './customer-filter.js';
 const page = document.querySelector('[data-inventory-workspace]');
 const root = page?.querySelector('[data-inventory-products]');
 if (page) {
@@ -85,9 +86,10 @@ if (page) {
         const unitOptions=units.filter(x=>x.is_active || Number(x.id)===Number(p?.unit?.id));
         const categoryLabel=p?.category?.name || '';
         const unitLabel=p?.unit ? p.unit.name+' ('+p.unit.unit_code+')' : '';
-        const cat=categoryOptions.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');
-        const unit=unitOptions.map(x=>'<option value="'+esc(x.name+' ('+x.unit_code+')')+'"></option>').join('');
-        drawerContent.innerHTML='<form id="inventory-entity-form" class="d-grid gap-3"><div><label class="form-label">उत्पाद का नाम *</label><input class="form-control" name="name" maxlength="255" required value="'+esc(p?.name||'')+'"></div><div><label class="form-label">उत्पाद कोड</label><input class="form-control" name="product_code" maxlength="100" value="'+esc(p?.product_code||'')+'"></div><div><label class="form-label" for="inventory-category-search">श्रेणी</label><input class="form-control" id="inventory-category-search" list="inventory-category-options" autocomplete="off" placeholder="श्रेणी खोजें या चुनें" value="'+esc(categoryLabel)+'"><datalist id="inventory-category-options">'+cat+'</datalist><input type="hidden" name="category_id" value="'+esc(p?.category?.id||'')+'"></div><div><label class="form-label" for="inventory-unit-search">इकाई *</label><input class="form-control" id="inventory-unit-search" list="inventory-unit-options" autocomplete="off" placeholder="इकाई खोजें या चुनें" value="'+esc(unitLabel)+'" required><datalist id="inventory-unit-options">'+unit+'</datalist><input type="hidden" name="unit_id" value="'+esc(p?.unit?.id||'')+'"></div><div><label class="form-label">बिक्री मूल्य (₹) *</label><input class="form-control" type="number" min="0.01" step="0.01" name="selling_price" required value="'+esc(p?.selling_price||'')+'"></div><div><label class="form-label">न्यूनतम स्टॉक चेतावनी</label><input class="form-control" type="number" min="0" step="1" name="minimum_stock_qty" value="'+esc(p?.minimum_stock_qty??'')+'"></div><label class="form-check"><input class="form-check-input" type="checkbox" name="expiry_applicable" '+(p?.expiry_applicable?'checked':'')+'><span class="form-check-label">समाप्ति तिथि लागू होती है</span></label></form>';
+        const categoryOptionsMarkup=categoryOptions.map(x=>'<option value="'+esc(x.id)+'" '+(Number(x.id)===Number(p?.category?.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+        const unitOptionsMarkup=unitOptions.map(x=>'<option value="'+esc(x.id)+'" data-search="'+esc(x.unit_code)+'" '+(Number(x.id)===Number(p?.unit?.id)?'selected':'')+'>'+esc(x.name+' ('+x.unit_code+')')+'</option>').join('');
+        drawerContent.innerHTML='<form id="inventory-entity-form" class="d-grid gap-3"><div><label class="form-label" for="inventory-product-name">उत्पाद का नाम *</label><input class="form-control" id="inventory-product-name" name="name" maxlength="255" required value="'+esc(p?.name||'')+'"></div><div><label class="form-label" for="inventory-product-code">उत्पाद कोड</label><input class="form-control" id="inventory-product-code" name="product_code" maxlength="100" value="'+esc(p?.product_code||'')+'"></div><div><label class="form-label" for="inventory-category-select">श्रेणी</label><select class="form-select" id="inventory-category-select" name="category_id" data-customer-searchable><option value="">श्रेणी चुनें</option>'+categoryOptionsMarkup+'</select></div><div><label class="form-label" for="inventory-unit-select">इकाई *</label><select class="form-select" id="inventory-unit-select" name="unit_id" required data-customer-searchable><option value="">इकाई चुनें</option>'+unitOptionsMarkup+'</select></div><div><label class="form-label" for="inventory-selling-price">बिक्री मूल्य (₹) *</label><input class="form-control" id="inventory-selling-price" type="number" min="0.01" step="0.01" name="selling_price" required value="'+esc(p?.selling_price||'')+'"></div><div><label class="form-label" for="inventory-minimum-stock">न्यूनतम स्टॉक चेतावनी</label><input class="form-control" id="inventory-minimum-stock" type="number" min="0" step="1" name="minimum_stock_qty" value="'+esc(p?.minimum_stock_qty??'')+'"></div><label class="form-check"><input class="form-check-input" type="checkbox" name="expiry_applicable" '+(p?.expiry_applicable?'checked':'')+'><span class="form-check-label">समाप्ति तिथि लागू होती है</span></label></form>';
+        drawerContent.querySelectorAll('select[data-customer-searchable]').forEach(initialiseCustomerSelect);
         open(p?'उत्पाद संपादित करें':'नया उत्पाद');
     }
     function simpleForm(kind, entity=null) {
@@ -136,18 +138,6 @@ if (page) {
             if(barcodes){const product=products.find(p=>Number(p.id)===Number(barcodes.dataset.barcodes));if(product)barcodeForm(product);}
             if(toggle){const active=toggle.dataset.active==='1';await call('/products/'+toggle.dataset.toggle+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}
         }catch(err){notify(err.message,'danger');}
-    });
-    drawerContent?.addEventListener('input', e => {
-        if (e.target.id === 'inventory-category-search') {
-            const match = categories.find(x => x.is_active && x.name === e.target.value);
-            const hidden = e.target.parentElement.querySelector('[name="category_id"]');
-            if (hidden) hidden.value = match?.id || '';
-        }
-        if (e.target.id === 'inventory-unit-search') {
-            const match = units.find(x => (x.is_active || Number(x.id)===Number(editing?.unit?.id)) && (x.name+' ('+x.unit_code+')') === e.target.value);
-            const hidden = e.target.parentElement.querySelector('[name="unit_id"]');
-            if (hidden) hidden.value = match?.id || '';
-        }
     });
     document.addEventListener('submit',async e=>{
         const barcodeFormElement=e.target.closest('#inventory-barcode-form');
