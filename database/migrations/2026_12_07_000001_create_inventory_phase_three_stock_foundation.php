@@ -267,14 +267,34 @@ return new class extends Migration
         }
 
         if ($driver === 'mysql') {
-            DB::statement('ALTER TABLE inventory_settings ADD CONSTRAINT inv_settings_alert_days_check CHECK (default_expiry_alert_days BETWEEN 1 AND 3650)');
-            DB::statement('ALTER TABLE product_batches ADD CONSTRAINT batches_unit_cost_check CHECK (unit_cost >= 0), ADD CONSTRAINT batches_remaining_check CHECK (remaining_qty >= 0)');
-            DB::statement("ALTER TABLE purchases ADD CONSTRAINT purchases_status_check CHECK (status IN ('draft', 'posted'))");
-            DB::statement('ALTER TABLE purchase_items ADD CONSTRAINT purchase_items_quantity_check CHECK (quantity > 0), ADD CONSTRAINT purchase_items_cost_check CHECK (unit_cost >= 0)');
-            DB::statement("ALTER TABLE opening_stock_documents ADD CONSTRAINT opening_docs_status_check CHECK (status IN ('draft', 'posted'))");
-            DB::statement('ALTER TABLE opening_stock_items ADD CONSTRAINT opening_items_quantity_check CHECK (quantity > 0), ADD CONSTRAINT opening_items_cost_check CHECK (unit_cost >= 0)');
-            DB::statement("ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_quantity_check CHECK (quantity > 0), ADD CONSTRAINT stock_movements_direction_check CHECK (direction IN ('in', 'out')), ADD CONSTRAINT stock_movements_type_check CHECK (movement_type IN ('opening_stock_in', 'purchase_in', 'sale_out', 'customer_return_in', 'supplier_return_out', 'adjustment_in', 'adjustment_out', 'damage_out', 'expiry_out'))");
-            DB::statement("ALTER TABLE inventory_idempotency_keys ADD CONSTRAINT inv_idem_status_check CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED'))");
+            $this->addCheck('inventory_settings', 'inv_settings_alert_days_check', 'default_expiry_alert_days BETWEEN 1 AND 3650');
+            $this->addCheck('product_batches', 'batches_unit_cost_check', 'unit_cost >= 0');
+            $this->addCheck('product_batches', 'batches_remaining_check', 'remaining_qty >= 0');
+            $this->addCheck('purchases', 'purchases_status_check', "status IN ('draft', 'posted')");
+            $this->addCheck('purchase_items', 'purchase_items_quantity_check', 'quantity > 0');
+            $this->addCheck('purchase_items', 'purchase_items_cost_check', 'unit_cost >= 0');
+            $this->addCheck('opening_stock_documents', 'opening_docs_status_check', "status IN ('draft', 'posted')");
+            $this->addCheck('opening_stock_items', 'opening_items_quantity_check', 'quantity > 0');
+            $this->addCheck('opening_stock_items', 'opening_items_cost_check', 'unit_cost >= 0');
+            $this->addCheck('stock_movements', 'stock_movements_quantity_check', 'quantity > 0');
+            $this->addCheck('stock_movements', 'stock_movements_direction_check', "direction IN ('in', 'out')");
+            $this->addCheck('stock_movements', 'stock_movements_type_check', "movement_type IN ('opening_stock_in', 'purchase_in', 'sale_out', 'customer_return_in', 'supplier_return_out', 'adjustment_in', 'adjustment_out', 'damage_out', 'expiry_out')");
+            $this->addCheck('inventory_idempotency_keys', 'inv_idem_status_check', "status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED')");
+        }
+    }
+
+
+    private function addCheck(string $table, string $name, string $expression): void
+    {
+        $exists = DB::table('information_schema.table_constraints')
+            ->where('constraint_schema', DB::getDatabaseName())
+            ->where('table_name', $table)
+            ->where('constraint_name', $name)
+            ->where('constraint_type', 'CHECK')
+            ->exists();
+
+        if (! $exists) {
+            DB::statement("ALTER TABLE `{$table}` ADD CONSTRAINT `{$name}` CHECK ({$expression})");
         }
     }
 
