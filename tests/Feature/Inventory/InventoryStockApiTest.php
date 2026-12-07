@@ -123,6 +123,39 @@ class InventoryStockApiTest extends TestCase
             ->assertJsonValidationErrors(['default_expiry_alert_days']);
     }
 
+
+    public function test_stock_reconciliation_api_reports_ledger_projection_differences_without_mutating_stock(): void
+    {
+        [, $owner, $product] = $this->shopAndProduct('0');
+        $batch = $this->receive($product, $owner, 'LOT-RECON', '8.000', '2026-12-20', 801);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->getJson('/api/v1/inventory/reconciliation')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('meta.mismatches', 0)
+            ->assertJsonPath('data.0.projected_quantity', '8.000')
+            ->assertJsonPath('data.0.ledger_quantity', '8.000')
+            ->assertJsonPath('data.0.is_reconciled', true);
+
+        DB::table('product_batches')
+            ->where('shop_id', $owner->shop_id)
+            ->where('id', $batch->id)
+            ->update(['remaining_qty' => '7.000']);
+
+        $this->getJson('/api/v1/inventory/reconciliation?mismatches_only=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('meta.mismatches', 1)
+            ->assertJsonPath('data.0.projected_quantity', '7.000')
+            ->assertJsonPath('data.0.ledger_quantity', '8.000')
+            ->assertJsonPath('data.0.difference', '-1.000')
+            ->assertJsonPath('data.0.is_reconciled', false);
+
+        $this->assertSame(1, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame('7.000', DB::table('product_batches')->where('id', $batch->id)->value('remaining_qty'));
+    }
+
     public function test_product_expiry_override_controls_expiring_batch_filter(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00');
