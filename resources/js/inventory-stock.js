@@ -76,6 +76,15 @@ if (root) {
         panel.innerHTML = '<h3 class="h4">कम स्टॉक</h3>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'कम स्टॉक की कोई चेतावनी नहीं।')+'<h3 class="h4 mt-4">समाप्ति चेतावनी</h3>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'समाप्ति की कोई चेतावनी नहीं।');
     }
 
+    async function loadReconciliation() {
+        const panel = root.querySelector('[data-stock-panel="reconciliation"]');
+        const onlyMismatches = panel.querySelector('[data-reconciliation-mismatches]').checked;
+        const payload = await call('/reconciliation?mismatches_only='+(onlyMismatches?'1':'0')+'&pageSize=100');
+        const rows = (payload.data || []).map(row => '<tr><td>'+esc(row.product_name)+'</td><td>'+esc(row.batch_code || '—')+'</td><td class="text-end">'+esc(row.projected_quantity)+'</td><td class="text-end">'+esc(row.ledger_quantity)+'</td><td class="text-end">'+esc(row.difference)+'</td><td>'+(row.is_reconciled?'<span class="text-success">मिला हुआ</span>':'<span class="text-danger">अंतर</span>')+'</td></tr>');
+        const mismatchCount = payload.meta?.mismatches ?? 0;
+        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','Ledger मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।');
+    }
+
     async function loadSettings() {
         const payload = await call('/settings');
         const field = root.querySelector('[data-stock-settings] [name="default_expiry_alert_days"]');
@@ -90,6 +99,7 @@ if (root) {
             else if (active === 'batches') await loadBatches();
             else if (active === 'movements') await loadMovements();
             else if (active === 'alerts') await loadAlerts();
+            else if (active === 'reconciliation') await loadReconciliation();
             else if (active === 'settings') await loadSettings();
         } catch(error) { notify(error.message, true); }
     }
@@ -133,6 +143,7 @@ if (root) {
     root.querySelectorAll('[data-stock-refresh]').forEach(button => button.addEventListener('click', () => refresh()));
     root.querySelectorAll('[data-doc-status]').forEach(select => select.addEventListener('change', () => loadDocuments(select.closest('[data-stock-panel]').dataset.stockPanel==='purchases'?'purchase':'opening').catch(e=>notify(e.message,true))));
     root.querySelectorAll('[data-batch-expiry],[data-batch-availability],[data-movement-from],[data-movement-to]').forEach(el => el.addEventListener('change', () => refresh()));
+    root.querySelector('[data-reconciliation-mismatches]')?.addEventListener('change', () => refresh('reconciliation'));
 
     root.addEventListener('click', async event => {
         const post = event.target.closest('[data-doc-post]');
