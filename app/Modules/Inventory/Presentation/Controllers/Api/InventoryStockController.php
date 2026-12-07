@@ -8,6 +8,7 @@ use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\InventoryAlertQueryService;
+use App\Modules\Inventory\Domain\Services\StockLedgerReconciliationService;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -144,6 +145,32 @@ class InventoryStockController extends Controller
                 'metadata' => $movement->metadata,
             ],
         ));
+    }
+
+    public function reconciliation(Request $request, StockLedgerReconciliationService $reconciliation): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $validated = $request->validate([
+            'mismatches_only' => ['nullable', 'boolean'],
+            'pageSize' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+
+        $rows = $reconciliation->inspect((bool) ($validated['mismatches_only'] ?? false));
+        $pageSize = (int) ($validated['pageSize'] ?? 20);
+        $page = max(1, (int) $request->query('page', 1));
+        $total = $rows->count();
+        $data = $rows->forPage($page, $pageSize)->values();
+
+        return response()->json([
+            'data' => $data,
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $pageSize,
+                'total' => $total,
+                'last_page' => max(1, (int) ceil($total / $pageSize)),
+                'mismatches' => $rows->where('is_reconciled', false)->count(),
+            ],
+        ]);
     }
 
     public function lowStockAlerts(InventoryAlertQueryService $alerts): JsonResponse
