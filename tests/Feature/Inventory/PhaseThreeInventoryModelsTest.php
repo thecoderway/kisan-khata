@@ -436,5 +436,4 @@ class PhaseThreeInventoryModelsTest extends TestCase
         $this->assertSame('0.000', $batch->fresh()->remaining_qty);
         $this->assertSame(0, StockMovement::query()->where('batch_id', $batch->id)->count());
     }
-
 }
