@@ -30,8 +30,11 @@
             <a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">
                 <i class="ti ti-users"></i><span>ग्राहक</span>
             </a>
-            <a href="{{ route('inventory.products') }}" class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}">
+            <a href="{{ route('inventory.products') }}" class="{{ request()->routeIs('inventory.products') ? 'active' : '' }}">
                 <i class="ti ti-packages"></i><span>उत्पाद</span>
+            </a>
+            <a href="{{ route('inventory.stock') }}" class="{{ request()->routeIs('inventory.stock') ? 'active' : '' }}">
+                <i class="ti ti-box-seam"></i><span>स्टॉक प्रबंधन</span>
             </a>
             <a href="{{ route('financial.workspace', ['section' => 'sales']) }}" class="{{ request()->route('section') === 'sales' ? 'active' : '' }}"><i class="ti ti-receipt"></i><span>बिक्री</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'payments']) }}" class="{{ request()->route('section') === 'payments' ? 'active' : '' }}"><i class="ti ti-cash"></i><span>जमा / भुगतान</span></a>
