@@ -283,7 +283,6 @@ return new class extends Migration
         }
     }
 
-
     private function addCheck(string $table, string $name, string $expression): void
     {
         $exists = DB::table('information_schema.table_constraints')
