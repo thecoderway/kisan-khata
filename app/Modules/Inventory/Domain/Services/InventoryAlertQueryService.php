@@ -2,7 +2,6 @@
 
 namespace App\Modules\Inventory\Domain\Services;
 
-use App\Models\Shop;
 use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Tenancy\CurrentShop;
@@ -14,7 +13,7 @@ use LogicException;
 class InventoryAlertQueryService
 {
     /**
-     * @return Collection<int, array{product: Product, available_quantity: string, minimum_stock_qty: int}>
+     * @return \\Illuminate\\Support\\Collection<int, array{product: \\App\\Modules\\Inventory\\Domain\\Models\\Product, available_quantity: string, minimum_stock_qty: int}>
      */
     public function lowStockAlerts(): Collection
     {
