@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory\Domain\Services;
 
+use App\Models\Shop;
 use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Tenancy\CurrentShop;
