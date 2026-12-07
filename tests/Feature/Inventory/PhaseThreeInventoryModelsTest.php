@@ -850,5 +850,4 @@ class PhaseThreeInventoryModelsTest extends TestCase
             $this->assertSame(0, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
         }
     }
-
 }
