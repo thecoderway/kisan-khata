@@ -34,6 +34,12 @@ class OpeningStockItem extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (OpeningStockItem $item): void {
+            if ($item->document()->where('status', OpeningStockDocument::STATUS_POSTED)->exists()) {
+                throw new LogicException('Items cannot be added to a posted opening stock document.');
+            }
+        });
+
         static::updating(function (OpeningStockItem $item): void {
             if ($item->document()->where('status', OpeningStockDocument::STATUS_POSTED)->exists()) {
                 throw new LogicException('Items of a posted opening stock document are immutable.');
