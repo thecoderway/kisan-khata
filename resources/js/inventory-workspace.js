@@ -1,22 +1,23 @@
-const root = document.querySelector('[data-inventory-products]');
-if (root) {
+const page = document.querySelector('[data-inventory-workspace]');
+const root = page?.querySelector('[data-inventory-products]');
+if (page) {
     const api = '/api/v1';
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
-    const feedback = document.querySelector('#inventory-feedback');
+    const feedback = page.querySelector('#inventory-feedback');
     const search = document.querySelector('[data-inventory-search]');
     const status = document.querySelector('[data-inventory-status]');
-    const canManage = Boolean(document.querySelector('[data-inventory-add-product]'));
+    const canManage = Boolean(page.querySelector('[data-inventory-add-product]'));
     let products = [], units = [], categories = [], editing = null, timer, currentPage = 1, pageSize = 20, lastPage = 1;
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     const money = v => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v || 0));
-    const notify = (msg, type='success') => { feedback.innerHTML = '<div class="alert alert-'+type+'" role="alert">'+esc(msg)+'</div>'; };
+    const notify = (msg, type='success') => window.dispatchEvent(new CustomEvent('kk-toast:show',{detail:{message:msg,variant:type==='danger'?'error':'success'}}));
     async function call(path, options={}) {
         const response = await fetch(api+path,{credentials:'same-origin',...options,headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf,...(options.headers||{})}});
         const payload = await response.json().catch(()=>({}));
-        if (!response.ok) throw new Error(Object.values(payload.errors||{}).flat()[0] || payload.message || 'अनुरोध पूरा नहीं हो सका।');
+        if (!response.ok) { const error=new Error(Object.values(payload.errors||{}).flat()[0] || payload.message || 'अनुरोध पूरा नहीं हो सका।'); error.errors=payload.errors||{}; error.responseMessage=payload.message||''; throw error; }
         return payload;
     }
     const open = title => drawer?.dispatchEvent(new CustomEvent('kk-drawer:open',{detail:{title,width:'wide'}}));
@@ -26,6 +27,7 @@ if (root) {
         units=u.data||[]; categories=c.data||[];
     }
     async function load() {
+        if (!root) return;
         const params=new URLSearchParams({status:status?.value||'active',pageSize:String(pageSize),page:String(currentPage)});
         if(search?.value.trim()) params.set('q',search.value.trim());
         const payload=await call('/products?'+params);
@@ -54,25 +56,25 @@ if (root) {
     function simpleForm(kind, entity=null) {
         editing=entity;
         if(kind==='category') drawerContent.innerHTML='<form id="inventory-entity-form" data-kind="category"><label class="form-label">श्रेणी का नाम *</label><input class="form-control" name="name" maxlength="100" required value="'+esc(entity?.name||'')+'"></form>';
-        if(kind==='unit') drawerContent.innerHTML='<form id="inventory-entity-form" data-kind="unit" class="d-grid gap-3"><div><label class="form-label">इकाई का नाम (हिंदी) *</label><input class="form-control" name="name" maxlength="100" required value="'+esc(entity?.name||'')+'"></div><div><label class="form-label">Short Code *</label><input class="form-control" name="unit_code" maxlength="32" required value="'+esc(entity?.unit_code||'')+'" '+(entity?.is_standard?'readonly':'')+'></div><div><label class="form-label">समूह</label><select class="form-select" name="unit_group"><option value="custom">अन्य</option><option value="mass">वजन</option><option value="volume">आयतन</option><option value="length">लंबाई</option><option value="area">क्षेत्रफल</option><option value="count">गिनती</option><option value="packaging">पैकिंग</option><option value="agriculture">कृषि</option></select></div></form>';
+        if(kind==='unit') drawerContent.innerHTML='<form id="inventory-entity-form" data-kind="unit" class="d-grid gap-3"><div><label class="form-label">इकाई का नाम (हिंदी) *</label><input class="form-control" name="name" maxlength="100" required value="'+esc(entity?.name||'')+'"></div><div><label class="form-label">Short Code *</label><input class="form-control" name="unit_code" maxlength="32" required value="'+esc(entity?.unit_code||'')+'" '+(entity?.is_standard?'readonly':'')+'></div><div><label class="form-label">समूह</label><select class="form-select" name="unit_group"><option value="custom" '+((entity?.unit_group||'custom')==='custom'?'selected':'')+'>अन्य</option><option value="mass" '+(entity?.unit_group==='mass'?'selected':'')+'>वजन</option><option value="volume" '+(entity?.unit_group==='volume'?'selected':'')+'>आयतन</option><option value="length" '+(entity?.unit_group==='length'?'selected':'')+'>लंबाई</option><option value="area" '+(entity?.unit_group==='area'?'selected':'')+'>क्षेत्रफल</option><option value="count" '+(entity?.unit_group==='count'?'selected':'')+'>गिनती</option><option value="packaging" '+(entity?.unit_group==='packaging'?'selected':'')+'>पैकिंग</option><option value="agriculture" '+(entity?.unit_group==='agriculture'?'selected':'')+'>कृषि</option></select></div></form>';
         open(entity?(kind==='unit'?'इकाई संपादित करें':'श्रेणी संपादित करें'):(kind==='unit'?'नई इकाई':'नई श्रेणी'));
     }
     function renderMasterTables() {
-        const ct=document.querySelector('[data-inventory-categories]');
+        const ct=page.querySelector('[data-inventory-categories]');
         if(ct) ct.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>श्रेणी</th><th>स्थिति</th><th></th></tr></thead><tbody>'+categories.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-cat="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
-        const ut=document.querySelector('[data-inventory-units]');
+        const ut=page.querySelector('[data-inventory-units]');
         if(ut) ut.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th></tr></thead><tbody>'+units.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-unit="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')+'</tbody></table>';
     }
-    async function refresh() { try { await masters(); await load(); renderMasterTables(); } catch(e) { notify(e.message,'danger'); } }
-    document.querySelector('[data-inventory-add-product]')?.addEventListener('click',()=>productForm());
-    document.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
-    document.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
-    document.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
+    async function refresh() { try { await masters(); if(root) await load(); renderMasterTables(); } catch(e) { notify(e.message,'danger'); } }
+    page.querySelector('[data-inventory-add-product]')?.addEventListener('click',()=>productForm());
+    page.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
+    page.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
+    page.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
     status?.addEventListener('change',()=>{currentPage=1;load();});
     search?.addEventListener('input',()=>{currentPage=1;clearTimeout(timer);timer=setTimeout(load,250);});
-    root.addEventListener('change',e=>{if(e.target.id==='inventory-page-size'){pageSize=Number(e.target.value);currentPage=1;load();}});
-    root.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;currentPage=Math.max(1,Math.min(lastPage,currentPage+(b.dataset.page==='next'?1:-1)));load();});
-    root.addEventListener('click',async e=>{
+    root?.addEventListener('change',e=>{if(e.target.id==='inventory-page-size'){pageSize=Number(e.target.value);currentPage=1;load();}});
+    root?.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;currentPage=Math.max(1,Math.min(lastPage,currentPage+(b.dataset.page==='next'?1:-1)));load();});
+    root?.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit]');
         const toggle=e.target.closest('[data-toggle]');
         const barcodes=e.target.closest('[data-barcodes]');
@@ -111,7 +113,11 @@ if (root) {
             } else if(kind==='category') await call(editing?'/product-categories/'+editing.id:'/product-categories',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
             else if(kind==='unit') await call(editing?'/units/'+editing.id:'/units',{method:editing?'PATCH':'POST',body:JSON.stringify(data)});
             close();notify('जानकारी सफलतापूर्वक सेव हो गई।');await refresh();
-        }catch(err){notify(err.message,'danger');}
+        }catch(err){
+            const old=drawerContent?.querySelector('[data-inventory-form-error]'); old?.remove();
+            if(drawerContent){const alert=document.createElement('div');alert.className='alert alert-danger';alert.setAttribute('role','alert');alert.dataset.inventoryFormError='';alert.textContent=err.message;form.prepend(alert);}
+            notify(err.message,'danger');
+        }
         finally{if(button)button.disabled=false;}
     });
     drawer?.addEventListener('click',async e=>{
@@ -125,15 +131,15 @@ if (root) {
             barcodeForm(updated);await load();notify('बारकोड हटा दिया गया।');
         }catch(err){notify(err.message,'danger');}
     });
-    document.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
+    page.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit-cat]');if(edit){simpleForm('category',categories.find(x=>Number(x.id)===Number(edit.dataset.editCat)));return;}
         const b=e.target.closest('[data-cat]');if(!b)return;
-        try{const active=b.dataset.active==='1';await call('/product-categories/'+b.dataset.cat+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
+        try{const active=b.dataset.active==='1';await call('/product-categories/'+b.dataset.cat+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});notify(active?'श्रेणी बंद कर दी गई।':'श्रेणी चालू कर दी गई।');await refresh();}catch(err){notify(err.message,'danger');}
     });
-    document.querySelector('[data-inventory-units]')?.addEventListener('click',async e=>{
+    page.querySelector('[data-inventory-units]')?.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit-unit]');if(edit){simpleForm('unit',units.find(x=>Number(x.id)===Number(edit.dataset.editUnit)));return;}
         const b=e.target.closest('[data-unit]');if(!b)return;
-        try{const active=b.dataset.active==='1';await call('/units/'+b.dataset.unit+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});await refresh();}catch(err){notify(err.message,'danger');}
+        try{const active=b.dataset.active==='1';await call('/units/'+b.dataset.unit+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});notify(active?'इकाई बंद कर दी गई।':'इकाई चालू कर दी गई।');await refresh();}catch(err){notify(err.message,'danger');}
     });
     refresh();
 }

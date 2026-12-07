@@ -36,7 +36,9 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::get('/inventory/products', InventoryWorkspaceController::class)->name('inventory.products');
+    Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
+    Route::get('/inventory/categories', [InventoryWorkspaceController::class, 'categories'])->middleware('can:manageInventoryCategories')->name('inventory.categories');
+    Route::get('/inventory/units', [InventoryWorkspaceController::class, 'units'])->middleware('can:manageInventoryUnits')->name('inventory.units');
     Route::get('/financial/{section}', FinancialWorkspaceController::class)->whereIn('section', ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'])->name('financial.workspace');
 
     Route::get('/customers/villages', [CustomerController::class, 'villageOptions'])->name('customers.villages');

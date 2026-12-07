@@ -13,7 +13,7 @@ class CategoryRequest extends FormRequest
         return $this->user()?->can('manageInventoryCategories') ?? false;
     }
 
-    public function rules(): array
+    public function messages(): array\n    {\n        return ['name.unique' => 'इस नाम की श्रेणी पहले से मौजूद है।'];\n    }\n\n    public function attributes(): array\n    {\n        return ['name' => 'श्रेणी का नाम'];\n    }\n\n    public function rules(): array
     {
         $shopId = (int) $this->user()->shop_id;
         $category = $this->route('category');

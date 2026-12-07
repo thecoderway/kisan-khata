@@ -64,11 +64,19 @@
                             <i class="ti ti-settings"></i>
                         </button>
                         <div class="sidebar-settings-menu" x-cloak x-show="settingsOpen" x-transition.origin.bottom.right @click.outside="settingsOpen = false" @keydown.escape.window="settingsOpen = false">
-                            <a href="{{ route('shop-profile.edit') }}" @click="settingsOpen = false; sidebarOpen = false">
-                                <i class="ti ti-building-store"></i><span>दुकान की जानकारी</span>
+                            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+                                <a href="{{ route('shop-profile.edit') }}" @click="settingsOpen = false; sidebarOpen = false">
+                                    <i class="ti ti-building-store"></i><span>दुकान की जानकारी</span>
+                                </a>
+                                <a href="{{ route('financial.workspace', ['section' => 'interest']) }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->route('section') === 'interest' ? 'active' : '' }}">
+                                    <i class="ti ti-percentage"></i><span>लेट फीस की सेटिंग</span>
+                                </a>
+                            @endif
+                            <a href="{{ route('inventory.categories') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.categories') ? 'active' : '' }}">
+                                <i class="ti ti-category"></i><span>श्रेणियाँ</span>
                             </a>
-                            <a href="{{ route('financial.workspace', ['section' => 'interest']) }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->route('section') === 'interest' ? 'active' : '' }}">
-                                <i class="ti ti-percentage"></i><span>लेट फीस की सेटिंग</span>
+                            <a href="{{ route('inventory.units') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.units') ? 'active' : '' }}">
+                                <i class="ti ti-scale"></i><span>इकाइयाँ</span>
                             </a>
                         </div>
                     @endif
