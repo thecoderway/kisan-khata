@@ -62,6 +62,7 @@ class ProductRequest extends FormRequest
             'selling_price' => [$this->isMethod('post') ? 'required' : 'sometimes', 'numeric', 'gt:0', 'decimal:0,2'],
             'minimum_stock_qty' => ['nullable', 'integer', 'min:0'],
             'expiry_applicable' => [$this->isMethod('post') ? 'required' : 'sometimes', 'boolean'],
+            'expiry_alert_days' => ['sometimes', 'nullable', 'integer', 'between:1,3650'],
         ];
     }
 
