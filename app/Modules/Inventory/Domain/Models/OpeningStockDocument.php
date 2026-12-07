@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
+use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
 use App\Models\User;
 use App\Modules\Inventory\Domain\Models\Builders\ImmutableInventoryBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use LogicException;
 class OpeningStockDocument extends Model
 {
     use BelongsToCurrentShop;
+    use AllowsInventoryModelLifecycleMutations;
 
     public const STATUS_DRAFT = 'draft';
 
