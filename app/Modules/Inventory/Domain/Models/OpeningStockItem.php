@@ -3,16 +3,16 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
-use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
 use App\Modules\Inventory\Domain\Models\Builders\ImmutableInventoryBuilder;
+use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 class OpeningStockItem extends Model
 {
-    use BelongsToCurrentShop;
     use AllowsInventoryModelLifecycleMutations;
+    use BelongsToCurrentShop;
 
     protected $fillable = [
         'opening_stock_document_id', 'product_id', 'batch_id', 'batch_code',
