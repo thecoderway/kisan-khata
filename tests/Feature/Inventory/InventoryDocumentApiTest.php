@@ -4,10 +4,10 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\Shop;
 use App\Models\User;
-use App\Modules\Inventory\Domain\Models\Product;
-use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
+use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
