@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Modules\Inventory\Domain\Models;
+
+use App\Models\Concerns\BelongsToCurrentShop;
+use App\Models\User;
+use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
+
+class OpeningStockDocument extends Model
+{
+    use BelongsToCurrentShop;
+
+    public const STATUS_DRAFT = 'draft';
+
+    public const STATUS_POSTED = 'posted';
+
+    protected $fillable = [
+        'document_number', 'stock_date', 'status', 'notes',
+        'posted_at', 'posted_by', 'created_by', 'updated_by',
+    ];
+
+    protected function casts(): array
+    {
+        return ['stock_date' => 'immutable_date', 'posted_at' => 'immutable_datetime'];
+    }
+
+    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    {
+        return new InventoryOwnedBuilder($query);
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (OpeningStockDocument $document): void {
+            if ($document->getOriginal('status') === self::STATUS_POSTED) {
+                throw new LogicException('Posted opening stock documents are immutable.');
+            }
+        });
+
+        static::deleting(fn () => throw new LogicException('Opening stock documents are retained; use a compensating stock workflow.'));
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OpeningStockItem::class)->orderBy('id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function poster(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'posted_by');
+    }
+}
