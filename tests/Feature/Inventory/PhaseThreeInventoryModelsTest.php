@@ -844,7 +844,7 @@ class PhaseThreeInventoryModelsTest extends TestCase
         try {
             app(PurchasePostingService::class)->post($purchase->id, $user->id);
             $this->fail('A purchase line without required expiry must fail posting.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (\Illuminate\Validation\ValidationException) {
             $this->assertSame(Purchase::STATUS_DRAFT, $purchase->fresh()->status);
             $this->assertSame(0, ProductBatch::query()->where('product_id', $product->id)->count());
             $this->assertSame(0, StockMovement::query()->where('source_type', 'purchase')->where('source_id', $purchase->id)->count());
