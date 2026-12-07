@@ -3,7 +3,7 @@
 namespace App\Modules\Inventory\Domain\Models;
 
 use App\Models\Concerns\BelongsToCurrentShop;
-use App\Modules\Inventory\Domain\Models\Builders\InventoryOwnedBuilder;
+use App\Modules\Inventory\Domain\Models\Builders\ImmutableInventoryBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -27,9 +27,9 @@ class PurchaseItem extends Model
         ];
     }
 
-    public function newEloquentBuilder($query): InventoryOwnedBuilder
+    public function newEloquentBuilder($query): ImmutableInventoryBuilder
     {
-        return new InventoryOwnedBuilder($query);
+        return new ImmutableInventoryBuilder($query);
     }
 
     protected static function booted(): void
