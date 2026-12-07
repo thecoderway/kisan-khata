@@ -1,0 +1,149 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\Shop;
+use App\Models\User;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\Purchase;
+use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class InventoryDocumentApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function shopProductAndOwner(): array
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+
+        $unitId = (int) DB::table('units')
+            ->where('shop_id', $shop->id)
+            ->where('unit_code', 'kg')
+            ->value('id');
+
+        $product = Product::query()->create([
+            'name' => 'यूरिया',
+            'unit_id' => $unitId,
+            'selling_price' => '275.50',
+            'expiry_applicable' => false,
+        ]);
+
+        return [$shop, $owner, $product];
+    }
+
+    private function itemPayload(Product $product, array $overrides = []): array
+    {
+        return array_merge([
+            'product_id' => $product->id,
+            'batch_code' => 'DOC-LOT-01',
+            'quantity' => '12.500',
+            'unit_cost' => '0.0000',
+            'manufacturing_date' => null,
+            'expiry_date' => null,
+        ], $overrides);
+    }
+
+    public function test_purchase_draft_has_no_stock_effect_until_posted_and_posting_is_idempotent(): void
+    {
+        [, $owner, $product] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $response = $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-07',
+            'items' => [$this->itemPayload($product)],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', Purchase::STATUS_DRAFT)
+            ->assertJsonPath('data.document_number', 'PUR-2026-000001');
+
+        $purchaseId = (int) $response->json('data.id');
+        $this->assertSame(0, ProductBatch::query()->count());
+        $this->assertSame(0, StockMovement::query()->count());
+
+        $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")
+            ->assertOk()
+            ->assertJsonPath('data.status', Purchase::STATUS_POSTED);
+
+        $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")
+            ->assertOk()
+            ->assertJsonPath('data.status', Purchase::STATUS_POSTED);
+
+        $this->assertSame('12.500', ProductBatch::query()->value('remaining_qty'));
+        $this->assertSame(1, StockMovement::query()->count());
+    }
+
+    public function test_opening_stock_draft_posts_to_inventory_without_financial_side_effects(): void
+    {
+        [, $owner, $product] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $response = $this->postJson('/api/v1/inventory/opening-stocks', [
+            'stock_date' => '2026-12-07',
+            'items' => [$this->itemPayload($product, ['batch_code' => 'OPEN-LOT-01'])],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', OpeningStockDocument::STATUS_DRAFT)
+            ->assertJsonPath('data.document_number', 'OPN-2026-000001');
+
+        $documentId = (int) $response->json('data.id');
+        $this->assertSame(0, StockMovement::query()->count());
+
+        $this->postJson("/api/v1/inventory/opening-stocks/{$documentId}/post")
+            ->assertOk()
+            ->assertJsonPath('data.status', OpeningStockDocument::STATUS_POSTED);
+
+        $this->assertSame('12.500', ProductBatch::query()->value('remaining_qty'));
+        $this->assertSame(1, StockMovement::query()->where('source_type', 'opening_stock')->count());
+        $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
+    }
+
+    public function test_staff_can_read_inventory_documents_but_cannot_create_or_post_them(): void
+    {
+        [$shop, $owner, $product] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $response = $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-07',
+            'items' => [$this->itemPayload($product)],
+        ])->assertCreated();
+        $purchaseId = (int) $response->json('data.id');
+
+        $staff = User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => User::ROLE_STAFF,
+            'is_active' => true,
+        ]);
+        Sanctum::actingAs($staff, ['app']);
+
+        $this->getJson('/api/v1/inventory/purchases')->assertOk();
+        $this->getJson("/api/v1/inventory/purchases/{$purchaseId}")->assertOk();
+        $this->postJson('/api/v1/inventory/opening-stocks', [
+            'stock_date' => '2026-12-07',
+            'items' => [$this->itemPayload($product)],
+        ])->assertForbidden();
+        $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")->assertForbidden();
+    }
+
+    public function test_document_endpoints_reject_cross_shop_products(): void
+    {
+        [$shop, $owner] = $this->shopProductAndOwner();
+        [, , $otherProduct] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-07',
+            'items' => [$this->itemPayload($otherProduct)],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['items.0.product_id']);
+    }
+}
