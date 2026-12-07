@@ -41,6 +41,21 @@ class ProductBatch extends Model
         return new ImmutableProductBatchBuilder($query);
     }
 
+    protected function performInsert(Builder $query)
+    {
+        if ($query instanceof ImmutableProductBatchBuilder) {
+            $query->allowModelLifecycleInsert(true);
+        }
+
+        try {
+            return parent::performInsert($query);
+        } finally {
+            if ($query instanceof ImmutableProductBatchBuilder) {
+                $query->allowModelLifecycleInsert(false);
+            }
+        }
+    }
+
     protected static function booted(): void
     {
         static::creating(function (ProductBatch $batch): void {
@@ -62,14 +77,33 @@ class ProductBatch extends Model
      * Synchronize the cached balance after the corresponding immutable movement
      * has been written in the same database transaction.
      */
-    public function synchronizeRemainingQtyFromLedger(string $quantity): void
+    public function synchronizeRemainingQtyFromLedger(): void
     {
         if (! $this->exists || DB::transactionLevel() < 1) {
             throw new LogicException('Stock balance synchronization requires a persisted batch inside a database transaction.');
         }
 
+        $shopId = (int) $this->shop_id;
+        $batchId = (int) $this->getKey();
+
+        $lockedBatch = DB::table('product_batches')
+            ->where('shop_id', $shopId)
+            ->where('id', $batchId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $lockedBatch) {
+            throw new LogicException('The product batch no longer exists in the current shop.');
+        }
+
+        $quantity = (string) DB::table('stock_movements')
+            ->where('shop_id', $shopId)
+            ->where('batch_id', $batchId)
+            ->selectRaw("COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity WHEN direction = 'out' THEN -quantity ELSE 0 END), 0) AS balance")
+            ->value('balance');
+
         if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity)) {
-            throw new LogicException('Stock balance must be a non-negative quantity with at most three decimal places.');
+            throw new LogicException('The stock movement ledger produced an invalid or negative batch balance.');
         }
 
         $this->ledgerBalanceMutation = true;
