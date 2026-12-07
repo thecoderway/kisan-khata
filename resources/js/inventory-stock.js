@@ -6,7 +6,7 @@ if (root) {
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
     const canManage = root.dataset.canManage === '1';
-    let products = [], currentKind = 'purchase', currentDocument = null;
+    let products = [], suppliers = [], currentKind = 'purchase', currentDocument = null;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
     const money = value => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(Number(value || 0));
@@ -53,18 +53,19 @@ if (root) {
         const term = panel.querySelector('[data-supplier-search]').value.trim();
         if (term) params.set('q', term);
         const payload = await call('/suppliers?'+params);
+        suppliers = payload.data || [];
         const rows = (payload.data || []).map(supplier => '<tr><td>'+esc(supplier.name)+'</td><td>'+(supplier.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-supplier-edit="'+supplier.id+'">संपादित</button><button type="button" class="btn btn-sm btn-outline-secondary" data-supplier-toggle="'+supplier.id+'" data-active="'+(supplier.is_active?'1':'0')+'">'+(supplier.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>');
         panel.querySelector('[data-stock-suppliers]').innerHTML = table(['सप्लायर का नाम','स्थिति','कार्रवाई'],rows);
     }
 
     function supplierForm(supplier = null) {
-        const name = window.prompt(supplier ? 'सप्लायर का नाम बदलें' : 'नए सप्लायर का नाम', supplier?.name || '');
-        if (name === null || !name.trim()) return;
-        const method = supplier ? 'PATCH' : 'POST';
-        const path = supplier ? '/suppliers/'+supplier.id : '/suppliers';
-        call(path,{method,body:JSON.stringify({name:name.trim()})})
-            .then(() => { notify(supplier?'सप्लायर अपडेट हो गया।':'सप्लायर जोड़ दिया गया।'); return loadSuppliers(); })
-            .catch(error => notify(error.message,true));
+        drawerContent.innerHTML = '<form id="inventory-supplier-form" class="d-grid gap-3"><div><label class="form-label" for="inventory-supplier-name">सप्लायर का नाम *</label><input class="form-control" id="inventory-supplier-name" name="name" maxlength="160" required value="'+esc(supplier?.name || '')+'"></div><button class="btn btn-primary" type="submit">सेव करें</button></form>';
+        open(supplier ? 'सप्लायर संपादित करें' : 'नया सप्लायर');
+    }
+
+    async function loadSupplierOptions() {
+        const payload = await call('/suppliers?status=active');
+        suppliers = payload.data || [];
     }
 
     async function loadBatches() {
@@ -140,6 +141,7 @@ if (root) {
     }
 
     async function documentForm(kind, doc = null) {
+        await loadSupplierOptions();
         currentKind = kind;
         currentDocument = doc;
         for (const item of (doc?.items || [])) {
@@ -154,7 +156,7 @@ if (root) {
         const dateName = isPurchase ? 'purchase_date' : 'stock_date';
         const title = isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक';
         const items = doc?.items || [{}];
-        drawerContent.innerHTML = '<form id="inventory-stock-document-form" class="d-grid gap-3"><div class="row g-3"><div class="col-md-6"><label class="form-label">'+title+' तारीख *</label><input class="form-control" type="date" name="'+dateName+'" required value="'+esc(doc?.[dateName] || today())+'"></div>'+(isPurchase?'<input type="hidden" name="supplier_id" value="'+esc(doc?.supplier?.id || '')+'">':'')+'</div><div><label class="form-label" for="stock-product-search">उत्पाद खोजें</label><input class="form-control" id="stock-product-search" type="search" autocomplete="off" placeholder="उत्पाद का नाम लिखें" data-product-search><div class="form-hint">खोज के अनुसार उत्पाद सूची अपडेट होगी।</div></div><div data-stock-items>'+items.map(itemMarkup).join('')+'</div><button type="button" class="btn btn-outline-secondary" data-item-add><i class="ti ti-plus me-1"></i> एक और उत्पाद जोड़ें</button><div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2">'+esc(doc?.notes || '')+'</textarea></div></form>';
+        drawerContent.innerHTML = '<form id="inventory-stock-document-form" class="d-grid gap-3"><div class="row g-3"><div class="col-md-6"><label class="form-label">'+title+' तारीख *</label><input class="form-control" type="date" name="'+dateName+'" required value="'+esc(doc?.[dateName] || today())+'"></div>'+(isPurchase?'<div class="col-md-6"><label class="form-label">सप्लायर (वैकल्पिक)</label><select class="form-select" name="supplier_id"><option value="">सप्लायर नहीं चुना</option>'+suppliers.map(supplier=>'<option value="'+supplier.id+'" '+(Number(supplier.id)===Number(doc?.supplier?.id)?'selected':'')+'>'+esc(supplier.name)+'</option>').join('')+(doc?.supplier && !suppliers.some(s=>Number(s.id)===Number(doc.supplier.id))?'<option value="'+doc.supplier.id+'" selected>'+esc(doc.supplier.name)+' (निष्क्रिय)</option>':'')+'</select></div>':'')+'</div><div><label class="form-label" for="stock-product-search">उत्पाद खोजें</label><input class="form-control" id="stock-product-search" type="search" autocomplete="off" placeholder="उत्पाद का नाम लिखें" data-product-search><div class="form-hint">खोज के अनुसार उत्पाद सूची अपडेट होगी।</div></div><div data-stock-items>'+items.map(itemMarkup).join('')+'</div><button type="button" class="btn btn-outline-secondary" data-item-add><i class="ti ti-plus me-1"></i> एक और उत्पाद जोड़ें</button><div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2">'+esc(doc?.notes || '')+'</textarea></div></form>';
         open(doc ? title+' संपादित करें' : 'नई '+title);
     }
 
@@ -180,6 +182,7 @@ if (root) {
             if(edit) {
                 const row=event.target.closest('tr');
                 supplierForm({id:Number(edit.dataset.supplierEdit),name:row?.querySelector('td')?.textContent?.trim() || ''});
+                drawerContent.querySelector('#inventory-supplier-form').dataset.supplierId = String(edit.dataset.supplierEdit);
             }
             if(toggle) {
                 const active=toggle.dataset.active==='1';
@@ -243,6 +246,22 @@ if (root) {
     });
 
     document.addEventListener('submit', async event => {
+        const supplierFormElement = event.target.closest('#inventory-supplier-form');
+        if (supplierFormElement) {
+            event.preventDefault();
+            const name = supplierFormElement.elements.name.value.trim();
+            try {
+                const supplierId = supplierFormElement.dataset.supplierId;
+                await call(supplierId ? '/suppliers/'+supplierId : '/suppliers', {
+                    method: supplierId ? 'PATCH' : 'POST',
+                    body: JSON.stringify({name}),
+                });
+                close();
+                notify(supplierId ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
+                await loadSuppliers();
+            } catch(error) { notify(error.message, true); }
+            return;
+        }
         const form=event.target.closest('#inventory-stock-document-form');
         if(!form) return;
         event.preventDefault();
