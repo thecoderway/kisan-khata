@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Domain\\Services;
+namespace App\Modules\Inventory\Domain\Services;
 
-use App\\Modules\\Inventory\\Domain\\Models\\InventoryIdempotencyKey;
-use App\\Modules\\Inventory\\Domain\\Models\\Product;
-use App\\Modules\\Inventory\\Domain\\Models\\ProductBatch;
-use App\\Modules\\Inventory\\Domain\\Models\\StockMovement;
-use App\\Tenancy\\CurrentShop;
-use Brick\\Math\\BigDecimal;
-use Brick\\Math\\BigInteger;
+use App\Modules\Inventory\Domain\Models\InventoryIdempotencyKey;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
+use Brick\Math\BigInteger;
 use DateTimeInterface;
-use Illuminate\\Support\\Facades\\DB;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
 
@@ -209,7 +209,7 @@ class StockMovementPostingService
             'batch_id' => $batchId,
             'movement_type' => $movementType,
             'quantity' => BigDecimal::of($quantity)->toScale(3)->toString(),
-            'effective_at' => $effectiveAt->format('Y-m-d\\TH:i:s.uP'),
+            'effective_at' => $effectiveAt->format('Y-m-d\TH:i:s.uP'),
             'source_type' => $sourceType,
             'source_id' => $sourceId,
             'source_line_id' => $sourceLineId,
