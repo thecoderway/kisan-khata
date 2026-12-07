@@ -589,5 +589,4 @@ class PhaseThreeInventoryModelsTest extends TestCase
         $this->assertSame('999999999999999.999', $movement->quantity);
         $this->assertSame('999999999999999.999', $batch->fresh()->remaining_qty);
     }
-
 }
