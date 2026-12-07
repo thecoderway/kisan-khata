@@ -123,7 +123,6 @@ class InventoryStockApiTest extends TestCase
             ->assertJsonValidationErrors(['default_expiry_alert_days']);
     }
 
-
     public function test_stock_reconciliation_api_reports_ledger_projection_differences_without_mutating_stock(): void
     {
         [, $owner, $product] = $this->shopAndProduct('0');
