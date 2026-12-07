@@ -118,9 +118,17 @@ if (root) {
         products = payload.data || [];
     }
 
-    function documentForm(kind, doc = null) {
+    async function documentForm(kind, doc = null) {
         currentKind = kind;
         currentDocument = doc;
+        for (const item of (doc?.items || [])) {
+            const productId = Number(item.product_id || item.product?.id);
+            if (!productId || products.some(product => Number(product.id) === productId)) continue;
+            const response = await fetch(baseApi+'/products/'+productId, {credentials:'same-origin', headers:{Accept:'application/json'}});
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.message || 'दस्तावेज़ का उत्पाद लोड नहीं हो सका।');
+            products.push(payload.data || payload);
+        }
         const isPurchase = kind === 'purchase';
         const dateName = isPurchase ? 'purchase_date' : 'stock_date';
         const title = isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक';
@@ -131,7 +139,7 @@ if (root) {
 
     async function createDocument(kind) {
         await loadProducts();
-        documentForm(kind);
+        await documentForm(kind);
     }
 
     root.querySelectorAll('[data-stock-tab]').forEach(button => button.addEventListener('click', () => {
@@ -160,7 +168,7 @@ if (root) {
                 const kind=edit.dataset.kind, type=kind==='purchase'?'purchases':'opening-stocks';
                 await loadProducts();
                 const payload=await call('/'+type+'/'+edit.dataset.docEdit);
-                documentForm(kind,payload.data);
+                await documentForm(kind,payload.data);
             }
         } catch(error) { notify(error.message,true); }
     });
