@@ -135,6 +135,32 @@ class InventoryDocumentApiTest extends TestCase
         $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")->assertForbidden();
     }
 
+
+    public function test_stock_management_workspace_is_available_to_staff_with_read_only_controls(): void
+    {
+        [$shop, $owner] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->get('/inventory/stock')
+            ->assertOk()
+            ->assertSee('स्टॉक प्रबंधन')
+            ->assertSee('नई खरीद')
+            ->assertSee('स्टॉक मिलान');
+
+        $staff = User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => User::ROLE_STAFF,
+            'is_active' => true,
+        ]);
+        $this->actingAs($staff);
+
+        $this->get('/inventory/stock')
+            ->assertOk()
+            ->assertSee('स्टॉक प्रबंधन')
+            ->assertDontSee('नई खरीद')
+            ->assertDontSee('ओपनिंग स्टॉक दर्ज करें');
+    }
+
     public function test_document_endpoints_reject_cross_shop_products(): void
     {
         [$shop, $owner] = $this->shopProductAndOwner();
