@@ -62,7 +62,7 @@ class PurchasePostingService
             foreach ($items as $item) {
                 $product = $products->get((int) $item->product_id);
 
-                if (! $product instanceof Product || ! $product->is_active) {
+                if ($product === null || $product->is_active !== true) {
                     throw ValidationException::withMessages([
                         'items' => 'निष्क्रिय product की purchase post नहीं की जा सकती।',
                     ]);
