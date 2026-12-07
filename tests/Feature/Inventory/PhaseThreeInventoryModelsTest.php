@@ -436,4 +436,158 @@ class PhaseThreeInventoryModelsTest extends TestCase
         $this->assertSame('0.000', $batch->fresh()->remaining_qty);
         $this->assertSame(0, StockMovement::query()->where('batch_id', $batch->id)->count());
     }
+
+    public function test_stock_movement_posting_is_idempotent_for_identical_requests(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => 'IDEMPOTENT-001',
+            'identity_key' => 'IDEMPOTENT-001',
+            'received_at' => now(),
+            'unit_cost' => '4.2500',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 30,
+            'created_from_line_id' => 30,
+            'created_by' => $user->id,
+        ]);
+
+        $effectiveAt = now();
+        $key = hash('sha256', 'purchase-line-30-stock-in');
+        $service = app(StockMovementPostingService::class);
+
+        $first = $service->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            '8.000',
+            $effectiveAt,
+            'purchase',
+            30,
+            30,
+            $user->id,
+            $key,
+            ['source' => 'supplier-import', 'details' => ['invoice' => 'A-30', 'row' => 1]],
+        );
+
+        $replay = $service->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            '8.000',
+            $effectiveAt,
+            'purchase',
+            30,
+            30,
+            $user->id,
+            $key,
+            ['details' => ['row' => 1, 'invoice' => 'A-30'], 'source' => 'supplier-import'],
+        );
+
+        $this->assertSame($first->id, $replay->id);
+        $this->assertSame('8.000', $batch->fresh()->remaining_qty);
+        $this->assertSame(1, StockMovement::query()->where('batch_id', $batch->id)->count());
+
+        $idempotency = DB::table('inventory_idempotency_keys')
+            ->where('shop_id', $batch->shop_id)
+            ->where('operation_type', 'stock_movement.post')
+            ->where('key_hash', $key)
+            ->first();
+
+        $this->assertSame('COMPLETED', $idempotency->status);
+        $this->assertSame(StockMovement::class, $idempotency->resource_type);
+        $this->assertSame($first->id, (int) $idempotency->resource_id);
+    }
+
+    public function test_stock_movement_idempotency_key_rejects_a_different_request(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => 'IDEMPOTENT-002',
+            'identity_key' => 'IDEMPOTENT-002',
+            'received_at' => now(),
+            'unit_cost' => '4.2500',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 31,
+            'created_from_line_id' => 31,
+            'created_by' => $user->id,
+        ]);
+
+        $effectiveAt = now();
+        $key = hash('sha256', 'purchase-line-31-stock-in');
+        $service = app(StockMovementPostingService::class);
+
+        $service->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            '8.000',
+            $effectiveAt,
+            'purchase',
+            31,
+            31,
+            $user->id,
+            $key,
+        );
+
+        try {
+            $service->post(
+                $product->id,
+                $batch->id,
+                StockMovement::TYPE_PURCHASE_IN,
+                '9.000',
+                $effectiveAt,
+                'purchase',
+                31,
+                31,
+                $user->id,
+                $key,
+            );
+            $this->fail('An idempotency key cannot be reused for a different request.');
+        } catch (LogicException $exception) {
+            $this->assertSame(
+                'Idempotency key was already used for a different stock movement request.',
+                $exception->getMessage(),
+            );
+        }
+
+        $this->assertSame('8.000', $batch->fresh()->remaining_qty);
+        $this->assertSame(1, StockMovement::query()->where('batch_id', $batch->id)->count());
+    }
+
+    public function test_stock_movement_quantity_conversion_supports_full_decimal_range_without_integer_overflow(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => 'MAX-QUANTITY-001',
+            'identity_key' => 'MAX-QUANTITY-001',
+            'received_at' => now(),
+            'unit_cost' => '0.0000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 32,
+            'created_from_line_id' => 32,
+            'created_by' => $user->id,
+        ]);
+
+        $movement = app(StockMovementPostingService::class)->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            '999999999999999.999',
+            now(),
+            'purchase',
+            32,
+            32,
+            $user->id,
+        );
+
+        $this->assertSame('999999999999999.999', $movement->quantity);
+        $this->assertSame('999999999999999.999', $batch->fresh()->remaining_qty);
+    }
+
 }
