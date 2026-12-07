@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Domain\\Models\\Builders;
+namespace App\Modules\Inventory\Domain\Models\Builders;
 
 use LogicException;
 
 /**
  * Stock movements are append-only; set-based mutation paths are disabled.
  *
- * @template TModel of \\Illuminate\\Database\\Eloquent\\Model
+ * @template TModel of \Illuminate\Database\Eloquent\Model
  *
  * @extends InventoryOwnedBuilder<TModel>
  */
