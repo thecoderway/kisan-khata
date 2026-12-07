@@ -34,8 +34,6 @@ return new class extends Migration
                 $table->id();
                 $table->unsignedBigInteger('shop_id');
                 $table->string('name', 160);
-                $table->string('phone', 20)->nullable();
-                $table->text('notes')->nullable();
                 $table->boolean('is_active')->default(true);
                 $table->unsignedBigInteger('created_by')->nullable();
                 $table->unsignedBigInteger('updated_by')->nullable();
@@ -85,6 +83,7 @@ return new class extends Migration
                 $table->timestamps();
 
                 $table->unique(['shop_id', 'id'], 'batches_shop_id_unique');
+                $table->unique(['shop_id', 'product_id', 'id'], 'batches_shop_product_id_unique');
                 $table->unique(['shop_id', 'product_id', 'identity_key'], 'batches_identity_unique');
                 $table->index(['shop_id', 'product_id', 'expiry_date', 'received_at', 'id'], 'batches_fefo_idx');
                 $table->index(['shop_id', 'product_id', 'remaining_qty'], 'batches_stock_idx');
@@ -145,7 +144,7 @@ return new class extends Migration
                 $table->foreign('shop_id', 'purchase_items_shop_fk')->references('id')->on('shops')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'purchase_id'], 'purchase_items_purchase_fk')->references(['shop_id', 'id'])->on('purchases')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'product_id'], 'purchase_items_product_fk')->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
-                $table->foreign(['shop_id', 'batch_id'], 'purchase_items_batch_fk')->references(['shop_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
+                $table->foreign(['shop_id', 'product_id', 'batch_id'], 'purchase_items_batch_product_fk')->references(['shop_id', 'product_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
             });
         }
 
@@ -198,7 +197,7 @@ return new class extends Migration
                 $table->foreign('shop_id', 'opening_items_shop_fk')->references('id')->on('shops')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'opening_stock_document_id'], 'opening_items_document_fk')->references(['shop_id', 'id'])->on('opening_stock_documents')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'product_id'], 'opening_items_product_fk')->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
-                $table->foreign(['shop_id', 'batch_id'], 'opening_items_batch_fk')->references(['shop_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
+                $table->foreign(['shop_id', 'product_id', 'batch_id'], 'opening_items_batch_product_fk')->references(['shop_id', 'product_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
             });
         }
 
@@ -233,7 +232,7 @@ return new class extends Migration
                 $table->index(['shop_id', 'idempotency_key'], 'stock_movements_idem_idx');
                 $table->foreign('shop_id', 'stock_movements_shop_fk')->references('id')->on('shops')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'product_id'], 'stock_movements_product_fk')->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
-                $table->foreign(['shop_id', 'batch_id'], 'stock_movements_batch_fk')->references(['shop_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
+                $table->foreign(['shop_id', 'product_id', 'batch_id'], 'stock_movements_batch_product_fk')->references(['shop_id', 'product_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
                 $table->foreign(['shop_id', 'actor_id'], 'stock_movements_actor_fk')->references(['shop_id', 'id'])->on('users')->restrictOnDelete()->restrictOnUpdate();
             });
         }
@@ -268,6 +267,7 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             $this->addCheck('inventory_settings', 'inv_settings_alert_days_check', 'default_expiry_alert_days BETWEEN 1 AND 3650');
+            $this->addCheck('products', 'products_expiry_alert_days_check', 'expiry_alert_days IS NULL OR expiry_alert_days BETWEEN 1 AND 3650');
             $this->addCheck('product_batches', 'batches_unit_cost_check', 'unit_cost >= 0');
             $this->addCheck('product_batches', 'batches_remaining_check', 'remaining_qty >= 0');
             $this->addCheck('purchases', 'purchases_status_check', "status IN ('draft', 'posted')");
