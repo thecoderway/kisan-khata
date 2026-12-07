@@ -2,8 +2,10 @@
 
 namespace App\Modules\Inventory\Domain\Services;
 
+use App\Models\Shop;
 use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
