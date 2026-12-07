@@ -236,7 +236,7 @@ class PhaseThreeInventoryModelsTest extends TestCase
         ]);
 
         DB::transaction(function () use ($batch): void {
-            $batch->synchronizeRemainingQtyFromLedger('5.000');
+            $batch->synchronizeRemainingQtyFromLedger();
         });
 
         $this->assertSame('5.000', $batch->fresh()->remaining_qty);
