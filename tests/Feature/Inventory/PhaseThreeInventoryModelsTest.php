@@ -12,6 +12,7 @@ use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\PurchaseItem;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Models\Supplier;
+use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -328,4 +329,112 @@ class PhaseThreeInventoryModelsTest extends TestCase
         $this->expectException(LogicException::class);
         StockMovement::query()->whereKey($movement->id)->delete();
     }
+
+    public function test_stock_movement_posting_service_updates_projection_and_blocks_negative_stock(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => 'SERVICE-001',
+            'identity_key' => 'SERVICE-001',
+            'received_at' => now(),
+            'unit_cost' => '12.5000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 10,
+            'created_from_line_id' => 10,
+            'created_by' => $user->id,
+        ]);
+
+        $service = app(StockMovementPostingService::class);
+
+        $inbound = $service->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_PURCHASE_IN,
+            '10.000',
+            now(),
+            'purchase',
+            10,
+            10,
+            $user->id,
+        );
+
+        $this->assertSame('in', $inbound->direction);
+        $this->assertSame('10.000', $batch->fresh()->remaining_qty);
+
+        $outbound = $service->post(
+            $product->id,
+            $batch->id,
+            StockMovement::TYPE_SALE_OUT,
+            '3.125',
+            now(),
+            'sale',
+            11,
+            11,
+            $user->id,
+        );
+
+        $this->assertSame('out', $outbound->direction);
+        $this->assertSame('6.875', $batch->fresh()->remaining_qty);
+        $this->assertSame(2, StockMovement::query()->where('batch_id', $batch->id)->count());
+
+        try {
+            $service->post(
+                $product->id,
+                $batch->id,
+                StockMovement::TYPE_SALE_OUT,
+                '7.000',
+                now(),
+                'sale',
+                12,
+                12,
+                $user->id,
+            );
+            $this->fail('A stock-out that exceeds the batch balance must be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Insufficient non-negative batch stock for this movement.', $exception->getMessage());
+        }
+
+        $this->assertSame('6.875', $batch->fresh()->remaining_qty);
+        $this->assertSame(2, StockMovement::query()->where('batch_id', $batch->id)->count());
+    }
+
+    public function test_stock_movement_posting_service_rejects_quantity_precision_beyond_three_decimals(): void
+    {
+        [, $user, $product] = $this->shopContext();
+
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->id,
+            'batch_code' => 'PRECISION-001',
+            'identity_key' => 'PRECISION-001',
+            'received_at' => now(),
+            'unit_cost' => '0.0000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 20,
+            'created_from_line_id' => 20,
+            'created_by' => $user->id,
+        ]);
+
+        try {
+            app(StockMovementPostingService::class)->post(
+                $product->id,
+                $batch->id,
+                StockMovement::TYPE_PURCHASE_IN,
+                '1.0001',
+                now(),
+                'purchase',
+                20,
+                20,
+                $user->id,
+            );
+            $this->fail('Stock quantities beyond three decimal places must be rejected.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertSame('Stock quantities must be non-negative and have at most three decimal places.', $exception->getMessage());
+        }
+
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+        $this->assertSame(0, StockMovement::query()->where('batch_id', $batch->id)->count());
+    }
+
 }
