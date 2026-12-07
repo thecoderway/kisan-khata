@@ -235,7 +235,27 @@ class InventoryDocumentController extends Controller
             $rules['stock_date'] = ['required', 'date_format:Y-m-d'];
         }
 
-        return $request->validate($rules);
+        $validated = $request->validate($rules);
+        $seenBatches = [];
+
+        foreach ($validated['items'] as $index => $item) {
+            $batchCode = isset($item['batch_code']) ? trim($item['batch_code']) : '';
+
+            if ($batchCode === '') {
+                continue;
+            }
+
+            $identity = (string) $item['product_id']."\0".$batchCode;
+            if (isset($seenBatches[$identity])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "items.{$index}.batch_code" => 'एक ही दस्तावेज़ में एक product का batch code दोबारा न जोड़ें। एक ही batch की मात्रा एक line में दर्ज करें।',
+                ]);
+            }
+
+            $seenBatches[$identity] = true;
+        }
+
+        return $validated;
     }
 
     private function replacePurchaseItems(Purchase $purchase, array $items): void
