@@ -21,7 +21,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'unit_id', 'product_code', 'name', 'selling_price',
-        'minimum_stock_qty', 'expiry_applicable',
+        'minimum_stock_qty', 'expiry_applicable', 'expiry_alert_days',
     ];
 
     protected function casts(): array
@@ -30,6 +30,7 @@ class Product extends Model
             'selling_price' => 'decimal:2',
             'minimum_stock_qty' => 'integer',
             'expiry_applicable' => 'boolean',
+            'expiry_alert_days' => 'integer',
             'is_active' => 'boolean',
         ];
     }
