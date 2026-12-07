@@ -13,8 +13,8 @@ use LogicException;
 
 class Purchase extends Model
 {
-    use BelongsToCurrentShop;
     use AllowsInventoryModelLifecycleMutations;
+    use BelongsToCurrentShop;
 
     public const STATUS_DRAFT = 'draft';
 
