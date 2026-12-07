@@ -13,9 +13,35 @@ if (page) {
     const isMasterPage = ['categories', 'units'].includes(masterKind);
     const masterSearch = page.querySelector('[data-inventory-master-search]');
     const masterStatus = page.querySelector('[data-inventory-master-status]');
-    let masterRows = [], masterCurrentPage = 1, masterLastPage = 1, masterPageSize = 20;
+    let masterRows = [], masterCurrentPage = 1, masterLastPage = 1, masterTotal = 0, masterPageSize = 20, productTotal = 0;
     let products = [], units = [], categories = [], editing = null, timer, currentPage = 1, pageSize = 20, lastPage = 1;
 
+    function paginationMarkup(page, lastPage, total, perPage, pageAttribute, sizeId, ariaLabel) {
+        const first = total === 0 ? 0 : ((page - 1) * perPage) + 1;
+        const last = total === 0 ? 0 : Math.min(page * perPage, total);
+        const pageItems = [];
+        const addPage = number => pageItems.push('<li class="page-item' + (number === page ? ' active' : '') + '"><a class="page-link" href="#" data-' + pageAttribute + '="' + number + '"' + (number === page ? ' aria-current="page"' : '') + '>' + number + '</a></li>');
+        const addEllipsis = () => pageItems.push('<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>');
+        if (lastPage <= 7) {
+            for (let number = 1; number <= lastPage; number++) addPage(number);
+        } else {
+            addPage(1);
+            if (page > 3) addEllipsis();
+            for (let number = Math.max(2, page - 1); number <= Math.min(lastPage - 1, page + 1); number++) addPage(number);
+            if (page < lastPage - 2) addEllipsis();
+            addPage(lastPage);
+        }
+        return '<div class="customer-pagination-wrap d-flex flex-wrap align-items-center justify-content-between gap-3">' +
+            '<span class="customer-pagination-summary text-secondary small" aria-live="polite">कुल ' + total + ' में से ' + first + '–' + last + ' रिकॉर्ड</span>' +
+            '<div class="customer-pagination-controls d-flex flex-wrap align-items-center gap-3">' +
+            '<label class="customer-page-size d-flex align-items-center gap-2 text-secondary small"><span>प्रति पृष्ठ पंक्तियाँ</span><select id="' + sizeId + '" class="form-select form-select-sm" aria-label="प्रति पृष्ठ पंक्तियाँ">' +
+            [10, 20, 50, 100].map(size => '<option value="' + size + '"' + (size === perPage ? ' selected' : '') + '>' + size + '</option>').join('') +
+            '</select></label><nav aria-label="' + ariaLabel + '"><ul class="pagination">' +
+            '<li class="page-item' + (page <= 1 ? ' disabled' : '') + '"><a class="page-link" href="#" data-' + pageAttribute + '="' + (page - 1) + '"' + (page <= 1 ? ' aria-disabled="true" tabindex="-1"' : '') + ' aria-label="पिछला पृष्ठ"><i class="ti ti-chevron-left" aria-hidden="true"></i></a></li>' +
+            pageItems.join('') +
+            '<li class="page-item' + (page >= lastPage ? ' disabled' : '') + '"><a class="page-link" href="#" data-' + pageAttribute + '="' + (page + 1) + '"' + (page >= lastPage ? ' aria-disabled="true" tabindex="-1"' : '') + ' aria-label="अगला पृष्ठ"><i class="ti ti-chevron-right" aria-hidden="true"></i></a></li>' +
+            '</ul></nav></div></div>';
+    }
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     const money = v => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v || 0));
     const notify = (msg, type='success') => window.dispatchEvent(new CustomEvent('kk-toast:show',{detail:{message:msg,variant:type==='danger'?'error':'success'}}));
@@ -41,9 +67,11 @@ if (page) {
         render();
     }
     function render() {
-        if(!products.length){root.innerHTML='<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div><div class="d-flex justify-content-end align-items-center gap-2 p-3"><span class="small text-secondary">प्रति पृष्ठ</span><select id="inventory-page-size" class="form-select form-select-sm" style="width:auto"><option value="10" '+(pageSize===10?'selected':'')+'>10</option><option value="20" '+(pageSize===20?'selected':'')+'>20</option><option value="50" '+(pageSize===50?'selected':'')+'>50</option><option value="100" '+(pageSize===100?'selected':'')+'>100</option></select></div>';return;}
-        root.innerHTML='<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+
-            products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table>'+'<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3"><div class="small text-secondary">पृष्ठ '+currentPage+' / '+lastPage+'</div><div class="d-flex align-items-center gap-2"><label class="small" for="inventory-page-size">प्रति पृष्ठ</label><select id="inventory-page-size" class="form-select form-select-sm" style="width:auto"><option value="10" '+(pageSize===10?'selected':'')+'>10</option><option value="20" '+(pageSize===20?'selected':'')+'>20</option><option value="50" '+(pageSize===50?'selected':'')+'>50</option><option value="100" '+(pageSize===100?'selected':'')+'>100</option></select><button class="btn btn-sm btn-outline-secondary" data-page="prev" '+(currentPage<=1?'disabled':'')+'>पिछला</button><button class="btn btn-sm btn-outline-secondary" data-page="next" '+(currentPage>=lastPage?'disabled':'')+'>अगला</button></div></div>';
+        const rows = products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('');
+        root.innerHTML = products.length
+            ? '<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'
+            : '<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';
+        root.insertAdjacentHTML('beforeend', paginationMarkup(currentPage, lastPage, productTotal, pageSize, 'page', 'inventory-page-size', 'उत्पादों के पृष्ठ'));
     }
     function barcodeForm(p) {
         editing = p;
@@ -75,7 +103,7 @@ if (page) {
             ? masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-cat="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')
             : masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-unit="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('');
         const headers = masterKind === 'categories' ? '<th>श्रेणी</th><th>स्थिति</th><th></th>' : '<th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th>';
-        target.innerHTML = '<table class="table table-vcenter card-table"><thead><tr>'+headers+'</tr></thead><tbody>'+(rows || '<tr><td colspan="5" class="p-4 text-center text-secondary">कोई रिकॉर्ड नहीं मिला।</td></tr>')+'</tbody></table><div class="customer-pagination-wrap d-flex flex-wrap align-items-center justify-content-between gap-3"><div class="small text-secondary">पृष्ठ '+masterCurrentPage+' / '+masterLastPage+'</div><div class="d-flex align-items-center gap-2"><label class="small customer-page-size" for="inventory-master-page-size">प्रति पृष्ठ</label><select id="inventory-master-page-size" class="form-select form-select-sm" style="width:76px"><option value="10" '+(masterPageSize===10?'selected':'')+'>10</option><option value="20" '+(masterPageSize===20?'selected':'')+'>20</option><option value="50" '+(masterPageSize===50?'selected':'')+'>50</option><option value="100" '+(masterPageSize===100?'selected':'')+'>100</option></select><div class="customer-pagination-controls d-flex align-items-center gap-1"><button class="btn btn-sm btn-outline-secondary" data-master-page="prev" '+(masterCurrentPage<=1?'disabled':'')+'>पिछला</button><button class="btn btn-sm btn-outline-secondary" data-master-page="next" '+(masterCurrentPage>=masterLastPage?'disabled':'')+'>अगला</button></div></div></div>';
+        target.innerHTML = '<table class="table table-vcenter card-table"><thead><tr>'+headers+'</tr></thead><tbody>'+(rows || '<tr><td colspan="5" class="p-4 text-center text-secondary">कोई रिकॉर्ड नहीं मिला।</td></tr>')+'</tbody></table>' + paginationMarkup(masterCurrentPage, masterLastPage, masterTotal, masterPageSize, 'master-page', 'inventory-master-page-size', 'मास्टर रिकॉर्ड के पृष्ठ');
     }
     async function loadMasterDirectory() {
         const params = new URLSearchParams({status:masterStatus?.value || 'active', pageSize:String(masterPageSize), page:String(masterCurrentPage)});
@@ -96,9 +124,9 @@ if (page) {
     masterStatus?.addEventListener('change',()=>{masterCurrentPage=1;loadMasterDirectory().catch(e=>notify(e.message,'danger'));});
     masterSearch?.addEventListener('input',()=>{masterCurrentPage=1;clearTimeout(timer);timer=setTimeout(()=>loadMasterDirectory().catch(e=>notify(e.message,'danger')),250);});
     page.addEventListener('change',e=>{if(e.target.id==='inventory-master-page-size'){masterPageSize=Number(e.target.value);masterCurrentPage=1;loadMasterDirectory().catch(err=>notify(err.message,'danger'));}});
-    page.addEventListener('click',e=>{const b=e.target.closest('[data-master-page]');if(!b)return;masterCurrentPage=Math.max(1,Math.min(masterLastPage,masterCurrentPage+(b.dataset.masterPage==='next'?1:-1)));loadMasterDirectory().catch(err=>notify(err.message,'danger'));});
+    page.addEventListener('click',e=>{const b=e.target.closest('[data-master-page]');if(!b)return;e.preventDefault();if(b.closest('.page-item')?.classList.contains('disabled'))return;masterCurrentPage=Math.max(1,Math.min(masterLastPage,Number(b.dataset.masterPage)));loadMasterDirectory().catch(err=>notify(err.message,'danger'));});
     root?.addEventListener('change',e=>{if(e.target.id==='inventory-page-size'){pageSize=Number(e.target.value);currentPage=1;load();}});
-    root?.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;currentPage=Math.max(1,Math.min(lastPage,currentPage+(b.dataset.page==='next'?1:-1)));load();});
+    root?.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;e.preventDefault();if(b.closest('.page-item')?.classList.contains('disabled'))return;currentPage=Math.max(1,Math.min(lastPage,Number(b.dataset.page)));load();});
     root?.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit]');
         const toggle=e.target.closest('[data-toggle]');
