@@ -58,11 +58,6 @@ class ImmutableInventoryBuilder extends InventoryOwnedBuilder
         throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
     }
 
-    public function insertGetId(array $values, $sequence = null)
-    {
-        throw new LogicException('Inventory documents and lines must be created through model lifecycle operations.');
-    }
-
     public function insertUsing(array $columns, $query)
     {
         throw new LogicException('Bulk inventory document inserts are not allowed.');
