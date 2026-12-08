@@ -104,7 +104,7 @@ if (page) {
         const rows = masterKind === 'categories'
             ? masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+(x.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-cat="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-cat="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('')
             : masterRows.map(x => '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_group)+'</td><td>'+(x.is_active?'चालू':'बंद')+'</td><td class="text-end"><button class="btn btn-sm btn-outline-secondary me-1" data-edit-unit="'+x.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary" data-unit="'+x.id+'" data-active="'+(x.is_active?'1':'0')+'">'+(x.is_active?'बंद करें':'चालू करें')+'</button></td></tr>').join('');
-        const headers = masterKind === 'categories' ? '<th>श्रेणी</th><th>स्थिति</th><th></th>' : '<th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th></th>';
+        const headers = masterKind === 'categories' ? '<th>श्रेणी</th><th>स्थिति</th><th class="text-end"></th>' : '<th>इकाई</th><th>कोड</th><th>समूह</th><th>स्थिति</th><th class="text-end"></th>';
         target.innerHTML = '<table class="table table-vcenter card-table"><thead><tr>'+headers+'</tr></thead><tbody>'+(rows || '<tr><td colspan="5" class="p-4 text-center text-secondary">कोई रिकॉर्ड नहीं मिला।</td></tr>')+'</tbody></table>' + paginationMarkup(masterCurrentPage, masterLastPage, masterTotal, masterPageSize, 'master-page', 'inventory-master-page-size', 'मास्टर रिकॉर्ड के पृष्ठ');
     }
     async function loadMasterDirectory() {
