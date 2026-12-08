@@ -64,6 +64,7 @@
     <section class="content-card d-none" data-stock-panel="batches">
         <div class="content-card-header"><h2 class="h3 mb-0">बैच और उपलब्ध स्टॉक</h2></div>
         <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-batch-expiry><option value="active">समाप्त नहीं हुए</option><option value="expired">समाप्त</option><option value="expiring">समाप्ति नज़दीक</option><option value="all">सभी</option></select><select class="form-select" style="max-width:180px" data-batch-availability><option value="available">स्टॉक उपलब्ध</option><option value="all">सभी बैच</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
+        <div class="p-3 pb-0" data-product-stock-summary></div>
         <div class="table-responsive" data-stock-batches></div>
     </section>
 
