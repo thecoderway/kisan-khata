@@ -22,7 +22,7 @@ class Purchase extends Model
 
     protected $fillable = [
         'supplier_id', 'document_number', 'purchase_date', 'status',
-        'notes', 'itc_eligible', 'itc_eligible_snapshot', 'taxable_total', 'cgst_total', 'sgst_total', 'igst_total', 'invoice_total', 'posted_at', 'posted_by', 'created_by', 'updated_by',
+        'notes', 'itc_eligible', 'itc_eligible_snapshot', 'taxable_total', 'cgst_total', 'sgst_total', 'igst_total', 'invoice_total', 'invoice_total_manual', 'posted_at', 'posted_by', 'created_by', 'updated_by',
     ];
 
     protected function casts(): array
@@ -37,6 +37,7 @@ class Purchase extends Model
             'sgst_total' => 'decimal:2',
             'igst_total' => 'decimal:2',
             'invoice_total' => 'decimal:2',
+            'invoice_total_manual' => 'boolean',
         ];
     }
 
