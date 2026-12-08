@@ -23,9 +23,10 @@ if (root) {
     const close = () => drawer?.dispatchEvent(new CustomEvent('kk-drawer:close'));
     const today = () => new Date().toLocaleDateString('en-CA');
 
-    function table(headers, rows, empty = 'कोई रिकॉर्ड नहीं मिला।') {
+    function table(headers, rows, empty = 'कोई रिकॉर्ड नहीं मिला।', rightAlignedColumns = []) {
+        const rightAligned = new Set(rightAlignedColumns);
         return rows.length
-            ? '<table class="table table-vcenter card-table"><thead><tr>' + headers.map(x=>'<th>'+x+'</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+            ? '<table class="table table-vcenter card-table"><thead><tr>' + headers.map((label, index)=>'<th'+(rightAligned.has(index)?' class="text-end"':'')+'>'+label+'</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</table>'
             : '<div class="p-4 text-secondary">' + empty + '</div>';
     }
 
@@ -46,7 +47,7 @@ if (root) {
         const path = kind === 'purchase' ? '/purchases' : '/opening-stocks';
         const payload = await call(path+'?status='+encodeURIComponent(status)+'&pageSize=50');
         const rows = documentRows(payload.data || [], kind);
-        target.innerHTML = table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows);
+        target.innerHTML = table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 5]);
     }
 
     async function loadSuppliers() {
@@ -57,7 +58,7 @@ if (root) {
         const payload = await call('/suppliers?'+params);
         suppliers = payload.data || [];
         const rows = (payload.data || []).map(supplier => '<tr><td>'+esc(supplier.name)+'</td><td>'+(supplier.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-supplier-edit="'+supplier.id+'">संपादित</button><button type="button" class="btn btn-sm btn-outline-secondary" data-supplier-toggle="'+supplier.id+'" data-active="'+(supplier.is_active?'1':'0')+'">'+(supplier.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>');
-        panel.querySelector('[data-stock-suppliers]').innerHTML = table(['सप्लायर का नाम','स्थिति','कार्रवाई'],rows);
+        panel.querySelector('[data-stock-suppliers]').innerHTML = table(['सप्लायर का नाम','स्थिति','कार्रवाई'],rows,'कोई रिकॉर्ड नहीं मिला।',[2]);
     }
 
     function supplierForm(supplier = null) {
@@ -77,7 +78,7 @@ if (root) {
         const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
         const payload = await call('/batches?'+params);
         const rows = (payload.data || []).map(batch => '<tr><td>'+esc(batch.product.name)+'</td><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>');
-        panel.querySelector('[data-stock-batches]').innerHTML = table(['उत्पाद','बैच कोड','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'],rows);
+        panel.querySelector('[data-stock-batches]').innerHTML = table(['उत्पाद','बैच कोड','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'],rows,'कोई रिकॉर्ड नहीं मिला।',[3,4]);
     }
 
     async function loadMovements() {
@@ -90,7 +91,7 @@ if (root) {
         const payload = await call('/stock-movements?'+params);
         const labels = {opening_stock_in:'ओपनिंग स्टॉक',purchase_in:'खरीद',sale_out:'बिक्री',adjustment_in:'समायोजन (+)',adjustment_out:'समायोजन (-)',damage_out:'क्षति',expiry_out:'समाप्ति',customer_return_in:'ग्राहक वापसी',supplier_return_out:'सप्लायर वापसी'};
         const rows = (payload.data || []).map(m => '<tr><td>'+esc(new Date(m.effective_at).toLocaleString('en-IN'))+'</td><td>'+esc(m.product.name)+'</td><td>'+esc(m.batch.batch_code || '—')+'</td><td>'+esc(labels[m.movement_type] || m.movement_type)+'</td><td>'+esc(m.direction==='in'?'आवक':'जावक')+'</td><td class="text-end">'+esc(m.quantity)+'</td><td>'+esc(m.actor?.name || '—')+'</td></tr>');
-        panel.querySelector('[data-stock-movements]').innerHTML = table(['तारीख','उत्पाद','बैच','प्रकार','दिशा','मात्रा','कर्मचारी'],rows);
+        panel.querySelector('[data-stock-movements]').innerHTML = table(['तारीख','उत्पाद','बैच','प्रकार','दिशा','मात्रा','कर्मचारी'],rows,'कोई रिकॉर्ड नहीं मिला।',[5]);
     }
 
     async function loadAlerts() {
@@ -98,7 +99,7 @@ if (root) {
         const [low, expiry] = await Promise.all([call('/alerts/low-stock'), call('/alerts/expiry')]);
         const lowRows = (low.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
         const expiryRows = (expiry.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
-        panel.innerHTML = '<h3 class="h4">कम स्टॉक</h3>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'कम स्टॉक की कोई चेतावनी नहीं।')+'<h3 class="h4 mt-4">समाप्ति चेतावनी</h3>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'समाप्ति की कोई चेतावनी नहीं।');
+        panel.innerHTML = '<h3 class="h4">कम स्टॉक</h3>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+'<h3 class="h4 mt-4">समाप्ति चेतावनी</h3>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'समाप्ति की कोई चेतावनी नहीं।',[4]);
     }
 
     async function loadReconciliation() {
@@ -107,7 +108,7 @@ if (root) {
         const payload = await call('/reconciliation?mismatches_only='+(onlyMismatches?'1':'0')+'&pageSize=100');
         const rows = (payload.data || []).map(row => '<tr><td>'+esc(row.product_name)+'</td><td>'+esc(row.batch_code || '—')+'</td><td class="text-end">'+esc(row.projected_quantity)+'</td><td class="text-end">'+esc(row.ledger_quantity)+'</td><td class="text-end">'+esc(row.difference)+'</td><td>'+(row.is_reconciled?'<span class="text-success">मिला हुआ</span>':'<span class="text-danger">अंतर</span>')+'</td></tr>');
         const mismatchCount = payload.meta?.mismatches ?? 0;
-        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','Ledger मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।');
+        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','Ledger मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।',[2,3,4]);
     }
 
     async function loadSettings() {
