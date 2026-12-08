@@ -50,12 +50,12 @@ class InventoryDocumentController extends Controller
         ));
     }
 
-    public function createPurchase(Request $request, InventoryDocumentNumberService $numbers): JsonResponse
+    public function createPurchase(Request $request, InventoryDocumentNumberService $numbers, PurchaseTaxCalculator $taxCalculator): JsonResponse
     {
         Gate::authorize('create', Product::class);
         $validated = $this->validateDocument($request, true);
 
-        $purchase = DB::transaction(function () use ($request, $validated, $numbers): Purchase {
+        $purchase = DB::transaction(function () use ($request, $validated, $numbers, $taxCalculator): Purchase {
             $date = new \DateTimeImmutable($validated['purchase_date']);
             $purchase = Purchase::query()->create([
                 'supplier_id' => $validated['supplier_id'] ?? null,
@@ -70,6 +70,7 @@ class InventoryDocumentController extends Controller
             ]);
 
             $this->replacePurchaseItems($purchase, $validated['items']);
+            $taxCalculator->recalculate($purchase->load('items'), (bool) $purchase->itc_eligible);
 
             return $purchase->load(['items.product', 'supplier']);
         }, 3);
@@ -85,12 +86,12 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $this->purchaseData($model, true)]);
     }
 
-    public function updatePurchase(Request $request, int $purchase): JsonResponse
+    public function updatePurchase(Request $request, int $purchase, PurchaseTaxCalculator $taxCalculator): JsonResponse
     {
         Gate::authorize('create', Product::class);
         $validated = $this->validateDocument($request, true);
 
-        $model = DB::transaction(function () use ($request, $purchase, $validated): Purchase {
+        $model = DB::transaction(function () use ($request, $purchase, $validated, $taxCalculator): Purchase {
             $model = Purchase::query()->whereKey($purchase)->lockForUpdate()->firstOrFail();
             if ($model->status !== Purchase::STATUS_DRAFT) {
                 throw new LogicException('Posted purchases cannot be edited.');
@@ -107,6 +108,7 @@ class InventoryDocumentController extends Controller
 
             $model->items()->get()->each(fn (PurchaseItem $item) => $item->delete());
             $this->replacePurchaseItems($model, $validated['items']);
+            $taxCalculator->recalculate($model->load('items'), (bool) $model->itc_eligible);
 
             return $model->load(['items.product.unit', 'items.batch', 'supplier', 'creator', 'poster']);
         }, 3);
@@ -258,6 +260,9 @@ class InventoryDocumentController extends Controller
                 $igstRate = (float) ($item['igst_rate'] ?? 0);
                 if ($igstRate > 0 && ($cgstRate > 0 || $sgstRate > 0)) {
                     throw ValidationException::withMessages(["items.{$index}.igst_rate" => 'एक line में IGST या CGST + SGST में से एक ही लागू करें।']);
+                }
+                if ($cgstRate !== $sgstRate) {
+                    throw ValidationException::withMessages(["items.{$index}.sgst_rate" => 'CGST और SGST की दर समान होनी चाहिए।']);
                 }
                 if (($cgstRate === 0.0) !== ($sgstRate === 0.0)) {
                     throw ValidationException::withMessages(["items.{$index}.sgst_rate" => 'CGST और SGST की दरें साथ में दर्ज करें।']);
