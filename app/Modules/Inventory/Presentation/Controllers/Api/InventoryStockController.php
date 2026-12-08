@@ -18,6 +18,33 @@ use Illuminate\Validation\Rule;
 
 class InventoryStockController extends Controller
 {
+    public function productStockSummary(): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+
+        $today = CarbonImmutable::now($this->shopTimezone())->toDateString();
+        $products = Product::query()
+            ->with(['unit:id,name,unit_code'])
+            ->withSum(['batches as available_quantity' => function ($query) use ($today): void {
+                $query->where('remaining_qty', '>', 0)
+                    ->where(function ($batchQuery) use ($today): void {
+                        $batchQuery->whereNull('expiry_date')
+                            ->orWhereDate('expiry_date', '>=', $today);
+                    });
+            }], 'remaining_qty')
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['data' => $products->map(fn (Product $product): array => [
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit_name' => $product->unit?->name,
+            'available_quantity' => number_format((float) ($product->available_quantity ?? 0), 3, '.', ''),
+            'minimum_stock_qty' => $product->minimum_stock_qty,
+            'is_active' => $product->is_active,
+        ])->values()]);
+    }
+
     public function batches(Request $request, InventoryAlertQueryService $alerts): JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
