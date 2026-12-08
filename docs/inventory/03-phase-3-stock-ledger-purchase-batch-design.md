@@ -1,6 +1,6 @@
 # Inventory Phase 3 — Stock Ledger, Purchase and Batch Management Design
 
-**Status:** IMPLEMENTATION AUTHORIZED — Phase 3 implementation in progress  
+**Status:** IMPLEMENTED ON `main` — final regression and acceptance closeout in progress  
 **Workstream:** Inventory Initiative (separate from official Kisan Khata roadmap numbering)  
 **Baseline:** Inventory Phase 1 audit and Phase 2 Product Master on `main`  
 **Date:** 2026-12-07
@@ -100,7 +100,7 @@ Alert classification uses the Shop's local calendar date:
 Names are proposed logical names; final Laravel migration names and column conventions must match the repository. Every tenant-owned table carries `shop_id`, a composite unique key `(shop_id, id)`, and composite foreign keys for tenant-owned references. Use InnoDB and explicit indexes.
 
 ### 5.1 `suppliers`
-- `id, shop_id, name, phone nullable, notes nullable, is_active, created_by, updated_by, timestamps`.
+- `id, shop_id, name, is_active, created_by, updated_by, timestamps` (minimal approved schema; phone and notes are intentionally omitted).
 - Supplier is optional on Purchase.
 - No balances, credit terms, supplier payment, or payable ledger in Phase 3.
 - Deactivation must not erase historical Purchase references.
@@ -328,9 +328,26 @@ The Product Owner has explicitly approved the following final technical decision
 4. **Expiry alert days:** valid inclusive range is 1–3650 days. Shop default starts at 30 days; Product `NULL` inherits the Shop default.
 5. **Purchase unit cost:** zero is allowed; negative values are rejected. Cost precision remains `DECIMAL(18,4)` per Product Unit.
 
-The following details remain for implementation planning and repository-level design review:
-- Exact route names and response envelopes.
-- Whether Supplier phone/notes fields are needed in the first UI.
-- Exact sequence-allocation mechanism and concurrency constraints for document numbers.
+## 16. Implementation record and closeout
 
-No code, migration, database mutation, production backfill, deployment or release is authorized by this design document. A separate explicit Product Owner instruction is required to begin implementation.
+The approved Phase 3 foundation is implemented on `main`:
+
+- MySQL migration, tenant-safe schema, Eloquent models and append-only stock movement protections.
+- Purchase and Opening Stock Draft/Post APIs, immutable posted records, transactional posting and idempotent replay.
+- Product batch identity, received quantity projections, FEFO eligibility/allocation, expiry and low-stock alerts.
+- Shop/Product expiry alert settings, stock ledger reconciliation, Supplier directory and audit events.
+- Owner/Manager write access and Staff read-only access.
+- Inventory workspace for documents, batches, movements, alerts, settings, reconciliation and suppliers.
+
+Implementation choices confirmed in code:
+- Supplier schema is intentionally minimal: name and active state only; no phone/notes, payables or supplier payments.
+- `product_batches.remaining_qty` is the sole balance projection; immutable movements remain authoritative.
+- Document numbering uses per-Shop, per-type, per-year sequences.
+- Purchase supplier selection accepts only active Suppliers from CurrentShop; deactivated Supplier references remain visible in posted Purchase history.
+
+Closeout acceptance still requires:
+1. Supplier lifecycle, Staff read-only, audit, cross-Shop isolation and historical Purchase reference regression tests.
+2. Final CI success on the exact resulting `main` commit.
+3. Manual browser smoke verification of the Inventory workspace and responsive interactions.
+
+Phase 4 Sale integration, Phase 5 camera/barcode scanning, Phase 6 returns/adjustments/write-offs and Phase 7 reporting remain out of scope. No Financial ledger, Customer balance, Payment, allocation, or late-fee/interest behavior is changed by Phase 3.
