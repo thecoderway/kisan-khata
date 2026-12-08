@@ -6,6 +6,7 @@ use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Modules\Inventory\Domain\Services\PurchaseTaxCalculator;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
