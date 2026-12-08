@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Domain\\Services;
+namespace App\Modules\Inventory\Domain\Services;
 
-use App\\Modules\\Inventory\\Domain\\Models\\Purchase;
-use Brick\\Math\\BigDecimal;
-use Brick\\Math\\RoundingMode;
+use App\Modules\Inventory\Domain\Models\Purchase;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 class PurchaseTaxCalculator
 {
