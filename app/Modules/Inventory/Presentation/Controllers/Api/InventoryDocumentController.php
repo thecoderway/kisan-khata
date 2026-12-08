@@ -64,6 +64,7 @@ class InventoryDocumentController extends Controller
                 'status' => Purchase::STATUS_DRAFT,
                 'notes' => $validated['notes'] ?? null,
                 'itc_eligible' => $validated['itc_eligible'] ?? (bool) (InventorySetting::query()->first()?->default_itc_eligible ?? false),
+                'invoice_total' => $validated['invoice_total'] ?? '0.00',
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
@@ -99,7 +100,8 @@ class InventoryDocumentController extends Controller
                 'supplier_id' => $validated['supplier_id'] ?? null,
                 'purchase_date' => $validated['purchase_date'],
                 'notes' => $validated['notes'] ?? null,
-                'itc_eligible' => $validated['itc_eligible'] ?? (bool) (InventorySetting::query()->first()?->default_itc_eligible ?? false),
+                'itc_eligible' => $validated['itc_eligible'] ?? (bool) ($model->itc_eligible ?? InventorySetting::query()->first()?->default_itc_eligible ?? false),
+                'invoice_total' => $validated['invoice_total'] ?? '0.00',
                 'updated_by' => $request->user()->id,
             ])->save();
 
@@ -220,6 +222,9 @@ class InventoryDocumentController extends Controller
             'items.*.cgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
             'items.*.sgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
             'items.*.igst_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'items.*.cgst_amount' => ['sometimes', 'numeric', 'min:0'],
+            'items.*.sgst_amount' => ['sometimes', 'numeric', 'min:0'],
+            'items.*.igst_amount' => ['sometimes', 'numeric', 'min:0'],
             'items.*.taxable_amount' => ['sometimes', 'numeric', 'min:0'],
             'invoice_total' => ['sometimes', 'numeric', 'min:0'],
             'itc_eligible' => ['sometimes', 'boolean'],
@@ -246,6 +251,20 @@ class InventoryDocumentController extends Controller
         }
 
         $validated = $request->validate($rules);
+        if ($purchase) {
+            foreach ($validated['items'] as $index => $item) {
+                $cgstRate = (float) ($item['cgst_rate'] ?? 0);
+                $sgstRate = (float) ($item['sgst_rate'] ?? 0);
+                $igstRate = (float) ($item['igst_rate'] ?? 0);
+                if ($igstRate > 0 && ($cgstRate > 0 || $sgstRate > 0)) {
+                    throw ValidationException::withMessages(["items.{$index}.igst_rate" => 'एक line में IGST या CGST + SGST में से एक ही लागू करें।']);
+                }
+                if (($cgstRate === 0.0) !== ($sgstRate === 0.0)) {
+                    throw ValidationException::withMessages(["items.{$index}.sgst_rate" => 'CGST और SGST की दरें साथ में दर्ज करें।']);
+                }
+            }
+        }
+
         $seenBatches = [];
 
         foreach ($validated['items'] as $index => $item) {
