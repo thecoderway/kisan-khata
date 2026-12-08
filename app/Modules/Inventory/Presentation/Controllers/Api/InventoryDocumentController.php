@@ -66,6 +66,7 @@ class InventoryDocumentController extends Controller
                 'notes' => $validated['notes'] ?? null,
                 'itc_eligible' => $validated['itc_eligible'] ?? (bool) (InventorySetting::query()->first()?->default_itc_eligible ?? false),
                 'invoice_total' => $validated['invoice_total'] ?? '0.00',
+                'invoice_total_manual' => (bool) ($validated['invoice_total_manual'] ?? false),
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
@@ -103,7 +104,8 @@ class InventoryDocumentController extends Controller
                 'purchase_date' => $validated['purchase_date'],
                 'notes' => $validated['notes'] ?? null,
                 'itc_eligible' => $validated['itc_eligible'] ?? (bool) ($model->itc_eligible ?? InventorySetting::query()->first()?->default_itc_eligible ?? false),
-                'invoice_total' => $validated['invoice_total'] ?? '0.00',
+                'invoice_total' => ($validated['invoice_total_manual'] ?? false) ? ($validated['invoice_total'] ?? '0.00') : '0.00',
+                'invoice_total_manual' => (bool) ($validated['invoice_total_manual'] ?? false),
                 'updated_by' => $request->user()->id,
             ])->save();
 
@@ -230,6 +232,7 @@ class InventoryDocumentController extends Controller
             'items.*.igst_amount' => ['sometimes', 'numeric', 'min:0'],
             'items.*.taxable_amount' => ['sometimes', 'numeric', 'min:0'],
             'invoice_total' => ['sometimes', 'numeric', 'min:0'],
+            'invoice_total_manual' => ['sometimes', 'boolean'],
             'itc_eligible' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => [
@@ -349,6 +352,7 @@ class InventoryDocumentController extends Controller
             'sgst_total' => $purchase->sgst_total,
             'igst_total' => $purchase->igst_total,
             'invoice_total' => $purchase->invoice_total,
+            'invoice_total_manual' => (bool) $purchase->invoice_total_manual,
             'posted_at' => $purchase->posted_at?->toIso8601String(),
             'created_by' => $purchase->creator ? ['id' => $purchase->creator->id, 'name' => $purchase->creator->name] : null,
             'posted_by' => $purchase->poster ? ['id' => $purchase->poster->id, 'name' => $purchase->poster->name] : null,
