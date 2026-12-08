@@ -16,11 +16,11 @@ export const initialiseCustomerFilter = (input,select) => {
  input.ownerDocument.body.append(menu);
  const setOpen=attachVillageDropdown(input,menu); input.setAttribute('aria-controls',menu.id);
  let active=-1, updating=false;
- const syncValidity=()=>{if(input.required)input.setCustomValidity(select.value?'':'कृपया ग्राहक चुनें।');};
+ const syncValidity=()=>{if(input.required)input.setCustomValidity(select.value?'':(input.dataset.customerFilterRequiredMessage || 'कृपया ग्राहक चुनें।'));};
  const close=()=>{setOpen(false);active=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
  const choose=o=>{if(!o)return;select.value=o.value;updating=true;select.dispatchEvent(new Event('change',{bubbles:true}));updating=false;input.value=o.textContent.trim();syncValidity();close();};
  const render=()=>{const matches=filterCustomerOptions(select.options,input.value);menu.replaceChildren();active=-1;
- if(!matches.length){const empty=input.ownerDocument.createElement('div');empty.className='list-group-item text-muted small';empty.textContent='कोई ग्राहक नहीं मिला।';menu.append(empty);}
+ if(!matches.length){const empty=input.ownerDocument.createElement('div');empty.className='list-group-item text-muted small';empty.textContent=input.dataset.customerFilterEmptyLabel || 'कोई ग्राहक नहीं मिला।';menu.append(empty);}
  else matches.forEach((o,i)=>{const b=input.ownerDocument.createElement('button');b.type='button';b.className='list-group-item list-group-item-action';b.id=menu.id+'-'+i;b.dataset.optionIndex=String(Array.from(select.options).indexOf(o));b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.textContent=o.textContent.trim();b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>choose(o));menu.append(b);});
  setOpen(true);input.setAttribute('aria-expanded','true');};
  input.addEventListener('input',()=>{const selected=Array.from(select.options||[]).find(o=>o.value===select.value);if(selected&&norm(input.value)!==norm(selected.textContent)){select.value='';updating=true;select.dispatchEvent(new Event('change',{bubbles:true}));updating=false;}syncValidity();render();});
@@ -39,11 +39,13 @@ export const initialiseCustomerSelect = (select) => {
     input.type = 'search';
     input.id = select.id + '-search';
     input.className = 'form-control';
-    input.placeholder = 'ग्राहक खोजें या चुनें…';
+    input.placeholder = select.dataset.customerSearchPlaceholder || 'ग्राहक खोजें या चुनें…';
     input.autocomplete = 'off';
     input.dataset.customerFilterSearch = '';
     input.dataset.customerSelect = select.id;
-    input.setAttribute('aria-label', select.getAttribute('aria-label') || 'ग्राहक खोजें या चुनें');
+    input.setAttribute('aria-label', select.dataset.customerSearchAriaLabel || select.getAttribute('aria-label') || 'ग्राहक खोजें या चुनें');
+    input.dataset.customerFilterEmptyLabel = select.dataset.customerSearchEmptyLabel || 'कोई ग्राहक नहीं मिला।';
+    input.dataset.customerFilterRequiredMessage = select.dataset.customerSearchRequiredMessage || 'कृपया ग्राहक चुनें।';
     input.required = select.required;
     input.disabled = select.disabled;
     if (select.required) select.required = false;

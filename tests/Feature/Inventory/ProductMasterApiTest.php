@@ -280,6 +280,43 @@ class ProductMasterApiTest extends TestCase
         ]);
     }
 
+    public function test_product_directory_search_matches_name_code_and_barcode_for_stock_document_picker(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, [
+            'name' => 'यूरिया 45 किलो',
+            'product_code' => 'UREA-45',
+        ]))->assertCreated();
+        $this->postJson('/api/v1/products', $this->productPayload($shop, [
+            'name' => 'डीएपी 50 किलो',
+            'product_code' => 'DAP-50',
+        ]))->assertCreated();
+
+        $ureaId = (int) DB::table('products')->where('shop_id', $shop->id)->where('product_code', 'UREA-45')->value('id');
+        $this->postJson("/api/v1/products/{$ureaId}/barcodes", [
+            'barcode_value' => '000045UREA',
+            'symbology' => 'CODE_128',
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/products?status=active&pageSize=100&q=यूरिया')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'यूरिया 45 किलो');
+
+        $this->getJson('/api/v1/products?status=active&pageSize=100&q=DAP-50')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'डीएपी 50 किलो');
+
+        $this->getJson('/api/v1/products?status=active&pageSize=100&q=000045UREA')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'यूरिया 45 किलो');
+    }
+
     public function test_category_and_unit_directories_support_search_and_pagination(): void
     {
         $shop = Shop::factory()->create();
