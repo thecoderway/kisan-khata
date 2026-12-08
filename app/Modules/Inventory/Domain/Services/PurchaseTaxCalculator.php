@@ -24,10 +24,10 @@ class PurchaseTaxCalculator
             $igst = $taxable->multipliedBy((string) $item->igst_rate)->dividedBy('100', 2, RoundingMode::HALF_UP);
 
             $item->forceFill([
-                'taxable_amount' => $taxable->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-                'cgst_amount' => $cgst->toFixed(2),
-                'sgst_amount' => $sgst->toFixed(2),
-                'igst_amount' => $igst->toFixed(2),
+                'taxable_amount' => $taxable->toScale(2, RoundingMode::HALF_UP)->toString(),
+                'cgst_amount' => $cgst->toString(),
+                'sgst_amount' => $sgst->toString(),
+                'igst_amount' => $igst->toString(),
             ])->save();
 
             $taxableTotal = $taxableTotal->plus($taxable);
@@ -42,11 +42,11 @@ class PurchaseTaxCalculator
         $invoiceTotal = (bool) $purchase->invoice_total_manual ? $enteredInvoiceTotal : $calculatedInvoiceTotal;
         $purchase->forceFill([
             'itc_eligible' => $itcEligible,
-            'taxable_total' => $taxableTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-            'cgst_total' => $cgstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-            'sgst_total' => $sgstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-            'igst_total' => $igstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-            'invoice_total' => $invoiceTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
+            'taxable_total' => $taxableTotal->toScale(2, RoundingMode::HALF_UP)->toString(),
+            'cgst_total' => $cgstTotal->toScale(2, RoundingMode::HALF_UP)->toString(),
+            'sgst_total' => $sgstTotal->toScale(2, RoundingMode::HALF_UP)->toString(),
+            'igst_total' => $igstTotal->toScale(2, RoundingMode::HALF_UP)->toString(),
+            'invoice_total' => $invoiceTotal->toScale(2, RoundingMode::HALF_UP)->toString(),
         ])->save();
     }
 
@@ -54,7 +54,7 @@ class PurchaseTaxCalculator
     {
         $cost = BigDecimal::of((string) $item->getRawOriginal('unit_cost'));
         if ($itcEligible) {
-            return $cost->toScale(4, RoundingMode::HALF_UP)->toFixed(4);
+            return $cost->toScale(4, RoundingMode::HALF_UP)->toString();
         }
 
         $quantity = BigDecimal::of((string) $item->getRawOriginal('quantity'));
@@ -63,6 +63,6 @@ class PurchaseTaxCalculator
             ->plus((string) $item->igst_amount);
         return $cost->plus($tax->dividedBy($quantity, 4, RoundingMode::HALF_UP))
             ->toScale(4, RoundingMode::HALF_UP)
-            ->toFixed(4);
+            ->toString();
     }
 }
