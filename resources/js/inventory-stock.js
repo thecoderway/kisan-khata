@@ -36,7 +36,7 @@ if (root) {
             const actions = '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-view="'+doc.id+'" data-kind="'+kind+'">देखें</button>' + (canManage && doc.status === 'draft'
                 ? '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-edit="'+doc.id+'" data-kind="'+kind+'">संपादित</button><button class="btn btn-sm btn-primary" data-doc-post="'+doc.id+'" data-kind="'+kind+'">Post करें</button>'
                 : '');
-            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td>'+(kind==='purchase'?'<td class="text-end">'+money(doc.invoice_total)+'</td>':'')+'<td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
         });
     }
 
@@ -47,7 +47,9 @@ if (root) {
         const path = kind === 'purchase' ? '/purchases' : '/opening-stocks';
         const payload = await call(path+'?status='+encodeURIComponent(status)+'&pageSize=50');
         const rows = documentRows(payload.data || [], kind);
-        target.innerHTML = table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 5]);
+        target.innerHTML = kind === 'purchase'
+            ? table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बिल कुल', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 4, 6])
+            : table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 5]);
     }
 
     async function loadSuppliers() {
@@ -222,9 +224,9 @@ if (root) {
         const isPurchase = kind === 'purchase';
         const dateLabel = isPurchase ? 'खरीद तारीख' : 'ओपनिंग स्टॉक तारीख';
         const date = isPurchase ? doc.purchase_date : doc.stock_date;
-        const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.batch_code || '—')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td class="text-end">'+money(item.unit_cost)+'</td><td>'+esc(item.expiry_date || '—')+'</td></tr>');
+        const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.batch_code || '—')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td class="text-end">'+money(item.unit_cost)+'</td>'+(isPurchase?'<td class="text-end">'+money(item.taxable_amount)+'</td><td class="text-end">'+money(item.cgst_amount)+'</td><td class="text-end">'+money(item.sgst_amount)+'</td><td class="text-end">'+money(item.igst_amount)+'</td>':'')+'<td>'+esc(item.expiry_date || '—')+'</td></tr>');
         stockSaveButton?.classList.add('d-none');
-        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between align-items-start"><div><div class="text-secondary small">'+esc(dateLabel)+'</div><strong>'+esc(date || '—')+'</strong></div><span class="badge '+(doc.status === 'posted' ? 'bg-success-lt' : 'bg-warning-lt')+'">'+(doc.status === 'posted' ? 'Posted' : 'Draft')+'</span></div><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div>'+(isPurchase?'<div><div class="text-secondary small">सप्लायर</div><strong>'+esc(doc.supplier?.name || 'नहीं चुना')+'</strong></div>':'')+'<div class="table-responsive">'+table(['उत्पाद','बैच','मात्रा','इकाई लागत','समाप्ति'],rows,'इस दस्तावेज़ में कोई आइटम नहीं है।',[2,3])+'</div><div><div class="text-secondary small">नोट</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between align-items-start"><div><div class="text-secondary small">'+esc(dateLabel)+'</div><strong>'+esc(date || '—')+'</strong></div><span class="badge '+(doc.status === 'posted' ? 'bg-success-lt' : 'bg-warning-lt')+'">'+(doc.status === 'posted' ? 'Posted' : 'Draft')+'</span></div><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div>'+(isPurchase?'<div><div class="text-secondary small">सप्लायर</div><strong>'+esc(doc.supplier?.name || 'नहीं चुना')+'</strong></div><div class="row g-2"><div class="col-6"><div class="text-secondary small">ITC</div><strong>'+(doc.itc_eligible_snapshot ?? doc.itc_eligible ? 'Eligible' : 'Not eligible')+'</strong></div><div class="col-6"><div class="text-secondary small">Taxable Total</div><strong>'+money(doc.taxable_total)+'</strong></div><div class="col-4"><div class="text-secondary small">CGST</div><strong>'+money(doc.cgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">SGST</div><strong>'+money(doc.sgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">IGST</div><strong>'+money(doc.igst_total)+'</strong></div><div class="col-12"><div class="text-secondary small">Invoice Total</div><strong class="fs-2">'+money(doc.invoice_total)+'</strong></div></div>':'')+'<div class="table-responsive">'+table(isPurchase?['उत्पाद','बैच','मात्रा','बेस रेट','Taxable','CGST','SGST','IGST','समाप्ति']:['उत्पाद','बैच','मात्रा','इकाई लागत','समाप्ति'],rows,'इस दस्तावेज़ में कोई आइटम नहीं है।',isPurchase?[2,3,4,5,6,7]:[2,3])+'</div><div><div class="text-secondary small">नोट</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
         open((isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक')+' विवरण');
     }
 
