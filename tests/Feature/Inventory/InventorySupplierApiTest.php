@@ -155,11 +155,12 @@ class InventorySupplierApiTest extends TestCase
         $product = $this->productFor($shop);
         Sanctum::actingAs($owner, ['app']);
 
-        $foreignSupplier = Supplier::withoutGlobalScopes()->create([
-            'shop_id' => $otherShop->id,
+        app(CurrentShop::class)->set($otherShop);
+        $foreignSupplier = Supplier::query()->create([
             'name' => 'दूसरे दुकान का सप्लायर',
             'is_active' => true,
         ]);
+        app(CurrentShop::class)->set($shop);
 
         $this->postJson('/api/v1/inventory/purchases', [
             'purchase_date' => '2026-12-08',
