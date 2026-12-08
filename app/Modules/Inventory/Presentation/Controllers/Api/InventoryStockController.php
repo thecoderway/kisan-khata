@@ -10,6 +10,7 @@ use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\InventoryAlertQueryService;
 use App\Modules\Inventory\Domain\Services\StockLedgerReconciliationService;
 use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
