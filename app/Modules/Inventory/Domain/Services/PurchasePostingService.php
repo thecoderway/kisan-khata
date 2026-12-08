@@ -6,7 +6,6 @@ use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\StockMovement;
-use App\Modules\Inventory\Domain\Services\PurchaseTaxCalculator;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +118,6 @@ class PurchasePostingService
                 } elseif (
                     $batch->manufacturing_date?->toDateString() !== $item->manufacturing_date?->toDateString()
                     || $batch->expiry_date?->toDateString() !== $item->expiry_date?->toDateString()
-
                 ) {
                     throw ValidationException::withMessages([
                         'items' => 'एक ही product और batch code की cost layer में manufacturing date और expiry date समान होनी चाहिए।',
