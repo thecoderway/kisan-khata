@@ -90,9 +90,9 @@
     <section class="content-card d-none" data-stock-panel="settings">
         <div class="content-card-header"><h2 class="h3 mb-0">इन्वेंटरी सेटिंग</h2></div>
         <form class="p-3 d-flex flex-wrap align-items-end gap-3" data-stock-settings>
-            <div><label class="form-label" for="stock-expiry-days">समाप्ति चेतावनी (दिन)</label><input class="form-control" id="stock-expiry-days" name="default_expiry_alert_days" type="number" min="1" max="3650" step="1" required></div>
+            <div><label class="form-label" for="stock-expiry-days">समाप्ति चेतावनी (दिन)</label><input class="form-control" id="stock-expiry-days" name="default_expiry_alert_days" type="number" min="1" max="3650" step="1" required></div><div class="form-check mb-2"><input class="form-check-input" id="stock-itc-default" name="default_itc_eligible" type="checkbox" value="1"><label class="form-check-label" for="stock-itc-default">डिफ़ॉल्ट रूप से GST Input Tax Credit (ITC) मिलता है</label></div>
             <button class="btn btn-primary" type="submit">सेव करें</button>
-            <span class="form-hint">डिफ़ॉल्ट 30 दिन है। Product की custom setting इसे override कर सकती है।</span>
+            <span class="form-hint">डिफ़ॉल्ट 30 दिन है। Product की custom setting इसे override कर सकती है। Purchase पर ITC की स्थिति बदली जा सकती है।</span>
         </form>
     </section>
 </div>
