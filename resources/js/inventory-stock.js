@@ -76,7 +76,12 @@ if (root) {
     async function loadBatches() {
         const panel = root.querySelector('[data-stock-panel="batches"]');
         const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
-        const payload = await call('/batches?'+params);
+        const [payload, summary] = await Promise.all([
+            call('/batches?'+params),
+            call('/product-stock-summary'),
+        ]);
+        const summaryRows = (summary.data || []).map(product => '<tr><td>'+esc(product.product_name)+'</td><td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td><td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td><td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td></tr>');
+        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">उत्पाद के अनुसार कुल उपलब्ध स्टॉक</h3>'+table(['उत्पाद','कुल उपलब्ध मात्रा','न्यूनतम मात्रा','स्थिति'],summaryRows,'कोई उत्पाद नहीं मिला।',[1,2]);
         const rows = (payload.data || []).map(batch => '<tr><td>'+esc(batch.product.name)+'</td><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>');
         panel.querySelector('[data-stock-batches]').innerHTML = table(['उत्पाद','बैच कोड','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'],rows,'कोई रिकॉर्ड नहीं मिला।',[3,4]);
     }
