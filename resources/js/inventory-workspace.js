@@ -70,7 +70,7 @@ if (page) {
     function render() {
         const rows = products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="small text-secondary">'+esc(p.category?.name||'बिना श्रेणी')+'</div></td><td>'+esc(p.product_code||'—')+'</td><td>'+esc(p.unit?.name||'—')+' <span class="text-secondary small">('+esc(p.unit?.unit_code||'')+')</span></td><td class="text-end">'+money(p.selling_price)+'</td><td>'+(p.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button class="btn btn-sm btn-outline-secondary me-1" data-edit="'+p.id+'">संपादित</button><button class="btn btn-sm btn-outline-secondary me-1" data-barcodes="'+p.id+'">बारकोड ('+(p.barcodes||[]).length+')</button><button class="btn btn-sm btn-outline-secondary" data-toggle="'+p.id+'" data-active="'+(p.is_active?'1':'0')+'">'+(p.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>').join('');
         root.innerHTML = products.length
-            ? '<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'
+            ? '<table class="table table-vcenter card-table"><thead><tr><th>उत्पाद</th><th>कोड</th><th>इकाई</th><th class="text-end">बिक्री मूल्य</th><th>स्थिति</th><th class="text-end"></th></tr></thead><tbody>'+rows+'</tbody></table>'
             : '<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';
         root.insertAdjacentHTML('beforeend', paginationMarkup(currentPage, lastPage, productTotal, pageSize, 'page', 'inventory-page-size', 'उत्पादों के पृष्ठ'));
     }
