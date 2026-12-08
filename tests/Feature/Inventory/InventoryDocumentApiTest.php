@@ -4,6 +4,7 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\Purchase;
@@ -81,6 +82,86 @@ class InventoryDocumentApiTest extends TestCase
 
         $this->assertSame('12.500', DB::table('product_batches')->where('shop_id', $owner->shop_id)->value('remaining_qty'));
         $this->assertSame(1, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->count());
+    }
+
+    public function test_purchase_itc_tax_totals_and_same_batch_different_cost_layers(): void
+    {
+        [, $owner, $product] = $this->shopProductAndOwner();
+        InventorySetting::query()->create([
+            'default_expiry_alert_days' => 30,
+            'default_itc_eligible' => true,
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+        Sanctum::actingAs($owner, ['app']);
+
+        $payload = [
+            'purchase_date' => '2026-12-07',
+            'itc_eligible' => true,
+            'invoice_total' => '10266.00',
+            'invoice_total_manual' => true,
+            'items' => [$this->itemPayload($product, [
+                'batch_code' => 'TASK260246',
+                'quantity' => '60.000',
+                'unit_cost' => '145.0000',
+                'expiry_date' => null,
+                'cgst_rate' => '9.00',
+                'sgst_rate' => '9.00',
+                'igst_rate' => '0.00',
+            ])],
+        ];
+
+        $first = $this->postJson('/api/v1/inventory/purchases', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.itc_eligible', true)
+            ->assertJsonPath('data.taxable_total', '8700.00')
+            ->assertJsonPath('data.cgst_total', '783.00')
+            ->assertJsonPath('data.sgst_total', '783.00')
+            ->assertJsonPath('data.igst_total', '0.00')
+            ->assertJsonPath('data.invoice_total', '10266.00');
+
+        $firstId = (int) $first->json('data.id');
+        $this->postJson("/api/v1/inventory/purchases/{$firstId}/post")
+            ->assertOk()
+            ->assertJsonPath('data.itc_eligible_snapshot', true);
+
+        $firstBatch = DB::table('product_batches')
+            ->where('shop_id', $owner->shop_id)
+            ->where('identity_key', 'TASK260246')
+            ->first();
+        $this->assertSame('145.0000', $firstBatch->unit_cost);
+
+        $second = $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-08',
+            'itc_eligible' => false,
+            'items' => [$this->itemPayload($product, [
+                'batch_code' => 'TASK260246',
+                'quantity' => '60.000',
+                'unit_cost' => '145.0000',
+                'cgst_rate' => '9.00',
+                'sgst_rate' => '9.00',
+            ])],
+        ])->assertCreated()
+            ->assertJsonPath('data.itc_eligible', false)
+            ->assertJsonPath('data.invoice_total', '10266.00');
+
+        $secondId = (int) $second->json('data.id');
+        $this->postJson("/api/v1/inventory/purchases/{$secondId}/post")
+            ->assertOk()
+            ->assertJsonPath('data.itc_eligible_snapshot', false);
+
+        $layers = DB::table('product_batches')
+            ->where('shop_id', $owner->shop_id)
+            ->where('product_id', $product->id)
+            ->where('identity_key', 'TASK260246')
+            ->orderBy('unit_cost')
+            ->get();
+        $this->assertCount(2, $layers);
+        $this->assertSame('145.0000', $layers[0]->unit_cost);
+        $this->assertSame('171.1000', $layers[1]->unit_cost);
+
+        $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
     }
 
     public function test_opening_stock_draft_posts_to_inventory_without_financial_side_effects(): void
