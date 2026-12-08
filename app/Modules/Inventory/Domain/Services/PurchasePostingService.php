@@ -16,6 +16,7 @@ class PurchasePostingService
 {
     public function __construct(
         private readonly StockMovementPostingService $movements,
+        private readonly PurchaseTaxCalculator $taxCalculator,
     ) {}
 
     public function post(int $purchaseId, int $actorId): Purchase
@@ -34,6 +35,8 @@ class PurchasePostingService
                 throw new LogicException('Only draft purchases can be posted.');
             }
 
+            $itcEligible = (bool) ($purchase->itc_eligible ?? false);
+            $this->taxCalculator->recalculate($purchase, $itcEligible);
             $items = $purchase->items()->get();
 
             if ($items->isEmpty()) {
@@ -89,9 +92,11 @@ class PurchasePostingService
                     ? 'AUTO-PUR-'.$purchase->id.'-'.$item->id
                     : $batchCode;
 
+                $inventoryUnitCost = $this->taxCalculator->inventoryUnitCost($item, $itcEligible);
                 $batch = ProductBatch::query()
                     ->where('product_id', $product->id)
                     ->where('identity_key', $identityKey)
+                    ->where('unit_cost', $inventoryUnitCost)
                     ->lockForUpdate()
                     ->first();
 
@@ -103,7 +108,7 @@ class PurchasePostingService
                         'received_at' => $effectiveAt,
                         'manufacturing_date' => $item->manufacturing_date,
                         'expiry_date' => $item->expiry_date,
-                        'unit_cost' => $unitCost,
+                        'unit_cost' => $inventoryUnitCost,
                         'remaining_qty' => '0.000',
                         'created_from_type' => 'purchase',
                         'created_from_id' => $purchase->id,
@@ -113,10 +118,10 @@ class PurchasePostingService
                 } elseif (
                     $batch->manufacturing_date?->toDateString() !== $item->manufacturing_date?->toDateString()
                     || $batch->expiry_date?->toDateString() !== $item->expiry_date?->toDateString()
-                    || $batch->unit_cost !== $unitCost
+
                 ) {
                     throw ValidationException::withMessages([
-                        'items' => 'एक ही product के batch code के लिए manufacturing date, expiry date और unit cost समान होने चाहिए।',
+                        'items' => 'एक ही product और batch code की cost layer में manufacturing date और expiry date समान होनी चाहिए।',
                     ]);
                 }
 
@@ -146,6 +151,7 @@ class PurchasePostingService
 
             $purchase->forceFill([
                 'status' => Purchase::STATUS_POSTED,
+                'itc_eligible_snapshot' => $itcEligible,
                 'posted_at' => now(),
                 'posted_by' => $actorId,
                 'updated_by' => $actorId,
