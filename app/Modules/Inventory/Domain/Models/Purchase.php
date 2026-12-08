@@ -22,7 +22,7 @@ class Purchase extends Model
 
     protected $fillable = [
         'supplier_id', 'document_number', 'purchase_date', 'status',
-        'notes', 'posted_at', 'posted_by', 'created_by', 'updated_by',
+        'notes', 'itc_eligible', 'itc_eligible_snapshot', 'taxable_total', 'cgst_total', 'sgst_total', 'igst_total', 'invoice_total', 'posted_at', 'posted_by', 'created_by', 'updated_by',
     ];
 
     protected function casts(): array
@@ -30,6 +30,13 @@ class Purchase extends Model
         return [
             'purchase_date' => 'immutable_date',
             'posted_at' => 'immutable_datetime',
+            'itc_eligible' => 'boolean',
+            'itc_eligible_snapshot' => 'boolean',
+            'taxable_total' => 'decimal:2',
+            'cgst_total' => 'decimal:2',
+            'sgst_total' => 'decimal:2',
+            'igst_total' => 'decimal:2',
+            'invoice_total' => 'decimal:2',
         ];
     }
 
