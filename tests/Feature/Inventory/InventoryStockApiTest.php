@@ -75,6 +75,29 @@ class InventoryStockApiTest extends TestCase
         return $batch->fresh();
     }
 
+    public function test_product_stock_summary_totals_non_expired_batches_without_float_rounding(): void
+    {
+        Carbon::setTestNow('2026-12-07 12:00:00');
+        try {
+            [, $owner, $product] = $this->shopAndProduct('5');
+            $this->receive($product, $owner, 'LOT-SUM-01', '123456789.123', '2026-12-20', 901);
+            $this->receive($product, $owner, 'LOT-SUM-02', '0.456', null, 902);
+            $this->receive($product, $owner, 'LOT-SUM-EXPIRED', '50.000', '2026-12-06', 903);
+
+            Sanctum::actingAs($owner, ['app']);
+
+            $this->getJson('/api/v1/inventory/product-stock-summary')
+                ->assertOk()
+                ->assertJsonPath('data.0.product_id', $product->id)
+                ->assertJsonPath('data.0.product_name', 'यूरिया')
+                ->assertJsonPath('data.0.available_quantity', '123456789.579')
+                ->assertJsonPath('data.0.minimum_stock_qty', 5)
+                ->assertJsonPath('data.0.is_active', true);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_staff_can_read_batches_and_immutable_stock_movements(): void
     {
         [$shop, $owner, $product] = $this->shopAndProduct();
