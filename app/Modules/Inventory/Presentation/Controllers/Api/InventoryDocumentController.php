@@ -12,6 +12,7 @@ use App\Modules\Inventory\Domain\Models\PurchaseItem;
 use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
 use App\Modules\Inventory\Domain\Services\OpeningStockPostingService;
 use App\Modules\Inventory\Domain\Services\PurchasePostingService;
+use App\Modules\Inventory\Domain\Services\PurchaseTaxCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
