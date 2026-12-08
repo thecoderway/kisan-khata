@@ -242,6 +242,7 @@ class InventoryStockController extends Controller
 
         return response()->json(['data' => [
             'default_expiry_alert_days' => $setting?->default_expiry_alert_days ?? 30,
+            'default_itc_eligible' => $setting?->default_itc_eligible ?? false,
         ]]);
     }
 
@@ -250,6 +251,7 @@ class InventoryStockController extends Controller
         Gate::authorize('create', Product::class);
         $validated = $request->validate([
             'default_expiry_alert_days' => ['required', 'integer', 'between:1,3650'],
+            'default_itc_eligible' => ['sometimes', 'boolean'],
         ]);
 
         $setting = InventorySetting::query()->first();
@@ -259,11 +261,15 @@ class InventoryStockController extends Controller
         }
 
         $setting->default_expiry_alert_days = $validated['default_expiry_alert_days'];
+        if (array_key_exists('default_itc_eligible', $validated)) {
+            $setting->default_itc_eligible = $validated['default_itc_eligible'];
+        }
         $setting->updated_by = $request->user()->id;
         $setting->save();
 
         return response()->json(['data' => [
             'default_expiry_alert_days' => $setting->default_expiry_alert_days,
+            'default_itc_eligible' => (bool) $setting->default_itc_eligible,
         ]]);
     }
 
