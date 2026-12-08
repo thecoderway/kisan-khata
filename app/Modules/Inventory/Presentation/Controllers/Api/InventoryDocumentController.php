@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
 use App\Modules\Inventory\Domain\Models\OpeningStockItem;
 use App\Modules\Inventory\Domain\Models\Product;
@@ -62,6 +63,7 @@ class InventoryDocumentController extends Controller
                 'purchase_date' => $validated['purchase_date'],
                 'status' => Purchase::STATUS_DRAFT,
                 'notes' => $validated['notes'] ?? null,
+                'itc_eligible' => $validated['itc_eligible'] ?? (bool) (InventorySetting::query()->first()?->default_itc_eligible ?? false),
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
@@ -97,6 +99,7 @@ class InventoryDocumentController extends Controller
                 'supplier_id' => $validated['supplier_id'] ?? null,
                 'purchase_date' => $validated['purchase_date'],
                 'notes' => $validated['notes'] ?? null,
+                'itc_eligible' => $validated['itc_eligible'] ?? (bool) (InventorySetting::query()->first()?->default_itc_eligible ?? false),
                 'updated_by' => $request->user()->id,
             ])->save();
 
@@ -214,6 +217,12 @@ class InventoryDocumentController extends Controller
         $shopId = (int) $request->user()->shop_id;
         $rules = [
             'notes' => ['nullable', 'string', 'max:5000'],
+            'items.*.cgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'items.*.sgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'items.*.igst_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'items.*.taxable_amount' => ['sometimes', 'numeric', 'min:0'],
+            'invoice_total' => ['sometimes', 'numeric', 'min:0'],
+            'itc_eligible' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => [
                 'required', 'integer',
@@ -280,6 +289,13 @@ class InventoryDocumentController extends Controller
             'batch_code' => isset($item['batch_code']) ? (trim($item['batch_code']) ?: null) : null,
             'quantity' => $item['quantity'],
             'unit_cost' => $item['unit_cost'],
+            'taxable_amount' => $item['taxable_amount'] ?? '0.00',
+            'cgst_rate' => $item['cgst_rate'] ?? '0.00',
+            'cgst_amount' => $item['cgst_amount'] ?? '0.00',
+            'sgst_rate' => $item['sgst_rate'] ?? '0.00',
+            'sgst_amount' => $item['sgst_amount'] ?? '0.00',
+            'igst_rate' => $item['igst_rate'] ?? '0.00',
+            'igst_amount' => $item['igst_amount'] ?? '0.00',
             'manufacturing_date' => $item['manufacturing_date'] ?? null,
             'expiry_date' => $item['expiry_date'] ?? null,
         ];
@@ -295,6 +311,13 @@ class InventoryDocumentController extends Controller
             'supplier' => $purchase->supplier ? ['id' => $purchase->supplier->id, 'name' => $purchase->supplier->name] : null,
             'items_count' => $purchase->items_count ?? $purchase->items->count(),
             'notes' => $purchase->notes,
+            'itc_eligible' => $purchase->itc_eligible,
+            'itc_eligible_snapshot' => $purchase->itc_eligible_snapshot,
+            'taxable_total' => $purchase->taxable_total,
+            'cgst_total' => $purchase->cgst_total,
+            'sgst_total' => $purchase->sgst_total,
+            'igst_total' => $purchase->igst_total,
+            'invoice_total' => $purchase->invoice_total,
             'posted_at' => $purchase->posted_at?->toIso8601String(),
             'created_by' => $purchase->creator ? ['id' => $purchase->creator->id, 'name' => $purchase->creator->name] : null,
             'posted_by' => $purchase->poster ? ['id' => $purchase->poster->id, 'name' => $purchase->poster->name] : null,
@@ -308,6 +331,13 @@ class InventoryDocumentController extends Controller
                 'batch_code' => $item->batch_code,
                 'quantity' => $item->quantity,
                 'unit_cost' => $item->unit_cost,
+                'taxable_amount' => $item->taxable_amount,
+                'cgst_rate' => $item->cgst_rate,
+                'cgst_amount' => $item->cgst_amount,
+                'sgst_rate' => $item->sgst_rate,
+                'sgst_amount' => $item->sgst_amount,
+                'igst_rate' => $item->igst_rate,
+                'igst_amount' => $item->igst_amount,
                 'manufacturing_date' => $item->manufacturing_date?->toDateString(),
                 'expiry_date' => $item->expiry_date?->toDateString(),
             ])->all();
