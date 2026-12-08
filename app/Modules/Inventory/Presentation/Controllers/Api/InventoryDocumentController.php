@@ -290,7 +290,7 @@ class InventoryDocumentController extends Controller
     private function replacePurchaseItems(Purchase $purchase, array $items): void
     {
         foreach ($items as $item) {
-            $purchase->items()->create($this->normalizeItem($item));
+            $purchase->items()->create($this->normalizePurchaseItem($item));
         }
     }
 
@@ -301,13 +301,9 @@ class InventoryDocumentController extends Controller
         }
     }
 
-    private function normalizeItem(array $item): array
+    private function normalizePurchaseItem(array $item): array
     {
-        return [
-            'product_id' => (int) $item['product_id'],
-            'batch_code' => isset($item['batch_code']) ? (trim($item['batch_code']) ?: null) : null,
-            'quantity' => $item['quantity'],
-            'unit_cost' => $item['unit_cost'],
+        return array_merge($this->normalizeItem($item), [
             'taxable_amount' => $item['taxable_amount'] ?? '0.00',
             'cgst_rate' => $item['cgst_rate'] ?? '0.00',
             'cgst_amount' => $item['cgst_amount'] ?? '0.00',
@@ -315,6 +311,16 @@ class InventoryDocumentController extends Controller
             'sgst_amount' => $item['sgst_amount'] ?? '0.00',
             'igst_rate' => $item['igst_rate'] ?? '0.00',
             'igst_amount' => $item['igst_amount'] ?? '0.00',
+        ]);
+    }
+
+    private function normalizeItem(array $item): array
+    {
+        return [
+            'product_id' => (int) $item['product_id'],
+            'batch_code' => isset($item['batch_code']) ? (trim($item['batch_code']) ?: null) : null,
+            'quantity' => $item['quantity'],
+            'unit_cost' => $item['unit_cost'],
             'manufacturing_date' => $item['manufacturing_date'] ?? null,
             'expiry_date' => $item['expiry_date'] ?? null,
         ];
