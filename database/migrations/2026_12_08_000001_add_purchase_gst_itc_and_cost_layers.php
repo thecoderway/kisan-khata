@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::table('inventory_settings', function (Blueprint $table): void {
@@ -42,8 +41,8 @@ return new class extends Migration
         });
 
         if (DB::connection()->getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE purchases ADD CONSTRAINT purchases_invoice_totals_check CHECK (taxable_total >= 0 AND cgst_total >= 0 AND sgst_total >= 0 AND igst_total >= 0 AND invoice_total >= 0)");
-            DB::statement("ALTER TABLE purchase_items ADD CONSTRAINT purchase_items_tax_values_check CHECK (taxable_amount >= 0 AND cgst_rate BETWEEN 0 AND 100 AND cgst_amount >= 0 AND sgst_rate BETWEEN 0 AND 100 AND sgst_amount >= 0 AND igst_rate BETWEEN 0 AND 100 AND igst_amount >= 0)");
+            DB::statement('ALTER TABLE purchases ADD CONSTRAINT purchases_invoice_totals_check CHECK (taxable_total >= 0 AND cgst_total >= 0 AND sgst_total >= 0 AND igst_total >= 0 AND invoice_total >= 0)');
+            DB::statement('ALTER TABLE purchase_items ADD CONSTRAINT purchase_items_tax_values_check CHECK (taxable_amount >= 0 AND cgst_rate BETWEEN 0 AND 100 AND cgst_amount >= 0 AND sgst_rate BETWEEN 0 AND 100 AND sgst_amount >= 0 AND igst_rate BETWEEN 0 AND 100 AND igst_amount >= 0)');
         }
     }
 
