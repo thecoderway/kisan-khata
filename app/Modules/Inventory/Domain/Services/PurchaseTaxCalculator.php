@@ -62,6 +62,7 @@ class PurchaseTaxCalculator
         $tax = BigDecimal::of((string) $item->cgst_amount)
             ->plus((string) $item->sgst_amount)
             ->plus((string) $item->igst_amount);
+
         return $cost->plus($tax->dividedBy($quantity, 4, RoundingMode::HALF_UP))
             ->toScale(4, RoundingMode::HALF_UP)
             ->toString();
