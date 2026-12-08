@@ -12,11 +12,11 @@ class InventorySetting extends Model
 {
     use BelongsToCurrentShop;
 
-    protected $fillable = ['default_expiry_alert_days', 'created_by', 'updated_by'];
+    protected $fillable = ['default_expiry_alert_days', 'default_itc_eligible', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['default_expiry_alert_days' => 'integer'];
+        return ['default_expiry_alert_days' => 'integer', 'default_itc_eligible' => 'boolean'];
     }
 
     public function newEloquentBuilder($query): InventoryOwnedBuilder
