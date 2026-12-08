@@ -119,7 +119,9 @@ if (root) {
     async function loadSettings() {
         const payload = await call('/settings');
         const field = root.querySelector('[data-stock-settings] [name="default_expiry_alert_days"]');
+        const itc = root.querySelector('[data-stock-settings] [name="default_itc_eligible"]');
         if(field) field.value = payload.data.default_expiry_alert_days;
+        if(itc) itc.checked = Boolean(payload.data.default_itc_eligible);
     }
 
     async function refresh(kind = null) {
@@ -340,7 +342,8 @@ if (root) {
     root.querySelector('[data-stock-settings]')?.addEventListener('submit',async event=>{
         event.preventDefault();
         const days=Number(event.currentTarget.elements.default_expiry_alert_days.value);
-        try { await call('/settings',{method:'PUT',body:JSON.stringify({default_expiry_alert_days:days})}); notify('सेटिंग सेव हो गई।'); }
+        const itc=event.currentTarget.elements.default_itc_eligible.checked;
+        try { await call('/settings',{method:'PUT',body:JSON.stringify({default_expiry_alert_days:days,default_itc_eligible:itc})}); notify('सेटिंग सेव हो गई।'); }
         catch(error) { notify(error.message,true); }
     });
 
