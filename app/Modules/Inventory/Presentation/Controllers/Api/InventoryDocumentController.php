@@ -224,9 +224,9 @@ class InventoryDocumentController extends Controller
         $shopId = (int) $request->user()->shop_id;
         $rules = [
             'notes' => ['nullable', 'string', 'max:5000'],
-            'items.*.cgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
-            'items.*.sgst_rate' => ['sometimes', 'numeric', 'between:0,100'],
-            'items.*.igst_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'items.*.cgst_rate' => ['sometimes', 'numeric', 'decimal:0,2', 'between:0,100'],
+            'items.*.sgst_rate' => ['sometimes', 'numeric', 'decimal:0,2', 'between:0,100'],
+            'items.*.igst_rate' => ['sometimes', 'numeric', 'decimal:0,2', 'between:0,100'],
             'items.*.cgst_amount' => ['sometimes', 'numeric', 'min:0'],
             'items.*.sgst_amount' => ['sometimes', 'numeric', 'min:0'],
             'items.*.igst_amount' => ['sometimes', 'numeric', 'min:0'],
@@ -257,6 +257,13 @@ class InventoryDocumentController extends Controller
         }
 
         $validated = $request->validate($rules);
+        if ($purchase && ($validated['invoice_total_manual'] ?? false)
+            && ! isset($validated['invoice_total'])) {
+            throw ValidationException::withMessages([
+                'invoice_total' => 'Manual Invoice Total चुनने पर बिल की कुल राशि दर्ज करना आवश्यक है।',
+            ]);
+        }
+
         if ($purchase) {
             foreach ($validated['items'] as $index => $item) {
                 $cgstRate = (float) ($item['cgst_rate'] ?? 0);
