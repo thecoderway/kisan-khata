@@ -39,7 +39,7 @@ class InventoryStockController extends Controller
             'product_id' => $product->id,
             'product_name' => $product->name,
             'unit_name' => $product->unit?->name,
-            'available_quantity' => number_format((float) ($product->available_quantity ?? 0), 3, '.', ''),
+            'available_quantity' => BigDecimal::of((string) ($product->available_quantity ?? '0'))->toScale(3)->toString(),
             'minimum_stock_qty' => $product->minimum_stock_qty,
             'is_active' => $product->is_active,
         ])->values()]);
