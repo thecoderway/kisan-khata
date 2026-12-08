@@ -37,13 +37,16 @@ class PurchaseTaxCalculator
         }
 
         $taxTotal = $cgstTotal->plus($sgstTotal)->plus($igstTotal);
+        $calculatedInvoiceTotal = $taxableTotal->plus($taxTotal)->toScale(2, RoundingMode::HALF_UP);
+        $enteredInvoiceTotal = BigDecimal::of((string) ($purchase->getRawOriginal('invoice_total') ?? '0.00'));
+        $invoiceTotal = $enteredInvoiceTotal->isGreaterThan(BigDecimal::zero()) ? $enteredInvoiceTotal : $calculatedInvoiceTotal;
         $purchase->forceFill([
             'itc_eligible' => $itcEligible,
             'taxable_total' => $taxableTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
             'cgst_total' => $cgstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
             'sgst_total' => $sgstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
             'igst_total' => $igstTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
-            'invoice_total' => $taxableTotal->plus($taxTotal)->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
+            'invoice_total' => $invoiceTotal->toScale(2, RoundingMode::HALF_UP)->toFixed(2),
         ])->save();
     }
 
