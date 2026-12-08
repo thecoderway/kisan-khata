@@ -16,7 +16,7 @@ class PurchaseItem extends Model
 
     protected $fillable = [
         'purchase_id', 'product_id', 'batch_id', 'batch_code',
-        'quantity', 'unit_cost', 'manufacturing_date', 'expiry_date',
+        'quantity', 'unit_cost', 'taxable_amount', 'cgst_rate', 'cgst_amount', 'sgst_rate', 'sgst_amount', 'igst_rate', 'igst_amount', 'manufacturing_date', 'expiry_date',
     ];
 
     protected function casts(): array
@@ -24,6 +24,13 @@ class PurchaseItem extends Model
         return [
             'quantity' => 'decimal:3',
             'unit_cost' => 'decimal:4',
+            'taxable_amount' => 'decimal:2',
+            'cgst_rate' => 'decimal:2',
+            'cgst_amount' => 'decimal:2',
+            'sgst_rate' => 'decimal:2',
+            'sgst_amount' => 'decimal:2',
+            'igst_rate' => 'decimal:2',
+            'igst_amount' => 'decimal:2',
             'manufacturing_date' => 'immutable_date',
             'expiry_date' => 'immutable_date',
         ];
