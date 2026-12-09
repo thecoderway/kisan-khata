@@ -396,5 +396,5 @@ if (root) {
         catch(error) { notify(error.message,true); }
     });
 
-    refresh('purchases');
+    refresh('alerts');
 }
