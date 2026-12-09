@@ -55,7 +55,7 @@ class SaleInventoryRevisionService
         $seenProducts = [];
 
         foreach ($items as $item) {
-            if (! is_array($item) || ! isset($item['product_id'], $item['quantity'])) {
+            if (!is_array($item) || !isset($item['product_id'], $item['quantity'])) {
                 throw ValidationException::withMessages(['items' => 'हर उत्पाद के लिए उत्पाद और मात्रा देना आवश्यक है।']);
             }
 
