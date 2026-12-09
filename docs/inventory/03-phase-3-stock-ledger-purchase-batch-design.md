@@ -1,6 +1,6 @@
 # Inventory Phase 3 — Stock Ledger, Purchase and Batch Management Design
 
-**Status:** IMPLEMENTED ON `main` — final regression and acceptance closeout in progress  
+**Status:** IMPLEMENTED ON `main` — Purchase workflow locally verified; exact-head CI and local build/format checks green (2026-12-09)  
 **Workstream:** Inventory Initiative (separate from official Kisan Khata roadmap numbering)  
 **Baseline:** Inventory Phase 1 audit and Phase 2 Product Master on `main`  
 **Date:** 2026-12-07
@@ -12,6 +12,7 @@ Phase 3 introduces the inventory stock foundation: Opening Stock, Purchase/Stock
 ### Included
 - Shop-scoped supplier identity, optional on a Purchase.
 - Draft and Posted Purchase documents with multiple Product lines and batch/lot details.
+- Purchase GST capture (CGST/SGST/IGST), shop-default and per-Purchase ITC eligibility, invoice totals and ITC-aware inventory cost layers.
 - Multiple batches per Product and multiple Products per document.
 - Opening Stock documents, supporting multiple documents per Shop.
 - Batch quantity, remaining quantity, unit cost, received date, manufacturing date and expiry date.
@@ -26,7 +27,7 @@ Phase 3 introduces the inventory stock foundation: Opening Stock, Purchase/Stock
 - Camera/mobile/laptop scanning (Phase 5).
 - Customer/Supplier returns, manual adjustments, damaged/expired write-offs and old Sale revision (Phase 6).
 - Inventory reporting screens beyond the minimum stock/expiry alert surfaces required by this phase (Phase 7).
-- Supplier payable accounts, supplier Payments, purchase accounting, tax/GST, landed-cost allocation and financial ledger integration.
+- Supplier payable accounts, supplier Payments, purchase accounting, landed-cost allocation and Financial ledger integration. GST capture and ITC-aware inventory costing are included, but do not create supplier payables or Financial ledger entries.
 - Any change to Customer balances, Sales amounts, Payments, Payment allocations, financial ledger, late-fee/interest calculations or settlements.
 - Production migration, backfill, deployment or release.
 
@@ -111,7 +112,7 @@ Names are proposed logical names; final Laravel migration names and column conve
 - All reads resolve settings for CurrentShop; client-supplied shop IDs are ignored.
 
 ### 5.3 `purchases`
-- `id, shop_id, supplier_id nullable, document_number, purchase_date, status, notes nullable, posted_at nullable, posted_by nullable, created_by, updated_by, timestamps`.
+- `id, shop_id, supplier_id nullable, document_number, purchase_date, status, notes nullable, itc_eligible, itc_eligible_snapshot, taxable_total, cgst_total, sgst_total, igst_total, invoice_total, invoice_total_manual, posted_at nullable, posted_by nullable, created_by, updated_by, timestamps`.
 - Status: `draft` or `posted`.
 - Document number unique per Shop.
 - Draft may be edited by authorized Owner/Manager.
@@ -119,7 +120,7 @@ Names are proposed logical names; final Laravel migration names and column conve
 - No total amount is posted to Financial. A display-only purchase value may be derived from quantity × unit cost.
 
 ### 5.4 `purchase_items`
-- `id, shop_id, purchase_id, product_id, batch_id nullable until posting, batch_code nullable, quantity DECIMAL(18,3), unit_cost DECIMAL(18,4), manufacturing_date nullable, expiry_date nullable, timestamps`.
+- `id, shop_id, purchase_id, product_id, batch_id nullable until posting, batch_code nullable, quantity DECIMAL(18,3), unit_cost DECIMAL(18,4), taxable_amount DECIMAL(18,2), cgst_rate/amount, sgst_rate/amount, igst_rate/amount, manufacturing_date nullable, expiry_date nullable, timestamps`.
 - A Purchase may contain multiple lines and Products.
 - A Product may occur on multiple lines only when the lines represent distinct batches; duplicate same-batch lines should be consolidated or rejected.
 - Product Unit is read from Product Master at entry/posting time; no unit conversion is supported in Phase 3.
@@ -351,3 +352,38 @@ Closeout acceptance still requires:
 3. Manual browser smoke verification of the Inventory workspace and responsive interactions.
 
 Phase 4 Sale integration, Phase 5 camera/barcode scanning, Phase 6 returns/adjustments/write-offs and Phase 7 reporting remain out of scope. No Financial ledger, Customer balance, Payment, allocation, or late-fee/interest behavior is changed by Phase 3.
+
+
+## 17. As-built GST/ITC behavior and Purchase workflow verification (2026-12-09)
+
+### GST and ITC decisions implemented
+
+- Inventory Settings stores a Shop-level default ITC eligibility choice. A Purchase records its own eligibility choice, allowing an authorized Owner/Manager to override the Shop default for that document.
+- Purchase lines retain taxable amount and CGST, SGST and IGST rates/amounts. Purchase header retains taxable total, tax totals and invoice total. The invoice total is calculated from taxable value plus tax unless the operator explicitly marks and enters a manual invoice total.
+- Taxable line value is quantity × entered base unit cost, rounded to two decimal places using decimal arithmetic and HALF_UP. GST amounts are calculated from the taxable line value and their respective rates.
+- When ITC is eligible, inventory unit cost remains the base unit cost because eligible input tax is not part of inventory cost. When ITC is not eligible, the line's GST is allocated per unit and added to inventory unit cost.
+- The ITC eligibility value is snapshotted when the Purchase is posted. A later change to the Shop default does not revalue or rewrite a previously posted Purchase or its batch cost.
+- A Product + manufacturer batch identity may have separate batch cost layers when the resulting inventory unit costs differ. Batch cost-layer uniqueness includes unit cost; the same manufacturer batch code can therefore be represented at distinct inventory costs without merging unlike costs.
+- GST capture and ITC treatment affect Inventory valuation only. They do not create Supplier Payables, Supplier Payments, Customer ledger entries, Customer balances, Payment allocations, late fees or interest entries.
+- The implementation migration is `2026_12_08_000001_add_purchase_gst_itc_and_cost_layers.php`; the manual invoice-total flag is added by `2026_12_08_000002_add_manual_invoice_total_flag.php`.
+
+### Purchase workflow verification
+
+- Product Owner confirmed on 2026-12-09 that the local Purchase workflow is verified, including the previously reported new-purchase save path after applying the pending GST/ITC migration.
+- The missing local `purchases.itc_eligible` column was caused by the pending migration, not a frontend/Pint defect. Running the normal `php artisan migrate` applied the schema change; no fresh/rollback migration was used.
+- Local verification evidence supplied by Product Owner: Vite production build passed; Pint passed all 280 files; `php artisan optimize:clear` completed; Purchase workflow subsequently confirmed working.
+- Exact current `main` baseline at verification: `276a0bd7b863ac0a854ad1ff1891419210f8215f`; GitHub Laravel CI run [48305419224](https://github.com/thecoderway/kisan-khata/actions/runs/48305419224) completed successfully.
+- This is local development verification only. It does not claim production migration, deployment or release.
+
+### Inventory workspace usability closeout
+
+- Initial workspace opens on **चेतावनियाँ**.
+- Navigation order is: चेतावनियाँ, उपलब्ध स्टॉक, खरीद, ओपनिंग स्टॉक, स्टॉक हिसाब, स्टॉक मिलान, सप्लायर, सेटिंग.
+- Available-stock filters use shopkeeper-facing labels/help text for expiry and stock status; Inventory Settings are grouped into readable sections.
+- Purchase Register displays Supplier; Opening Stock Register intentionally has no Supplier column or Supplier field.
+- Batch details expand inline beneath the corresponding Product row; the detail table has explicit readable contrast.
+- These are presentation/workspace changes only; stock calculations, GST/ITC formulas, FEFO ordering, APIs and Financial rules are not changed by the usability refinements.
+
+### Next workstream gate
+
+Inventory Phase 4 — Existing Sale Form Integration is the next planned scope. Begin with a read-only audit of current Sale form/API/posting/revision behavior, Product availability API, FEFO service, stock movement transaction/lock order, authorization and tenant constraints. Produce a gap matrix and implementation/test plan before changing code. Do not alter existing amount-only Sale behavior, Customer balances, Payments, FIFO allocation or late-fee/interest rules without separate explicit Product Owner approval.
