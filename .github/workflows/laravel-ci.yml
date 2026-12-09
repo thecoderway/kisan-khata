@@ -62,6 +62,12 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --strict
 
+      - name: Diagnose Pint formatting diff
+        run: |
+          vendor/bin/pint app/Modules/Inventory/Application/SaleInventoryPostingService.php
+          git --no-pager diff -- app/Modules/Inventory/Application/SaleInventoryPostingService.php
+          git diff --exit-code -- app/Modules/Inventory/Application/SaleInventoryPostingService.php
+
       - name: Check PHP formatting
         run: composer lint
 
