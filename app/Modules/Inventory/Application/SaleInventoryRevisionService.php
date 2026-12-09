@@ -45,7 +45,8 @@ class SaleInventoryRevisionService
             ->orderBy('revision_number')
             ->orderBy('id')
             ->get();
-        $currentItems = $allItems->groupBy('lineage_key')->map(fn ($versions) => $versions->last());
+        $latestItemRevision = (int) ($allItems->max('revision_number') ?? 0);
+        $currentItems = $allItems->where('revision_number', $latestItemRevision)->values();
         $currentByLineage = $currentItems->keyBy('lineage_key');
 
         $normalized = [];
@@ -203,7 +204,7 @@ class SaleInventoryRevisionService
         }
 
         $productTotal = $productTotal->toScale(2);
-        if ($newItems !== [] && BigDecimal::of((string) $sale->amount)->isGreaterThan($productTotal)) {
+        if (($currentItems->isNotEmpty() || $newItems !== []) && BigDecimal::of((string) $sale->amount)->isGreaterThan($productTotal)) {
             throw ValidationException::withMessages([
                 'items' => 'संशोधित उत्पादों का कुल मूल्य बिक्री की मूल राशि से कम नहीं हो सकता। बिक्री की वित्तीय राशि नहीं बदली जाएगी।',
             ]);
@@ -249,8 +250,20 @@ class SaleInventoryRevisionService
         usort($returns, fn (array $a, array $b): int => [$a['product_id'], $a['batch_id']] <=> [$b['product_id'], $b['batch_id']]);
         usort($outAllocations, fn (array $a, array $b): int => [$a['product_id'], $a['batch_id']] <=> [$b['product_id'], $b['batch_id']]);
 
+        $oldSnapshots = $currentItems->map(fn (SaleItem $item): array => $this->snapshot($item))->keyBy('lineage_key')->sortKeys()->all();
+        $newSnapshots = collect($newItems)->keyBy('lineage_key')->map(fn (array $item): array => [
+            'lineage_key' => $item['lineage_key'],
+            'product_id' => $item['product_id'],
+            'product_name' => $item['product_name'],
+            'unit_name' => $item['unit_name'],
+            'quantity' => $item['quantity'],
+            'unit_price' => $item['unit_price'],
+            'line_total' => $item['line_total'],
+        ])->sortKeys()->all();
+
         return [
-            'old_items' => $currentItems->values()->map(fn (SaleItem $item): array => $this->snapshot($item))->all(),
+            'has_changes' => $oldSnapshots !== $newSnapshots,
+            'old_items' => array_values($oldSnapshots),
             'new_items' => $newItems,
             'returns' => $returns,
             'out_allocations' => $outAllocations,
