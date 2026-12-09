@@ -212,7 +212,8 @@ class SaleInventoryRevisionService
         }
 
         $returns = [];
-        foreach ($currentItems as $lineageKey => $current) {
+        foreach ($currentItems as $current) {
+            $lineageKey = (string) $current->lineage_key;
             $desired = collect($newItems)->firstWhere('lineage_key', $lineageKey);
             $desiredQuantity = $desired === null ? BigDecimal::zero() : BigDecimal::of($desired['quantity']);
             $difference = BigDecimal::of((string) $current->quantity)->minus($desiredQuantity);
