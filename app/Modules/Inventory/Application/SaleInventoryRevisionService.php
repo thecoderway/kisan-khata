@@ -172,7 +172,7 @@ class SaleInventoryRevisionService
                 $difference = $quantity->minus($oldQuantity);
                 $outQuantity = $difference->isGreaterThan(BigDecimal::zero()) ? $difference : BigDecimal::zero();
 
-                if ($outQuantity->isGreaterThan(BigDecimal::zero()) && (! $product->is_active || $product->unit === null || !$product->unit->is_active)) {
+                if ($outQuantity->isGreaterThan(BigDecimal::zero()) && (! $product->is_active || $product->unit === null || ! $product->unit->is_active)) {
                     throw ValidationException::withMessages(['items' => 'निष्क्रिय उत्पाद या इकाई का स्टॉक बढ़ाकर बिक्री संशोधित नहीं की जा सकती।']);
                 }
             }
