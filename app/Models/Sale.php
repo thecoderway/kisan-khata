@@ -42,6 +42,7 @@ class Sale extends Model
         return [
             'sale_date' => 'date',
             'amount' => 'decimal:2',
+            'product_total' => 'decimal:2',
             'posted_at' => 'immutable_datetime',
         ];
     }
@@ -99,6 +100,12 @@ class Sale extends Model
     public function revisions(): HasMany
     {
         return $this->hasMany(SaleRevision::class);
+    }
+
+    /** @return HasMany<SaleItem, $this> */
+    public function items(): HasMany
+    {
+        return $this->hasMany(SaleItem::class)->orderBy('revision_number')->orderBy('id');
     }
 
     /** @return HasMany<InterestCalculationItem, $this> */
