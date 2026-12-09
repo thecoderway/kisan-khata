@@ -36,7 +36,7 @@ if (root) {
             const actions = '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-view="'+doc.id+'" data-kind="'+kind+'">देखें</button>' + (canManage && doc.status === 'draft'
                 ? '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-edit="'+doc.id+'" data-kind="'+kind+'">संपादित</button><button class="btn btn-sm btn-primary" data-doc-post="'+doc.id+'" data-kind="'+kind+'">Post करें</button>'
                 : '');
-            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td>'+(kind==='purchase'?'<td class="text-end">'+money(doc.invoice_total)+'</td>':'')+'<td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td>'+(kind==='purchase'?'<td>'+esc(doc.supplier?.name || '—')+'</td>':'')+'<td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td>'+(kind==='purchase'?'<td class="text-end">'+money(doc.invoice_total)+'</td>':'')+'<td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
         });
     }
 
@@ -48,7 +48,7 @@ if (root) {
         const payload = await call(path+'?status='+encodeURIComponent(status)+'&pageSize=50');
         const rows = documentRows(payload.data || [], kind);
         target.innerHTML = kind === 'purchase'
-            ? table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बिल कुल', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 4, 6])
+            ? table(['दस्तावेज़ नंबर', 'तारीख', 'सप्लायर', 'स्थिति', 'आइटम', 'बिल कुल', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [4, 5, 7])
             : table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 5]);
     }
 
@@ -78,14 +78,36 @@ if (root) {
     async function loadBatches() {
         const panel = root.querySelector('[data-stock-panel="batches"]');
         const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
-        const [payload, summary] = await Promise.all([
+        const [firstPage, summary] = await Promise.all([
             call('/batches?'+params),
             call('/product-stock-summary'),
         ]);
-        const summaryRows = (summary.data || []).map(product => '<tr><td>'+esc(product.product_name)+'</td><td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td><td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td><td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td></tr>');
-        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">उत्पाद के अनुसार कुल उपलब्ध स्टॉक</h3>'+table(['उत्पाद','कुल उपलब्ध मात्रा','न्यूनतम मात्रा','स्थिति'],summaryRows,'कोई उत्पाद नहीं मिला।',[1,2]);
-        const rows = (payload.data || []).map(batch => '<tr><td>'+esc(batch.product.name)+'</td><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>');
-        panel.querySelector('[data-stock-batches]').innerHTML = table(['उत्पाद','बैच कोड','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'],rows,'कोई रिकॉर्ड नहीं मिला।',[3,4]);
+        const batches = [...(firstPage.data || [])];
+        for (let page = 2; page <= Number(firstPage.last_page || 1); page++) {
+            params.set('page', String(page));
+            const nextPage = await call('/batches?'+params);
+            batches.push(...(nextPage.data || []));
+        }
+
+        const batchesByProduct = new Map();
+        batches.forEach(batch => {
+            const productId = Number(batch.product.id);
+            if (!batchesByProduct.has(productId)) batchesByProduct.set(productId, []);
+            batchesByProduct.get(productId).push(batch);
+        });
+
+        const summaryRows = (summary.data || []).map(product => {
+            const productId = Number(product.product_id);
+            const productBatches = batchesByProduct.get(productId) || [];
+            const rowId = 'stock-product-batches-'+productId;
+            const batchRows = productBatches.map(batch => '<tr><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.manufacturing_date || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || product.unit_name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>').join('');
+            const batchDetails = productBatches.length
+                ? '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0"><thead><tr><th>बैच कोड</th><th>निर्माण</th><th>समाप्ति</th><th class="text-end">उपलब्ध मात्रा</th><th class="text-end">इकाई लागत</th><th>स्थिति</th></tr></thead><tbody>'+batchRows+'</tbody></table></div>'
+                : '<div class="text-secondary small">चुने गए फ़िल्टर के अनुसार कोई बैच नहीं मिला।</div>';
+            return '<tr><td>'+esc(product.product_name)+'</td><td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td><td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td><td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-product-batches-toggle="'+rowId+'" aria-expanded="false" '+(productBatches.length?'':'disabled')+'>'+ (productBatches.length ? 'बैच देखें ('+productBatches.length+')' : 'बैच नहीं')+'</button></td></tr><tr class="d-none" data-product-batches-row="'+rowId+'"><td colspan="5" class="bg-light-lt"><div class="p-2">'+batchDetails+'</div></td></tr>';
+        });
+        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">उत्पाद के अनुसार कुल उपलब्ध स्टॉक</h3>'+table(['उत्पाद','कुल उपलब्ध मात्रा','न्यूनतम मात्रा','स्थिति','बैच विवरण'],summaryRows,'कोई उत्पाद नहीं मिला।',[1,2,4]);
+        panel.querySelector('[data-stock-batches]').innerHTML = '';
     }
 
     async function loadMovements() {
@@ -231,6 +253,15 @@ if (root) {
     }
 
     root.addEventListener('click', async event => {
+        const batchToggle = event.target.closest('[data-product-batches-toggle]');
+        if (batchToggle) {
+            const row = root.querySelector('[data-product-batches-row="'+batchToggle.dataset.productBatchesToggle+'"]');
+            const expanded = batchToggle.getAttribute('aria-expanded') === 'true';
+            row?.classList.toggle('d-none', expanded);
+            batchToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            batchToggle.textContent = expanded ? batchToggle.textContent.replace('छिपाएँ', 'देखें') : batchToggle.textContent.replace('देखें', 'छिपाएँ');
+            return;
+        }
         const view = event.target.closest('[data-doc-view]');
         const post = event.target.closest('[data-doc-post]');
         const edit = event.target.closest('[data-doc-edit]');

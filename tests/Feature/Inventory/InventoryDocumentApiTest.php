@@ -8,6 +8,7 @@ use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\OpeningStockDocument;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\Purchase;
+use App\Modules\Inventory\Domain\Models\Supplier;
 use App\Tenancy\CurrentShop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -187,6 +188,38 @@ class InventoryDocumentApiTest extends TestCase
         $this->assertSame(1, DB::table('stock_movements')->where('shop_id', $owner->shop_id)->where('source_type', 'opening_stock')->count());
         $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
+    }
+
+    public function test_purchase_register_includes_supplier_name_and_opening_stock_has_no_supplier(): void
+    {
+        [, $owner, $product] = $this->shopProductAndOwner();
+        Sanctum::actingAs($owner, ['app']);
+
+        $supplier = Supplier::query()->create([
+            'name' => 'श्री बालाजी ट्रेडर्स',
+            'is_active' => true,
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-07',
+            'supplier_id' => $supplier->id,
+            'items' => [$this->itemPayload($product)],
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/inventory/purchases')
+            ->assertOk()
+            ->assertJsonPath('data.0.supplier.name', 'श्री बालाजी ट्रेडर्स');
+
+        $this->postJson('/api/v1/inventory/opening-stocks', [
+            'stock_date' => '2026-12-07',
+            'items' => [$this->itemPayload($product, ['batch_code' => 'OPEN-NO-SUPPLIER'])],
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/inventory/opening-stocks')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.supplier');
     }
 
     public function test_staff_can_read_inventory_documents_but_cannot_create_or_post_them(): void
