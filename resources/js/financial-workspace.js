@@ -939,8 +939,20 @@ const formMarkup = (kind, data = {}) => {
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
     if (kind === 'revise-sale') {
-        return formStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री का विवरण संशोधित करना चाहते हैं?">' + token +
+        const items = data.items || [];
+        const rows = items.map((item, index) =>
+            '<div class="row g-2 align-items-end mb-2" data-sale-item-row>' +
+            '<input type="hidden" name="items[' + index + '][product_id]" value="' + esc(item.product_id) + '">' +
+            '<input type="hidden" name="items[' + index + '][lineage_key]" value="' + esc(item.lineage_key) + '">' +
+            '<div class="col-12 col-md-5"><label class="form-label">उत्पाद</label><div class="form-control-plaintext">' + esc(item.product_name) + ' · ' + esc(item.unit_name) + '</div></div>' +
+            '<div class="col-6 col-md-3"><label class="form-label">मौजूदा कीमत</label><div class="form-control-plaintext">' + money(item.unit_price) + '</div></div>' +
+            '<div class="col-6 col-md-2"><label class="form-label">मात्रा</label><input class="form-control" type="number" min="0.001" step="0.001" name="items[' + index + '][quantity]" value="' + esc(item.quantity) + '" required data-revision-quantity data-unit-price="' + esc(item.unit_price) + '"></div>' +
+            '<div class="col-12 col-md-2"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div></div>'
+        ).join('');
+        return formStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
             formField('नया विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000">' + esc(data.description || '') + '</textarea>', true) +
+            '<div class="financial-form-wide"><div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">बिक्री के उत्पाद</label><button type="button" class="btn btn-sm btn-outline-primary" data-revision-add-item>उत्पाद जोड़ें</button></div><div data-revision-items>' + rows + '</div><div class="text-secondary small mt-2">पुरानी कीमत और बिक्री की वित्तीय राशि नहीं बदलेगी। कम मात्रा पर मूल बैच में Stock Return और बढ़ी मात्रा पर FEFO Stock Out दर्ज होगा।</div></div>' +
+            '<div class="financial-form-wide"><strong>बिक्री की मूल राशि: ' + money(data.amount) + '</strong><div class="text-secondary small">उत्पादों का संशोधित कुल मूल्य इस राशि से कम नहीं हो सकता।</div></div>' +
             formField('संशोधन का कारण', 'reason', '<input id="FIELD_ID" class="form-control" name="reason" minlength="1" maxlength="500" required>', true) + '</form>';
     }
     return formStart + esc(api + '/customers/' + data.customerId + '/payments/' + data.id + '/correction') + '" data-confirm="मूल भुगतान #' + esc(data.paymentNumber || data.id) + ' (₹' + esc(data.paymentAmount || '') + ') वापस किया जाएगा। क्या आप आगे बढ़ना चाहते हैं?" data-optional-nested-amount="replacement[amount]">' + token +
@@ -1239,6 +1251,23 @@ const openSaleDetails = async (saleId) => {
         body.querySelector('[data-sale-details-retry]')?.addEventListener('click', () => openSaleDetails(saleId));
     }
 };
+const openSaleRevision = async (saleId) => {
+    try {
+        const payload = await request('/sales/' + encodeURIComponent(saleId));
+        const sale = payload.data || {};
+        const allItems = sale.items || [];
+        const latestRevision = allItems.reduce((max, item) => Math.max(max, Number(item.revision_number || 0)), 0);
+        const items = allItems.filter((item) => Number(item.revision_number || 0) === latestRevision);
+        openDrawer('revise-sale', {
+            id: sale.id,
+            description: sale.description,
+            amount: sale.amount,
+            items,
+        });
+    } catch (error) {
+        showMessage(error.message || 'बिक्री विवरण लोड नहीं हो सका।', 'error');
+    }
+};
 const openDrawer = (kind, data = {}) => {
     const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
@@ -1250,6 +1279,16 @@ const openDrawer = (kind, data = {}) => {
         saleItemRowIndex = 0;
         const saleForm = body.querySelector('#financial-drawer-form');
         if (saleForm) initializeSaleProductPicker(saleForm);
+    }
+    if (kind === 'revise-sale') {
+        const revisionForm = body.querySelector('#financial-drawer-form');
+        if (revisionForm) {
+            revisionForm.dataset.revisionNextIndex = String((data.items || []).length);
+            loadSaleProductCatalog().catch(() => {
+                const add = revisionForm.querySelector('[data-revision-add-item]');
+                if (add) add.disabled = true;
+            });
+        }
     }
     if (submit) submit.hidden = false;
     if (submit) {
@@ -1273,7 +1312,7 @@ document.addEventListener('click', (event) => {
         dispatchFinancialAction(action.dataset.financialAction, action.dataset, {
             viewSale: openSaleDetails,
             viewPayment: openPaymentDetails,
-            reviseSale: (data) => openDrawer('revise-sale', data),
+            reviseSale: (data) => openSaleRevision(data.id),
             correctPayment: (data) => openDrawer('correct-payment', {
                 id: data.id,
                 customerId: data.customerId,
@@ -1298,7 +1337,23 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('click', (event) => {
     const add = event.target.closest('[data-sale-add-item]');
+    const revisionAdd = event.target.closest('[data-revision-add-item]');
     const remove = event.target.closest('[data-sale-remove-item]');
+    if (revisionAdd) {
+        const form = revisionAdd.closest('#financial-drawer-form');
+        const container = form?.querySelector('[data-revision-items]');
+        if (form && container) {
+            const index = Number(form.dataset.revisionNextIndex || container.querySelectorAll('[data-sale-item-row]').length);
+            form.dataset.revisionNextIndex = String(index + 1);
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-end mb-2';
+            row.dataset.saleItemRow = '';
+            row.innerHTML = '<div class="col-12 col-md-6"><label class="form-label">नया उत्पाद</label><select class="form-select" name="items[' + index + '][product_id]" required data-revision-product>' + saleProductOptions() + '</select></div>' +
+                '<div class="col-6 col-md-3"><label class="form-label">मात्रा</label><input class="form-control" type="number" min="0.001" step="0.001" name="items[' + index + '][quantity]" required data-revision-quantity></div>' +
+                '<div class="col-6 col-md-3"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div>';
+            container.append(row);
+        }
+    }
     if (add) {
         const form = add.closest('#financial-drawer-form');
         if (form) {
