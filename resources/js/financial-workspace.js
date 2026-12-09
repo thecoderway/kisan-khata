@@ -437,10 +437,6 @@ const initializeSaleProductPicker = async (form) => {
         await loadSaleProductCatalog();
         container.innerHTML = '<div class="text-secondary small" data-sale-empty-note>' +
             (saleProductCatalog.length ? 'उत्पाद चुनने के लिए “उत्पाद जोड़ें” दबाएँ।' : 'अभी बिक्री योग्य स्टॉक वाला कोई सक्रिय उत्पाद उपलब्ध नहीं है।') + '</div>';
-        form.querySelector('[data-sale-add-item]')?.addEventListener('click', () => {
-            container.querySelector('[data-sale-empty-note]')?.remove();
-            addSaleItemRow(form);
-        });
         updateSaleProductTotal(form);
     } catch (error) {
         container.innerHTML = '<div class="alert alert-warning mb-0" role="status">उत्पाद सूची लोड नहीं हो सकी। आप बिना उत्पाद चुने सामान्य बिक्री दर्ज कर सकते हैं।</div>';
