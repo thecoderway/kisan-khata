@@ -10,11 +10,11 @@ use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
-use Illuminate\Support\Str;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
@@ -24,8 +24,7 @@ class SaleInventoryPostingService
     public function __construct(
         private readonly BatchAvailabilityService $availability,
         private readonly StockMovementPostingService $movements,
-    ) {
-    }
+    ) {}
 
     /**
      * Post immutable Sale item snapshots and FEFO stock movements.
