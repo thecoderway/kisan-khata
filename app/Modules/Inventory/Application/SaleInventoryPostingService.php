@@ -9,6 +9,7 @@ use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
+use Illuminate\Support\Str;
 use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -157,7 +158,7 @@ class SaleInventoryPostingService
             $saleItem = SaleItem::query()->create([
                 'sale_id' => $sale->getKey(),
                 'revision_number' => 0,
-                'lineage_key' => (string) \Illuminate\Support\Str::ulid(),
+                'lineage_key' => (string) Str::ulid(),
                 'product_id' => $product->getKey(),
                 'product_name' => $product->name,
                 'unit_name' => $product->unit->name,
