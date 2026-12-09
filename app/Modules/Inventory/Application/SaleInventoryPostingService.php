@@ -69,7 +69,7 @@ class SaleInventoryPostingService
             }
 
             $productIds[] = $productId;
-            $normalized[$productId] = BigDecimal::of($quantity)->toScale(3)->toFixed(3);
+            $normalized[$productId] = (string) BigDecimal::of($quantity)->toScale(3);
         }
 
         sort($productIds, SORT_NUMERIC);
@@ -135,8 +135,8 @@ class SaleInventoryPostingService
             $prepared[] = [
                 'product' => $product,
                 'quantity' => $quantity,
-                'unit_price' => $unitPrice->toFixed(2),
-                'line_total' => $lineTotal->toFixed(2),
+                'unit_price' => (string) $unitPrice,
+                'line_total' => (string) $lineTotal,
                 'allocations' => $this->availability->allocate($product, $quantity),
             ];
         }
@@ -196,6 +196,6 @@ class SaleInventoryPostingService
             }
         }
 
-        return $productTotal->toFixed(2);
+        return (string) $productTotal;
     }
 }
