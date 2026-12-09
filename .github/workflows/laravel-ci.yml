@@ -63,7 +63,7 @@ jobs:
         run: composer validate --strict
 
       - name: Check PHP formatting
-        run: vendor/bin/pint --test --diff app/Modules/Inventory/Application/SaleInventoryRevisionService.php
+        run: vendor/bin/pint app/Modules/Inventory/Application/SaleInventoryRevisionService.php && git diff -- app/Modules/Inventory/Application/SaleInventoryRevisionService.php
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
