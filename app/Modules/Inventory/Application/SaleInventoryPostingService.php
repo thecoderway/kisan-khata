@@ -48,7 +48,7 @@ class SaleInventoryPostingService
         $productIds = [];
 
         foreach ($items as $item) {
-            if (! is_array($item) || ! isset($item['product_id'], $item['quantity'])) {
+            if (is_array($item) === false || isset($item['product_id'], $item['quantity']) === false) {
                 throw new InvalidArgumentException('Each Sale item requires a Product and quantity.');
             }
 
@@ -99,7 +99,7 @@ class SaleInventoryPostingService
         foreach ($productIds as $productId) {
             $product = $products->get($productId);
 
-            if (! $product->is_active || ! $product->unit || ! $product->unit->is_active) {
+            if ($product->is_active === false || $product->unit === null || $product->unit->is_active === false) {
                 throw ValidationException::withMessages([
                     'items' => 'निष्क्रिय उत्पाद या इकाई की बिक्री नहीं की जा सकती।',
                 ]);
