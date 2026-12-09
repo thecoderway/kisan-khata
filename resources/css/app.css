@@ -932,3 +932,116 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     color: #475569;
     background-color: #f8fafc;
 }
+
+
+/* Inventory workspace: clearer navigation, filters and settings for shopkeepers */
+.inventory-stock-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+.inventory-stock-navigation .btn {
+    min-height: 40px;
+    padding-inline: 14px;
+    font-weight: 650;
+}
+.inventory-stock-filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+    align-items: end;
+    gap: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.inventory-stock-filters .form-hint,
+.inventory-settings-form .form-hint {
+    display: block;
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.inventory-stock-filter-action {
+    padding-bottom: 1px;
+}
+.inventory-settings-form {
+    display: grid;
+    gap: 18px;
+    max-width: 820px;
+}
+.inventory-setting-item {
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+.inventory-setting-item h3 {
+    color: #172033;
+    font-weight: 700;
+}
+.inventory-setting-item p {
+    max-width: 650px;
+    line-height: 1.6;
+}
+.inventory-setting-number {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 260px;
+}
+.inventory-setting-number .form-control {
+    max-width: 150px;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 650;
+}
+.inventory-setting-number span {
+    color: #475569;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.inventory-setting-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 680px;
+    padding: 14px;
+    border: 1px solid #dbe3ec;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+.inventory-setting-toggle .form-check-input {
+    flex: 0 0 auto;
+    margin-top: 3px;
+}
+.inventory-setting-toggle .form-check-label {
+    line-height: 1.6;
+    font-weight: 600;
+}
+.inventory-settings-actions {
+    display: flex;
+    justify-content: flex-start;
+}
+.inventory-settings-actions .btn {
+    min-height: 44px;
+    padding-inline: 20px;
+}
+@media (max-width: 767px) {
+    .inventory-stock-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .inventory-stock-filter-action .btn {
+        width: 100%;
+    }
+    .inventory-setting-item {
+        padding: 16px;
+    }
+    .inventory-stock-navigation .btn {
+        flex: 1 1 calc(50% - 8px);
+    }
+}
