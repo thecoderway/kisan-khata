@@ -151,6 +151,10 @@ class SaleController extends Controller
         $data = $request->validate([
             'description' => ['nullable', 'string', 'max:5000'],
             'reason' => ['required', 'string', 'max:500'],
+            'items' => ['sometimes', 'array', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
+            'items.*.lineage_key' => ['nullable', 'string', 'size:26', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/'],
         ]);
         $key = trim((string) $request->header('Idempotency-Key'));
         abort_if($key === '' || mb_strlen($key) > 255, 422, 'A valid Idempotency-Key header is required.');
@@ -161,6 +165,7 @@ class SaleController extends Controller
             $data['description'] ?? null,
             $data['reason'],
             $key,
+            $data['items'] ?? null,
         );
 
         return response()->json(['success' => true, 'message' => 'बिक्री विवरण संशोधित हो गया है।', 'data' => $revision->fresh()], 201);
