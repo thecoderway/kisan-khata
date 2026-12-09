@@ -32,7 +32,7 @@ class SaleInventoryPostingService
      * The caller must wrap this operation in the same outer financial transaction
      * that posts the Sale and any automatic sale-day Payment.
      *
-     * @param array<int, array{product_id: int|string, quantity: string|int|float}> $items
+     * @param  array<int, array{product_id: int|string, quantity: string|int|float}>  $items
      */
     public function post(Sale $sale, array $items, int $actorId): string
     {
