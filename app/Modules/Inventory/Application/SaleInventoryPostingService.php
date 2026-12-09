@@ -24,7 +24,8 @@ class SaleInventoryPostingService
     public function __construct(
         private readonly BatchAvailabilityService $availability,
         private readonly StockMovementPostingService $movements,
-    ) {}
+    ) {
+    }
 
     /**
      * Post immutable Sale item snapshots and FEFO stock movements.
