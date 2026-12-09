@@ -363,6 +363,91 @@ const customerOptions = () => {
     return customers.map((customer, index) => '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>').join('');
 };
 
+let saleProductCatalog = [];
+let saleItemRowIndex = 0;
+const loadSaleProductCatalog = async () => {
+    const products = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+        const payload = await request('/products?status=active&pageSize=100&page=' + page);
+        products.push(...(payload.data || []));
+        lastPage = Number(payload.meta?.last_page || 1);
+        page += 1;
+    } while (page <= lastPage);
+    const stock = await request('/inventory/product-stock-summary');
+    const availableById = new Map((stock.data || []).map((item) => [Number(item.product_id), Number(item.available_quantity || 0)]));
+    saleProductCatalog = products.filter((product) =>
+        product.is_active && Number(product.selling_price) > 0 && availableById.get(Number(product.id)) > 0
+    );
+};
+const saleProductOptions = () => '<option value="">उत्पाद चुनें</option>' + saleProductCatalog.map((product) =>
+    '<option value="' + esc(product.id) + '" data-price="' + esc(product.selling_price) + '">' +
+    esc(product.name) + ' · ' + esc(product.unit?.name || 'इकाई नहीं') + ' · ' + money(product.selling_price) + '</option>'
+).join('');
+const saleRowsTotalCents = (form) => {
+    let total = 0n;
+    form.querySelectorAll('[data-sale-item-row]').forEach((row) => {
+        const select = row.querySelector('[data-sale-product]');
+        const quantity = row.querySelector('[data-sale-quantity]')?.value || '';
+        const price = select?.selectedOptions?.[0]?.dataset.price;
+        if (!select?.value || !price || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,3})?$/.test(quantity)) return;
+        const [whole, fraction = ''] = quantity.split('.');
+        const milli = BigInt(whole) * 1000n + BigInt((fraction + '000').slice(0, 3));
+        const priceCents = BigInt(Math.round(Number(price) * 100));
+        total += (priceCents * milli + 500n) / 1000n;
+    });
+    return total;
+};
+const centsToMoney = (cents) => (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0');
+const updateSaleProductTotal = (form, updateAmount = false) => {
+    const total = saleRowsTotalCents(form);
+    const amount = form.elements.namedItem('amount');
+    const totalLabel = form.querySelector('[data-sale-product-total]');
+    const hint = form.querySelector('[data-sale-amount-hint]');
+    const hasProducts = form.querySelector('[data-sale-item-row] [data-sale-product]:not([value=""])') &&
+        [...form.querySelectorAll('[data-sale-item-row] [data-sale-product]')].some((select) => select.value);
+    if (totalLabel) totalLabel.textContent = money(Number(centsToMoney(total)));
+    if (amount && hasProducts) {
+        amount.max = centsToMoney(total);
+        if (updateAmount || amount.value === '') amount.value = centsToMoney(total);
+        if (hint) hint.textContent = 'उत्पाद कुल ' + money(Number(centsToMoney(total))) + ' है। डिस्काउंट के बाद राशि इससे अधिक नहीं हो सकती।';
+    } else if (amount) {
+        amount.max = '999999999999.99';
+        if (hint) hint.textContent = 'बिना उत्पाद चुने सामान्य बिक्री राशि दर्ज करें।';
+    }
+};
+const addSaleItemRow = (form) => {
+    const container = form.querySelector('[data-sale-items]');
+    if (!container) return;
+    const index = saleItemRowIndex++;
+    const row = document.createElement('div');
+    row.className = 'row g-2 align-items-end mb-2';
+    row.dataset.saleItemRow = '';
+    row.innerHTML = '<div class="col-12 col-md-6"><label class="form-label" for="sale-product-' + index + '">उत्पाद</label><select id="sale-product-' + index + '" class="form-select" name="items[' + index + '][product_id]" data-sale-product>' + saleProductOptions() + '</select></div>' +
+        '<div class="col-8 col-md-3"><label class="form-label" for="sale-quantity-' + index + '">मात्रा</label><input id="sale-quantity-' + index + '" class="form-control" type="number" name="items[' + index + '][quantity]" min="0.001" step="0.001" inputmode="decimal" placeholder="0.000" data-sale-quantity></div>' +
+        '<div class="col-4 col-md-3"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div>';
+    container.append(row);
+};
+const initializeSaleProductPicker = async (form) => {
+    const container = form.querySelector('[data-sale-items]');
+    if (!container) return;
+    container.innerHTML = '<div class="text-secondary small">उत्पाद सूची लोड हो रही है…</div>';
+    try {
+        await loadSaleProductCatalog();
+        container.innerHTML = '<div class="text-secondary small" data-sale-empty-note>' +
+            (saleProductCatalog.length ? 'उत्पाद चुनने के लिए “उत्पाद जोड़ें” दबाएँ।' : 'अभी बिक्री योग्य स्टॉक वाला कोई सक्रिय उत्पाद उपलब्ध नहीं है।') + '</div>';
+        form.querySelector('[data-sale-add-item]')?.addEventListener('click', () => {
+            container.querySelector('[data-sale-empty-note]')?.remove();
+            addSaleItemRow(form);
+        });
+        updateSaleProductTotal(form);
+    } catch (error) {
+        container.innerHTML = '<div class="alert alert-warning mb-0" role="status">उत्पाद सूची लोड नहीं हो सकी। आप बिना उत्पाद चुने सामान्य बिक्री दर्ज कर सकते हैं।</div>';
+        form.querySelector('[data-sale-add-item]')?.setAttribute('disabled', 'disabled');
+    }
+};
+
 const reportQuery = () => {
     const params = new URLSearchParams(buildQuery());
     return params;
@@ -843,7 +928,8 @@ const formMarkup = (kind, data = {}) => {
         return formStart + esc(api + '/sales') + '" data-confirm="क्या आप इस बिक्री को पोस्ट करना चाहते हैं?">' + token +
             formField('ग्राहक', 'customer_id', '<select id="FIELD_ID" class="form-select" name="customer_id" required data-customer-searchable><option value="">ग्राहक चुनें</option>' + customerOptions() + '</select>') +
             formField('बिक्री तारीख', 'sale_date', '<input id="FIELD_ID" class="form-control" type="date" name="sale_date" value="' + new Date().toLocaleDateString('en-CA') + '" required>') +
-            formField('राशि (₹)', 'amount', '<input id="FIELD_ID" class="form-control" type="number" name="amount" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" required>') +
+            '<div class="financial-form-wide"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">उत्पाद (वैकल्पिक)</label><button type="button" class="btn btn-sm btn-outline-primary" data-sale-add-item><i class="ti ti-plus me-1"></i> उत्पाद जोड़ें</button></div><div class="text-secondary small mb-2">उत्पाद चुनने पर उपलब्ध स्टॉक के अनुसार मात्रा दर्ज करें। उत्पाद चुनना अनिवार्य नहीं है।</div><div data-sale-items><div class="text-secondary small">उत्पाद सूची लोड हो रही है…</div></div><div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2"><span class="text-secondary">उत्पादों का कुल मूल्य</span><strong data-sale-product-total>₹0.00</strong></div></div>' +
+            formField('कीमत (डिस्काउंट के बाद) (₹)', 'amount', '<input id="FIELD_ID" class="form-control" type="number" name="amount" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" required><div class="form-hint" data-sale-amount-hint>बिना उत्पाद चुने सामान्य बिक्री राशि दर्ज करें।</div>') +
             formField('भुगतान स्थिति', 'payment_choice', '<select id="FIELD_ID" class="form-select" name="payment_choice" required><option value="UNPAID">उधार</option><option value="PAID">नकद</option></select>') +
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
@@ -1164,6 +1250,11 @@ const openDrawer = (kind, data = {}) => {
     const title = kind === 'sale' ? 'नई बिक्री' : kind === 'payment' ? 'नया भुगतान' : kind === 'revise-sale' ? 'बिक्री विवरण संशोधन' : 'भुगतान सुधार';
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
     body.innerHTML = formMarkup(kind, data);
+    if (kind === 'sale') {
+        saleItemRowIndex = 0;
+        const saleForm = body.querySelector('#financial-drawer-form');
+        if (saleForm) initializeSaleProductPicker(saleForm);
+    }
     if (submit) submit.hidden = false;
     if (submit) {
         submit.textContent = kind === 'correct-payment' ? 'भुगतान reverse करें' : kind === 'revise-sale' ? 'संशोधन सेव करें' : kind === 'sale' ? 'बिक्री पोस्ट करें' : 'भुगतान पोस्ट करें';
@@ -1209,6 +1300,42 @@ document.addEventListener('click', (event) => {
     refresh({ history: 'push' });
 }, true);
 
+document.addEventListener('click', (event) => {
+    const add = event.target.closest('[data-sale-add-item]');
+    const remove = event.target.closest('[data-sale-remove-item]');
+    if (add) {
+        const form = add.closest('#financial-drawer-form');
+        if (form) {
+            add.closest('.financial-form-wide')?.querySelector('[data-sale-empty-note]')?.remove();
+            addSaleItemRow(form);
+        }
+    }
+    if (remove) {
+        const form = remove.closest('#financial-drawer-form');
+        remove.closest('[data-sale-item-row]')?.remove();
+        if (form) updateSaleProductTotal(form);
+    }
+});
+document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-sale-product]')) {
+        const form = event.target.closest('#financial-drawer-form');
+        if (form) updateSaleProductTotal(form, true);
+    }
+});
+document.addEventListener('input', (event) => {
+    if (event.target.matches('[data-sale-quantity]')) {
+        const form = event.target.closest('#financial-drawer-form');
+        if (form) updateSaleProductTotal(form, true);
+    }
+    if (event.target.matches('#financial-drawer-form [name="amount"]')) {
+        const form = event.target.closest('#financial-drawer-form');
+        if (form && [...form.querySelectorAll('[data-sale-product]')].some((select) => select.value)) {
+            const amount = Number(event.target.value);
+            const total = Number(centsToMoney(saleRowsTotalCents(form)));
+            event.target.setCustomValidity(Number.isFinite(amount) && amount <= total ? '' : 'डिस्काउंट के बाद राशि उत्पादों के कुल मूल्य से अधिक नहीं हो सकती।');
+        }
+    }
+});
 root.addEventListener('click', (event) => {
     const feeToggle = event.target.closest('[data-ledger-fee-toggle]');
     if (feeToggle) {
