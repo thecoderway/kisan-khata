@@ -83,7 +83,8 @@ if (root) {
             call('/product-stock-summary'),
         ]);
         const batches = [...(firstPage.data || [])];
-        for (let page = 2; page <= Number(firstPage.last_page || 1); page++) {
+        const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
+        for (let page = 2; page <= lastPage; page++) {
             params.set('page', String(page));
             const nextPage = await call('/batches?'+params);
             batches.push(...(nextPage.data || []));
