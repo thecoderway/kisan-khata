@@ -14,21 +14,26 @@
         <a href="{{ route('inventory.products') }}" class="btn btn-outline-secondary"><i class="ti ti-package me-1"></i> उत्पाद</a>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="स्टॉक प्रबंधन अनुभाग">
-        <button class="btn btn-primary" type="button" data-stock-tab="purchases">खरीद</button>
+    <div class="inventory-stock-navigation mb-3" role="tablist" aria-label="स्टॉक प्रबंधन अनुभाग">
+        <button class="btn btn-primary" type="button" data-stock-tab="alerts">चेतावनियाँ</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="batches">उपलब्ध स्टॉक</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="purchases">खरीद</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="opening">ओपनिंग स्टॉक</button>
-        <button class="btn btn-outline-secondary" type="button" data-stock-tab="suppliers">सप्लायर</button>
-        <button class="btn btn-outline-secondary" type="button" data-stock-tab="batches">बैच / उपलब्ध स्टॉक</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="movements">स्टॉक हिसाब</button>
-        <button class="btn btn-outline-secondary" type="button" data-stock-tab="alerts">चेतावनियाँ</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="reconciliation">स्टॉक मिलान</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="suppliers">सप्लायर</button>
         @can('create', App\Modules\Inventory\Domain\Models\Product::class)
             <button class="btn btn-outline-secondary" type="button" data-stock-tab="settings">सेटिंग</button>
         @endcan
     </div>
 
     <div id="stock-feedback" class="mb-3" role="status" aria-live="polite"></div>
-    <section class="content-card" data-stock-panel="purchases">
+    <section class="content-card" data-stock-panel="alerts">
+        <div class="content-card-header"><div><h2 class="h3 mb-1">चेतावनियाँ</h2><p class="text-secondary mb-0 small">कम स्टॉक और समाप्ति के करीब पहुँच रहे उत्पाद यहाँ देखें।</p></div></div>
+        <div class="p-3" data-stock-alerts></div>
+    </section>
+
+    <section class="content-card d-none" data-stock-panel="purchases">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">Draft खरीद को Post करने पर ही स्टॉक बढ़ेगा।</p></div>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
@@ -62,8 +67,28 @@
     </section>
 
     <section class="content-card d-none" data-stock-panel="batches">
-        <div class="content-card-header"><h2 class="h3 mb-0">बैच और उपलब्ध स्टॉक</h2></div>
-        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-batch-expiry><option value="active">समाप्त नहीं हुए</option><option value="expired">समाप्त</option><option value="expiring">समाप्ति नज़दीक</option><option value="all">सभी</option></select><select class="form-select" style="max-width:180px" data-batch-availability><option value="available">स्टॉक उपलब्ध</option><option value="all">सभी बैच</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
+        <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
+        <div class="inventory-stock-filters p-3">
+            <div>
+                <label class="form-label" for="stock-batch-expiry">समाप्ति की स्थिति</label>
+                <select class="form-select" id="stock-batch-expiry" data-batch-expiry>
+                    <option value="active">अभी इस्तेमाल योग्य बैच</option>
+                    <option value="expiring">अगले 30 दिनों में समाप्त होने वाले</option>
+                    <option value="expired">समाप्त हो चुके बैच</option>
+                    <option value="all">सभी बैच</option>
+                </select>
+                <div class="form-hint">इससे तय होगा कि किस अवधि वाले बैच दिखें।</div>
+            </div>
+            <div>
+                <label class="form-label" for="stock-batch-availability">स्टॉक की स्थिति</label>
+                <select class="form-select" id="stock-batch-availability" data-batch-availability>
+                    <option value="available">जिनमें मात्रा बाकी है</option>
+                    <option value="all">सभी बैच (खाली बैच सहित)</option>
+                </select>
+                <div class="form-hint">खाली बैच देखने हों तो दूसरा विकल्प चुनें।</div>
+            </div>
+            <div class="inventory-stock-filter-action"><button class="btn btn-outline-secondary" data-stock-refresh type="button"><i class="ti ti-refresh me-1"></i> सूची अपडेट करें</button></div>
+        </div>
         <div class="p-3 pb-0" data-product-stock-summary></div>
         <div class="table-responsive" data-stock-batches></div>
     </section>
@@ -72,11 +97,6 @@
         <div class="content-card-header"><h2 class="h3 mb-0">अपरिवर्तनीय स्टॉक हिसाब</h2></div>
         <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
         <div class="table-responsive" data-stock-movements></div>
-    </section>
-
-    <section class="content-card d-none" data-stock-panel="alerts">
-        <div class="content-card-header"><h2 class="h3 mb-0">स्टॉक चेतावनियाँ</h2></div>
-        <div class="p-3" data-stock-alerts></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="reconciliation">
@@ -88,11 +108,29 @@
     </section>
 
     <section class="content-card d-none" data-stock-panel="settings">
-        <div class="content-card-header"><h2 class="h3 mb-0">इन्वेंटरी सेटिंग</h2></div>
-        <form class="p-3 d-flex flex-wrap align-items-end gap-3" data-stock-settings>
-            <div><label class="form-label" for="stock-expiry-days">समाप्ति चेतावनी (दिन)</label><input class="form-control" id="stock-expiry-days" name="default_expiry_alert_days" type="number" min="1" max="3650" step="1" required></div><div class="form-check mb-2"><input class="form-check-input" id="stock-itc-default" name="default_itc_eligible" type="checkbox" value="1"><label class="form-check-label" for="stock-itc-default">डिफ़ॉल्ट रूप से GST Input Tax Credit (ITC) मिलता है</label></div>
-            <button class="btn btn-primary" type="submit">सेव करें</button>
-            <span class="form-hint">डिफ़ॉल्ट 30 दिन है। Product की custom setting इसे override कर सकती है। Purchase पर ITC की स्थिति बदली जा सकती है।</span>
+        <div class="content-card-header"><div><h2 class="h3 mb-1">इन्वेंटरी सेटिंग</h2><p class="text-secondary mb-0 small">यहाँ तय करें कि आपकी दुकान में स्टॉक की चेतावनी और GST का डिफ़ॉल्ट व्यवहार क्या रहेगा।</p></div></div>
+        <form class="inventory-settings-form p-3" data-stock-settings>
+            <section class="inventory-setting-item">
+                <div>
+                    <h3 class="h4 mb-1">समाप्ति की चेतावनी</h3>
+                    <p class="text-secondary mb-3">किसी बैच की समाप्ति से कितने दिन पहले आपको चेतावनी दिखानी है?</p>
+                    <label class="form-label" for="stock-expiry-days">चेतावनी कितने दिन पहले दें?</label>
+                    <div class="inventory-setting-number"><input class="form-control" id="stock-expiry-days" name="default_expiry_alert_days" type="number" min="1" max="3650" step="1" required><span>दिन पहले</span></div>
+                    <div class="form-hint">शुरुआती सेटिंग 30 दिन है। किसी उत्पाद के लिए अलग अवधि तय की गई हो तो वही लागू होगी।</div>
+                </div>
+            </section>
+            <section class="inventory-setting-item">
+                <div>
+                    <h3 class="h4 mb-1">खरीद पर GST का लाभ (ITC)</h3>
+                    <p class="text-secondary mb-3">क्या आपकी दुकान खरीद के बिल पर दिए GST का Input Tax Credit ले सकती है?</p>
+                    <label class="form-check inventory-setting-toggle" for="stock-itc-default">
+                        <input class="form-check-input" id="stock-itc-default" name="default_itc_eligible" type="checkbox" value="1">
+                        <span class="form-check-label">हाँ, मेरी दुकान को खरीद पर GST Input Tax Credit (ITC) मिलता है।</span>
+                    </label>
+                    <div class="form-hint">यह नई Purchase के लिए शुरुआती विकल्प होगा। जरूरत पड़ने पर हर Purchase में इसे अलग से बदला जा सकता है। पुरानी Purchase पर इसका असर नहीं होगा।</div>
+                </div>
+            </section>
+            <div class="inventory-settings-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy me-1"></i> सेटिंग सेव करें</button></div>
         </form>
     </section>
 </div>
