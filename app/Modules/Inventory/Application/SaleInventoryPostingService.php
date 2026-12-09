@@ -100,7 +100,7 @@ class SaleInventoryPostingService
         foreach ($productIds as $productId) {
             $product = $products->get($productId);
 
-            if (! $product->is_active || ! $product->unit || !$product->unit->is_active) {
+            if (! $product->is_active || ! $product->unit || ! $product->unit->is_active) {
                 throw ValidationException::withMessages([
                     'items' => 'निष्क्रिय उत्पाद या इकाई की बिक्री नहीं की जा सकती।',
                 ]);
