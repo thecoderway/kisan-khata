@@ -5,6 +5,7 @@ namespace App\Modules\Inventory\Application;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleRevision;
+use App\Tenancy\CurrentShop;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
@@ -123,7 +124,7 @@ class SaleInventoryRevisionService
             throw ValidationException::withMessages(['items' => 'इस दुकान के कुछ उत्पाद अब उपलब्ध नहीं हैं।']);
         }
 
-        $today = now(app(\App\Tenancy\CurrentShop::class)->require()->timezone ?: config('app.timezone', 'UTC'))->toDateString();
+        $today = now(app(CurrentShop::class)->require()->timezone ?: config('app.timezone', 'UTC'))->toDateString();
         $batches = ProductBatch::query()
             ->whereIn('product_id', $productIds)
             ->orderBy('product_id')
