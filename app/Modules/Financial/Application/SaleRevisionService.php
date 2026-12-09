@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\SaleRevision;
 use App\Models\User;
+use App\Modules\Inventory\Application\SaleInventoryRevisionService;
 use App\Tenancy\CurrentShop;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ class SaleRevisionService
         private readonly CustomerAccountLockService $customerAccountLock,
         private readonly IdempotencyService $idempotency,
         private readonly FinancialAuditService $audit,
+        private readonly SaleInventoryRevisionService $saleInventory,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ class SaleRevisionService
         ?string $description,
         string $reason,
         string $idempotencyKey,
+        ?array $items = null,
     ): SaleRevision {
         $currentShopId = app(CurrentShop::class)->id();
 
@@ -72,6 +75,7 @@ class SaleRevisionService
             'sale_id' => (int) $sale->getKey(),
             'description' => $description,
             'reason' => $reason,
+            'items' => $items,
         ];
 
         $revision = DB::transaction(function () use (
@@ -82,6 +86,7 @@ class SaleRevisionService
             $reason,
             $idempotencyKey,
             $fingerprint,
+            $items,
         ): SaleRevision {
             $this->customerAccountLock->lockForCustomer($customer);
 
@@ -99,19 +104,30 @@ class SaleRevisionService
                 $idempotencyKey,
                 $fingerprint,
                 'sale_revision',
-                function () use ($actor, $customer, $lockedSale, $description, $reason): SaleRevision {
+                function () use ($actor, $customer, $lockedSale, $description, $reason, $items): SaleRevision {
                     if ($this->isLockedByLaterFinancialEvent($lockedSale)) {
                         throw new ConflictHttpException('This Sale is locked by a later normal Payment or annual Interest Auto Settlement.');
                     }
 
-                    if ($lockedSale->description === $description) {
-                        throw new ConflictHttpException('The revised Sale description must differ from the current value.');
+                    $inventoryPlan = $items === null ? null : $this->saleInventory->prepare($lockedSale, $items);
+                    $descriptionChanged = $lockedSale->description !== $description;
+                    $itemsChanged = $inventoryPlan !== null && $inventoryPlan['has_changes'];
+
+                    if (! $descriptionChanged && ! $itemsChanged) {
+                        throw new ConflictHttpException('The revised Sale must contain at least one actual change.');
                     }
 
                     $now = now();
                     $revisionNumber = ((int) $lockedSale->revisions()->max('revision_number')) + 1;
                     $oldValues = ['description' => $lockedSale->description];
                     $newValues = ['description' => $description];
+
+                    if ($inventoryPlan !== null) {
+                        $oldValues['items'] = $inventoryPlan['old_items'];
+                        $newValues['items'] = $inventoryPlan['new_items'];
+                        $oldValues['product_total'] = $lockedSale->product_total;
+                        $newValues['product_total'] = $inventoryPlan['product_total'];
+                    }
 
                     $revision = SaleRevision::query()->create([
                         'sale_id' => $lockedSale->getKey(),
@@ -135,7 +151,13 @@ class SaleRevisionService
                         throw new LogicException('The controlled Sale revision did not update exactly one Sale.');
                     }
 
-                    $lockedSale->forceFill(['description' => $description]);
+                    if ($descriptionChanged) {
+                        $lockedSale->forceFill(['description' => $description]);
+                    }
+
+                    if ($inventoryPlan !== null && $itemsChanged) {
+                        $this->saleInventory->apply($lockedSale, $revision, $inventoryPlan, (int) $actor->getKey());
+                    }
 
                     $this->audit->recordSaleRevision($actor, $customer, $lockedSale, $revision);
 
