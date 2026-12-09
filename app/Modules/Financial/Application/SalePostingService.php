@@ -10,6 +10,8 @@ use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\User;
+use App\Modules\Inventory\Application\SaleInventoryPostingService;
+use Illuminate\Support\Facades\DB;
 use DateTimeInterface;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -22,6 +24,7 @@ class SalePostingService
         private readonly IdempotencyService $idempotency,
         private readonly FinancialAuditService $audit,
         private readonly BalanceProjectionService $projections,
+        private readonly SaleInventoryPostingService $saleInventory,
     ) {}
 
     public function post(
@@ -32,6 +35,7 @@ class SalePostingService
         string|int $amount,
         ?string $description,
         string $idempotencyKey,
+        array $items = [],
     ): Sale {
         $paymentChoice = strtoupper(trim($paymentChoice));
 
@@ -58,6 +62,7 @@ class SalePostingService
                 'sale_date' => $effectiveDate,
                 'amount' => $normalizedAmount,
                 'description' => $description,
+                'items' => $items,
             ],
             function (CustomerAccount $account, IdempotencyKey $key) use (
                 $actor,
@@ -68,6 +73,7 @@ class SalePostingService
                 $normalizedAmount,
                 $description,
                 $idempotencyKey,
+                $items,
             ): FinancialTransaction {
                 $lockedCustomer = Customer::query()->whereKey($customer->getKey())->firstOrFail();
 
@@ -91,6 +97,7 @@ class SalePostingService
                     'sale_number' => 'SALE-'.Str::ulid(),
                     'sale_date' => $effectiveDate,
                     'amount' => $normalizedAmount,
+                    'product_total' => '0.00',
                     'description' => $description,
                     'payment_status' => $paymentChoice === Sale::PAYMENT_CHOICE_PAID
                         ? Sale::PAYMENT_STATUS_PAID
@@ -104,6 +111,14 @@ class SalePostingService
                     'created_at' => $now,
                 ]);
                 $sale->save();
+
+                if ($items !== []) {
+                    $productTotal = $this->saleInventory->post($sale, $items, $actor->getKey());
+                    DB::table('sales')
+                        ->where('shop_id', $sale->shop_id)
+                        ->where('id', $sale->getKey())
+                        ->update(['product_total' => $productTotal]);
+                }
 
                 // Every posted Sale creates the authoritative principal debit.
                 // A SALE_DAY_AUTO payment below offsets this with its own credit.

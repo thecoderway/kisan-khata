@@ -113,6 +113,9 @@ class SaleController extends Controller
             'sale_date' => ['required', 'date_format:Y-m-d'],
             'amount' => ['required', 'regex:/^\\d{1,12}(?:\\.\\d{1,2})?$/'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'items' => ['sometimes', 'array', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
         ]);
         $key = trim((string) $request->header('Idempotency-Key'));
 
@@ -129,6 +132,7 @@ class SaleController extends Controller
             $data['amount'],
             $data['description'] ?? null,
             $key,
+            $data['items'] ?? [],
         );
 
         return response()->json(['success' => true, 'message' => 'बिक्री सफलतापूर्वक पोस्ट हुई।', 'data' => $sale->fresh()], 201);
@@ -171,6 +175,7 @@ class SaleController extends Controller
             'ledgerEntries',
             'financialTransaction',
             'revisions.actor:id,name',
+            'items',
         ])->findOrFail($sale);
         Gate::authorize('view', $sale);
 
