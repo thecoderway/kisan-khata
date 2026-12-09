@@ -49,7 +49,7 @@ class SaleInventoryPostingService
         $productIds = [];
 
         foreach ($items as $item) {
-            if (!is_array($item) || !isset($item['product_id'], $item['quantity'])) {
+            if (! is_array($item) || ! isset($item['product_id'], $item['quantity'])) {
                 throw new InvalidArgumentException('Each Sale item requires a Product and quantity.');
             }
 
@@ -60,7 +60,7 @@ class SaleInventoryPostingService
                 throw new InvalidArgumentException('Sale item Product IDs must be positive integers.');
             }
 
-            if (!preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $quantity)
+            if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $quantity)
                 || BigDecimal::of($quantity)->isLessThanOrEqualTo(BigDecimal::zero())) {
                 throw new InvalidArgumentException('Sale item quantities must be positive and have at most three decimal places.');
             }
@@ -100,7 +100,7 @@ class SaleInventoryPostingService
         foreach ($productIds as $productId) {
             $product = $products->get($productId);
 
-            if (!$product->is_active || !$product->unit || !$product->unit->is_active) {
+            if (! $product->is_active || ! $product->unit || !$product->unit->is_active) {
                 throw ValidationException::withMessages([
                     'items' => 'निष्क्रिय उत्पाद या इकाई की बिक्री नहीं की जा सकती।',
                 ]);
