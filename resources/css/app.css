@@ -915,3 +915,20 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .dashboard-financial-card { padding:16px; }
     .dashboard-financial-card>strong { font-size:24px; }
 }
+
+
+/* Inventory batch details: keep readable contrast independent of the active Tabler color scheme */
+.stock-batch-details-table {
+    --tblr-table-color: var(--kk-text, #172033);
+    --tblr-table-bg: #fff;
+    color: var(--kk-text, #172033);
+    background-color: #fff;
+}
+.stock-batch-details-table > :not(caption) > * > * {
+    color: var(--kk-text, #172033);
+    background-color: #fff;
+}
+.stock-batch-details-table thead th {
+    color: #475569;
+    background-color: #f8fafc;
+}
