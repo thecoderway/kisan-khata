@@ -59,7 +59,7 @@ class SaleInventoryPostingService
                 throw new InvalidArgumentException('Sale item Product IDs must be positive integers.');
             }
 
-            if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $quantity)
+            if (preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $quantity) !== 1
                 || BigDecimal::of($quantity)->isLessThanOrEqualTo(BigDecimal::zero())) {
                 throw new InvalidArgumentException('Sale item quantities must be positive and have at most three decimal places.');
             }
