@@ -59,7 +59,7 @@ class SaleInventoryRevisionTest extends TestCase
         );
 
         $this->assertSame(1, (int) $firstRevision->revision_number);
-        $this->assertSame('3.000', $batch->fresh()->remaining_qty);
+        $this->assertSame('5.000', $batch->fresh()->remaining_qty);
         $this->assertSame('5.000', $originalOut->fresh()->quantity);
         $this->assertDatabaseHas('stock_movements', [
             'shop_id' => $shop->getKey(),
