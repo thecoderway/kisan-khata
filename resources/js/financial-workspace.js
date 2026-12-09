@@ -1099,7 +1099,18 @@ const renderSaleDetails = (sale) => {
         '<p class="mb-0">' + event.sentence + '</p></div>'
     ).join('');
 
-    const revisionRows = revisions.map((revision) => '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td></tr>').join('');
+    const latestItemRevision = (sale.items || []).reduce((max, item) => Math.max(max, Number(item.revision_number || 0)), 0);
+    const currentItems = (sale.items || []).filter((item) => Number(item.revision_number || 0) === latestItemRevision);
+    const itemRows = currentItems.map((item) =>
+        '<tr><td>' + detailValue(item.product_name) + '</td><td>' + detailValue(item.unit_name) + '</td><td class="text-end">' + detailValue(item.quantity) + '</td><td class="text-end">' + money(item.unit_price) + '</td><td class="text-end">' + money(item.line_total) + '</td></tr>'
+    ).join('');
+    const revisionRows = revisions.map((revision) => {
+        const revisedItems = revision.new_values?.items || [];
+        const itemSummary = revisedItems.length
+            ? revisedItems.map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>')
+            : '—';
+        return '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td><td>' + itemSummary + '</td></tr>';
+    }).join('');
     const autoPayment = sale.sale_day_payment || null;
     const isCashSale = Boolean(autoPayment);
     const saleSummary = renderFinancialSummaryCard({
@@ -1118,11 +1129,12 @@ const renderSaleDetails = (sale) => {
         createdAt: sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : null,
     });
     return '<div class="financial-sale-details">' + saleSummary +
+        (itemRows ? '<section class="mb-4"><h3 class="h4 mb-2">बिक्री के उत्पाद</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>उत्पाद</th><th>इकाई</th><th class="text-end">मात्रा</th><th class="text-end">दर</th><th class="text-end">कुल</th></tr></thead><tbody>' + itemRows + '</tbody></table></div><p class="text-end fw-semibold mb-0">उत्पादों का कुल मूल्य: ' + money(sale.product_total || 0) + '</p></section>' : '') +
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
-        '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
+        '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>'
         (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
-        (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section></div>';
+        (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th><th>संशोधित उत्पाद</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section></div>';
 };
 const renderPaymentDetails = (payment) => {
     const customer = payment.customer || {};
