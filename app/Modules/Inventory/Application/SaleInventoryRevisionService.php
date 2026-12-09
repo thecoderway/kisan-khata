@@ -5,12 +5,12 @@ namespace App\Modules\Inventory\Application;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleRevision;
-use App\Tenancy\CurrentShop;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\BatchAvailabilityService;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
+use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +55,7 @@ class SaleInventoryRevisionService
         $seenProducts = [];
 
         foreach ($items as $item) {
-            if (!is_array($item) || !isset($item['product_id'], $item['quantity'])) {
+            if (! is_array($item) || ! isset($item['product_id'], $item['quantity'])) {
                 throw ValidationException::withMessages(['items' => 'हर उत्पाद के लिए उत्पाद और मात्रा देना आवश्यक है।']);
             }
 
@@ -81,7 +81,7 @@ class SaleInventoryRevisionService
             }
 
             if ($lineageKey !== null) {
-                if (!$currentByLineage->has($lineageKey) || isset($seenLineages[$lineageKey])) {
+                if (! $currentByLineage->has($lineageKey) || isset($seenLineages[$lineageKey])) {
                     throw ValidationException::withMessages(['items' => 'बिक्री की उत्पाद पंक्ति का संशोधन संदर्भ अमान्य है।']);
                 }
 
@@ -148,7 +148,7 @@ class SaleInventoryRevisionService
             $quantity = BigDecimal::of($line['quantity']);
 
             if ($current === null) {
-                if (!$product->is_active || $product->unit === null || !$product->unit->is_active) {
+                if (! $product->is_active || $product->unit === null || ! $product->unit->is_active) {
                     throw ValidationException::withMessages(['items' => 'नया उत्पाद सक्रिय होना चाहिए और उसकी इकाई भी सक्रिय होनी चाहिए।']);
                 }
 
@@ -172,7 +172,7 @@ class SaleInventoryRevisionService
                 $difference = $quantity->minus($oldQuantity);
                 $outQuantity = $difference->isGreaterThan(BigDecimal::zero()) ? $difference : BigDecimal::zero();
 
-                if ($outQuantity->isGreaterThan(BigDecimal::zero()) && (!$product->is_active || $product->unit === null || !$product->unit->is_active)) {
+                if ($outQuantity->isGreaterThan(BigDecimal::zero()) && (! $product->is_active || $product->unit === null || !$product->unit->is_active)) {
                     throw ValidationException::withMessages(['items' => 'निष्क्रिय उत्पाद या इकाई का स्टॉक बढ़ाकर बिक्री संशोधित नहीं की जा सकती।']);
                 }
             }
@@ -243,7 +243,7 @@ class SaleInventoryRevisionService
                     $difference = $difference->minus($returnQuantity);
                 }
 
-                if (!$difference->isZero()) {
+                if (! $difference->isZero()) {
                     throw new LogicException('Sale item stock-out history does not reconcile with its current quantity.');
                 }
             }
