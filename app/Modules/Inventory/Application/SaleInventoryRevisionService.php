@@ -264,6 +264,7 @@ class SaleInventoryRevisionService
         return [
             'has_changes' => $oldSnapshots !== $newSnapshots,
             'old_items' => array_values($oldSnapshots),
+            'new_item_snapshots' => array_values($newSnapshots),
             'new_items' => $newItems,
             'returns' => $returns,
             'out_allocations' => $outAllocations,
