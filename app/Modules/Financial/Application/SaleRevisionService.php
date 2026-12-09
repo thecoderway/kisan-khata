@@ -124,7 +124,7 @@ class SaleRevisionService
 
                     if ($inventoryPlan !== null) {
                         $oldValues['items'] = $inventoryPlan['old_items'];
-                        $newValues['items'] = $inventoryPlan['new_items'];
+                        $newValues['items'] = $inventoryPlan['new_item_snapshots'];
                         $oldValues['product_total'] = $lockedSale->product_total;
                         $newValues['product_total'] = $inventoryPlan['product_total'];
                     }
@@ -141,17 +141,17 @@ class SaleRevisionService
 
                     // The only permitted update is performed after the immutable revision is recorded,
                     // under the same transaction and row lock. Direct model updates remain blocked.
-                    $updated = DB::table('sales')
-                        ->where('shop_id', $lockedSale->shop_id)
-                        ->where('customer_id', $customer->getKey())
-                        ->where('id', $lockedSale->getKey())
-                        ->update(['description' => $description]);
-
-                    if ($updated !== 1) {
-                        throw new LogicException('The controlled Sale revision did not update exactly one Sale.');
-                    }
-
                     if ($descriptionChanged) {
+                        $updated = DB::table('sales')
+                            ->where('shop_id', $lockedSale->shop_id)
+                            ->where('customer_id', $customer->getKey())
+                            ->where('id', $lockedSale->getKey())
+                            ->update(['description' => $description]);
+
+                        if ($updated !== 1) {
+                            throw new LogicException('The controlled Sale revision did not update exactly one Sale.');
+                        }
+
                         $lockedSale->forceFill(['description' => $description]);
                     }
 
