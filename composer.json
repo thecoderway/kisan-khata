@@ -72,9 +72,7 @@
         "test:feature": [
             "@php artisan test --testsuite=Feature"
         ],
-        "lint": [
-            "@php vendor/bin/pint --test"
-        ]
+        "lint": "@php vendor/bin/pint --test --diff"
     },
     "extra": {
         "laravel": {
