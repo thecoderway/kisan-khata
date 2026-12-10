@@ -61,7 +61,7 @@ class CustomerReturnPostingService
      */
     public function post(User $actor, Sale $sale, array $payload, string $idempotencyKey): CustomerReturn
     {
-        if (!$actor->is_active || !in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
+        if (! $actor->is_active || ! in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
             throw new AuthorizationException('केवल सक्रिय Owner और Manager ग्राहक वापसी दर्ज कर सकते हैं।');
         }
 
@@ -130,7 +130,7 @@ class CustomerReturnPostingService
                 }
 
                 $eligibility = $this->eligibility->forSale($lockedSale);
-                if (!$eligibility['return_enabled']) {
+                if (! $eligibility['return_enabled']) {
                     throw new ConflictHttpException($eligibility['disabled_reason'] ?? 'इस बिक्री में वापसी योग्य उत्पाद नहीं हैं।');
                 }
                 if ($amount->isGreaterThan($eligibility['remaining_return_amount'])) {
@@ -346,7 +346,7 @@ class CustomerReturnPostingService
             $reversed = BigDecimal::of((string) PaymentAllocationItem::query()->where('reverses_allocation_item_id', $source->getKey())->sum('amount'));
             $refunded = BigDecimal::of((string) CustomerReturnRefundAllocation::query()->where('payment_allocation_item_id', $source->getKey())->sum('amount'));
             $available = BigDecimal::of((string) $source->amount)->minus($reversed)->minus($refunded);
-            if (!$available->isPositive()) {
+            if (! $available->isPositive()) {
                 continue;
             }
             $allocated = $remaining->isLessThan($available) ? $remaining : $available;
@@ -364,12 +364,12 @@ class CustomerReturnPostingService
 
     private function normalizeItems(mixed $items): array
     {
-        if (!is_array($items) || count($items) < 1 || count($items) > 100) {
+        if (! is_array($items) || count($items) < 1 || count($items) > 100) {
             throw new InvalidArgumentException('Customer Return must contain between 1 and 100 product lines.');
         }
         $normalized = [];
         foreach ($items as $item) {
-            if (!is_array($item) || !isset($item['sale_item_id'], $item['quantity']) || !is_array($item['dispositions'] ?? null)) {
+            if (! is_array($item) || ! isset($item['sale_item_id'], $item['quantity']) || ! is_array($item['dispositions'] ?? null)) {
                 throw new InvalidArgumentException('Each Customer Return line requires a sale item, quantity and dispositions.');
             }
             $id = filter_var($item['sale_item_id'], FILTER_VALIDATE_INT);
@@ -379,12 +379,12 @@ class CustomerReturnPostingService
             $quantity = $this->quantity($item['quantity']);
             $dispositions = [];
             foreach ($item['dispositions'] as $d) {
-                if (!is_array($d) || !isset($d['batch_id'], $d['disposition'], $d['quantity'])) {
+                if (! is_array($d) || ! isset($d['batch_id'], $d['disposition'], $d['quantity'])) {
                     throw new InvalidArgumentException('Each disposition requires a batch, type and quantity.');
                 }
                 $batchId = filter_var($d['batch_id'], FILTER_VALIDATE_INT);
                 $type = strtoupper(trim((string) $d['disposition']));
-                if ($batchId === false || $batchId < 1 || !in_array($type, ['SALEABLE', 'DAMAGED', 'EXPIRED'], true)) {
+                if ($batchId === false || $batchId < 1 || ! in_array($type, ['SALEABLE', 'DAMAGED', 'EXPIRED'], true)) {
                     throw new InvalidArgumentException('Customer Return disposition data is invalid.');
                 }
                 $dispositions[] = ['batch_id' => $batchId, 'disposition' => $type, 'quantity' => $this->quantity($d['quantity'])];
@@ -398,7 +398,7 @@ class CustomerReturnPostingService
     private function money(mixed $value, string $field): BigDecimal
     {
         $value = trim((string) $value);
-        if (!preg_match('/^\d{1,13}(?:\.\d{1,2})?$/D', $value)) {
+        if (! preg_match('/^\d{1,13}(?:\.\d{1,2})?$/D', $value)) {
             throw ValidationException::withMessages([$field => 'राशि शून्य या उससे अधिक और अधिकतम दो दशमलव अंकों में होनी चाहिए।']);
         }
         return BigDecimal::of($value)->toScale(2);
@@ -407,7 +407,7 @@ class CustomerReturnPostingService
     private function quantity(mixed $value): string
     {
         $value = trim((string) $value);
-        if (!preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $value) || BigDecimal::of($value)->isLessThanOrEqualTo(BigDecimal::zero())) {
+        if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $value) || BigDecimal::of($value)->isLessThanOrEqualTo(BigDecimal::zero())) {
             throw ValidationException::withMessages(['items' => 'वापसी मात्रा शून्य से अधिक और अधिकतम तीन दशमलव अंकों में होनी चाहिए।']);
         }
         return (string) BigDecimal::of($value)->toScale(3);
