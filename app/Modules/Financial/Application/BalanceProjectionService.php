@@ -151,8 +151,16 @@ class BalanceProjectionService
                 ->where('sale_id', $sale->getKey())
                 ->where('entry_kind', 'REVERSAL')
                 ->sum('debit_amount');
+            $customerReturnCredits = (string) LedgerEntry::query()
+                ->where('shop_id', $customer->shop_id)
+                ->where('customer_id', $customer->getKey())
+                ->where('sale_id', $sale->getKey())
+                ->where('entry_kind', 'CUSTOMER_RETURN')
+                ->where('component', 'PRINCIPAL')
+                ->sum('credit_amount');
             $netPayment = BigDecimal::of($paymentCredits ?: '0.00')
-                ->minus($reversalDebits ?: '0.00');
+                ->minus($reversalDebits ?: '0.00')
+                ->plus($customerReturnCredits ?: '0.00');
 
             $statuses[(int) $sale->getKey()] = $balance->isZero()
                 ? Sale::PAYMENT_STATUS_PAID
