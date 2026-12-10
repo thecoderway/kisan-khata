@@ -37,12 +37,23 @@ class InventoryAdjustmentItem extends Model
 
     protected static function booted(): void
     {
-        foreach (['creating', 'updating', 'deleting'] as $event) {
-            static::$event(function (self $item): void {
-                if ($item->document()->where('status', InventoryAdjustmentDocument::STATUS_POSTED)->exists()) {
-                    throw new LogicException('Items of a posted stock adjustment document are immutable.');
-                }
-            });
+        static::creating(function (self $item): void {
+            $item->assertDraftDocument();
+        });
+
+        static::updating(function (self $item): void {
+            $item->assertDraftDocument();
+        });
+
+        static::deleting(function (self $item): void {
+            $item->assertDraftDocument();
+        });
+    }
+
+    private function assertDraftDocument(): void
+    {
+        if ($this->document()->where('status', InventoryAdjustmentDocument::STATUS_POSTED)->exists()) {
+            throw new LogicException('Items of a posted stock adjustment document are immutable.');
         }
     }
 
