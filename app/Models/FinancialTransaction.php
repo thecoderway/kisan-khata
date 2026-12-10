@@ -24,6 +24,8 @@ class FinancialTransaction extends Model
 
     public const TYPE_REVERSAL = 'REVERSAL';
 
+    public const TYPE_CUSTOMER_RETURN = 'CUSTOMER_RETURN';
+
     public $timestamps = false;
 
     // Server-controlled identity, actor, idempotency and posting fields must be
