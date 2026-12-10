@@ -81,23 +81,33 @@ class InventoryWriteOffPostingService
                     'inventory_write_off.post', $document->shop_id, $document->id, $item->id,
                 ]));
 
-                $this->movements->post(
-                    (int) $product->id,
-                    (int) $batch->id,
-                    $movementType,
-                    $quantity,
-                    $effectiveAt,
-                    'inventory_write_off',
-                    (int) $document->id,
-                    (int) $item->id,
-                    $actorId,
-                    $idempotencyKey,
-                    [
-                        'document_number' => $document->document_number,
-                        'write_off_type' => $item->write_off_type,
-                        'reason' => $item->reason,
-                    ],
-                );
+                try {
+                    $this->movements->post(
+                        (int) $product->id,
+                        (int) $batch->id,
+                        $movementType,
+                        $quantity,
+                        $effectiveAt,
+                        'inventory_write_off',
+                        (int) $document->id,
+                        (int) $item->id,
+                        $actorId,
+                        $idempotencyKey,
+                        [
+                            'document_number' => $document->document_number,
+                            'write_off_type' => $item->write_off_type,
+                            'reason' => $item->reason,
+                        ],
+                    );
+                } catch (LogicException $exception) {
+                    if (! str_contains($exception->getMessage(), 'Insufficient non-negative batch stock')) {
+                        throw $exception;
+                    }
+
+                    throw ValidationException::withMessages([
+                        'items' => 'चुने गए बैच में इतनी मात्रा उपलब्ध नहीं है।',
+                    ]);
+                }
             }
 
             $document->forceFill([
