@@ -183,6 +183,7 @@ class SaleController extends Controller
             'financialTransaction',
             'revisions.actor:id,name',
             'items',
+            'customerReturns.items.dispositions',
         ])->findOrFail($sale);
         Gate::authorize('view', $sale);
 
