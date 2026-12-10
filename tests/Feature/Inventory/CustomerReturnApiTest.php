@@ -121,6 +121,62 @@ class CustomerReturnApiTest extends TestCase
         $this->assertSame('0.000', $batch->fresh()->remaining_qty);
     }
 
+    public function test_owner_can_browse_return_register_open_detail_and_view_immutable_posting_history(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $posted = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-register-001',
+        ])->assertCreated();
+
+        $returnId = $posted->json('data.id');
+
+        $this->getJson('/api/v1/customer-returns?sale_id='.$sale->getKey())
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $returnId)
+            ->assertJsonPath('data.0.sale.id', $sale->getKey());
+
+        $this->getJson('/api/v1/customer-returns/'.$returnId)
+            ->assertOk()
+            ->assertJsonPath('data.id', $returnId)
+            ->assertJsonPath('data.items.0.product_name', 'यूरिया')
+            ->assertJsonPath('data.items.0.dispositions.0.disposition', 'SALEABLE')
+            ->assertJsonPath('data.items.0.dispositions.0.quantity', '1.000')
+            ->assertJsonPath('data.settlements.0.type', 'CREDIT_ADJUSTMENT');
+
+        $this->getJson('/api/v1/customer-returns/'.$returnId.'/history')
+            ->assertOk()
+            ->assertJsonPath('data.events.0.event', 'POSTED')
+            ->assertJsonPath('data.events.0.actor.id', $owner->getKey());
+    }
+
+    public function test_staff_can_view_return_register_and_detail_but_cannot_view_eligibility_or_post(): void
+    {
+        [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $posted = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-staff-read-001',
+        ])->assertCreated();
+        $returnId = $posted->json('data.id');
+
+        $staff = User::factory()->create([
+            'shop_id' => $shop->getKey(),
+            'role' => User::ROLE_STAFF,
+            'is_active' => true,
+        ]);
+        Sanctum::actingAs($staff, ['app']);
+
+        $this->getJson('/api/v1/customer-returns')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/customer-returns/'.$returnId)->assertOk();
+        $this->getJson('/api/v1/customer-returns/'.$returnId.'/history')->assertOk();
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')->assertForbidden();
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-staff-read-002',
+        ])->assertForbidden();
+    }
+
     /**
      * @return array{Shop, User, Customer, Product, ProductBatch, Sale, SaleItem}
      */
