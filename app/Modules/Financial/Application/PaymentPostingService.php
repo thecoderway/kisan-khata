@@ -393,8 +393,17 @@ class PaymentPostingService
         $netAllocatedPrincipal = BigDecimal::of($allocatedOriginalPrincipal ?: '0.00')
             ->minus($reversedPrincipal ?: '0.00');
 
+        $customerReturnCredits = (string) LedgerEntry::query()
+            ->where('customer_id', $customer->getKey())
+            ->where('sale_id', $sale->getKey())
+            ->where('component', 'PRINCIPAL')
+            ->where('entry_kind', 'CUSTOMER_RETURN')
+            ->where('effective_date', '<=', $effectiveDate)
+            ->sum('credit_amount');
+
         return BigDecimal::of($originalPrincipal === '' ? '0.00' : $originalPrincipal)
             ->minus($netAllocatedPrincipal)
+            ->minus($customerReturnCredits === '' ? '0.00' : $customerReturnCredits)
             ->toScale(2);
     }
 
