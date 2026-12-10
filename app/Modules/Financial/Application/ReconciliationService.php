@@ -421,6 +421,27 @@ class ReconciliationService
                     'actual' => (string) $cashRefunds,
                 ];
             }
+
+            foreach ([
+                'CASH_REFUND' => BigDecimal::of((string) $return->cash_refund_amount)->toScale(2),
+                'CREDIT_ADJUSTMENT' => BigDecimal::of((string) $return->credit_adjustment_amount)->toScale(2),
+            ] as $settlementType => $expectedSettlement) {
+                $actualSettlement = BigDecimal::of((string) DB::table('customer_return_settlements')
+                    ->where('shop_id', $customer->shop_id)
+                    ->where('customer_return_id', $return->id)
+                    ->where('settlement_type', $settlementType)
+                    ->sum('amount'))->toScale(2);
+
+                if ($actualSettlement->compareTo($expectedSettlement) !== 0) {
+                    $discrepancies[] = [
+                        'type' => 'customer_return_settlement_mismatch',
+                        'customer_return_id' => (int) $return->id,
+                        'settlement_type' => $settlementType,
+                        'expected' => (string) $expectedSettlement,
+                        'actual' => (string) $actualSettlement,
+                    ];
+                }
+            }
         }
     }
 
