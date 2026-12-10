@@ -455,6 +455,11 @@ if (root) {
             const mode = row.querySelector('[name="batch_mode"]');
             if (event.target.value === 'adjustment_out') mode.value = 'existing_batch';
             mode.querySelector('[value="new_batch"]').disabled = event.target.value === 'adjustment_out';
+            const isNew = mode.value === 'new_batch';
+            row.querySelectorAll('[data-adjustment-existing-batch]').forEach(el => el.hidden = isNew);
+            row.querySelectorAll('[data-adjustment-new-batch]').forEach(el => el.hidden = !isNew);
+            row.querySelector('[name="batch_id"]').required = !isNew;
+            row.querySelector('[name="unit_cost"]').required = isNew;
         }
         if (event.target.matches('[name="batch_mode"]')) {
             const isNew = event.target.value === 'new_batch';
