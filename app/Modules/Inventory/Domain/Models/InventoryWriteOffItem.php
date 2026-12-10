@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Domain\\Models;
+namespace App\Modules\Inventory\Domain\Models;
 
-use App\\Models\\Concerns\\BelongsToCurrentShop;
-use App\\Modules\\Inventory\\Domain\\Models\\Builders\\ImmutableInventoryBuilder;
-use App\\Modules\\Inventory\\Domain\\Models\\Concerns\\AllowsInventoryModelLifecycleMutations;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use App\Models\Concerns\BelongsToCurrentShop;
+use App\Modules\Inventory\Domain\Models\Builders\ImmutableInventoryBuilder;
+use App\Modules\Inventory\Domain\Models\Concerns\AllowsInventoryModelLifecycleMutations;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 class InventoryWriteOffItem extends Model
