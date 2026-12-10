@@ -1099,7 +1099,7 @@ const renderSaleDetails = (sale, returnEligibility = null) => {
         '<span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span>' +
         '<p class="mb-0">' + event.sentence + '</p></div>'
     ).join('');
-    const returnRows = (sale.customer_returns || []).map((customerReturn) => '<tr><td>' + detailValue(customerReturn.return_number) + '</td><td>' + date(customerReturn.return_date) + '</td><td class="text-end">' + money(customerReturn.return_amount) + '</td><td class="text-end">' + money(customerReturn.cash_refund_amount) + '</td><td class="text-end">' + money(customerReturn.credit_adjustment_amount) + '</td><td>' + (customerReturn.items || []).map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>') + '</td></tr>').join('');
+    const returnRows = (sale.customer_returns || []).map((customerReturn) => '<tr><td><button type="button" class="btn btn-link p-0 fw-semibold" data-customer-return-detail="' + esc(customerReturn.id) + '">' + detailValue(customerReturn.return_number) + '</button></td><td>' + date(customerReturn.return_date) + '</td><td class="text-end">' + money(customerReturn.return_amount) + '</td><td class="text-end">' + money(customerReturn.cash_refund_amount) + '</td><td class="text-end">' + money(customerReturn.credit_adjustment_amount) + '</td><td>' + (customerReturn.items || []).map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>') + '</td></tr>').join('');
 
     const latestItemRevision = (sale.items || []).reduce((max, item) => Math.max(max, Number(item.revision_number || 0)), 0);
     const currentItems = (sale.items || []).filter((item) => Number(item.revision_number || 0) === latestItemRevision);
@@ -1250,6 +1250,38 @@ const openPaymentDetails = async (paymentId) => {
         body.querySelector('[data-payment-details-retry]')?.addEventListener('click', () => openPaymentDetails(paymentId));
     }
 };
+const openCustomerReturnDetails = async (returnId) => {
+    const drawerRoot = getDrawerRoot();
+    if (!drawerRoot) return;
+    const body = drawerRoot.querySelector('.kk-drawer-body');
+    const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
+    if (submit) submit.hidden = true;
+    body.innerHTML = '<div class="text-secondary" role="status">वापसी का विवरण लोड हो रहा है…</div>';
+    drawerRoot.dispatchEvent(new CustomEvent('kk-drawer:open', { bubbles: true, detail: { title: 'ग्राहक वापसी का विवरण', width: 'wide' } }));
+    try {
+        const [detailPayload, historyPayload] = await Promise.all([
+            request('/customer-returns/' + encodeURIComponent(returnId)),
+            request('/customer-returns/' + encodeURIComponent(returnId) + '/history'),
+        ]);
+        const itemRows = (detailPayload.data?.items || []).map((item) => {
+            const dispositions = (item.dispositions || []).map((entry) =>
+                '<tr><td>' + detailValue(entry.batch_code || entry.batch_id) + '</td><td>' + detailValue(entry.disposition) + '</td><td class="text-end">' + detailValue(entry.quantity) + ' ' + detailValue(item.unit_name) + '</td><td>' + date(entry.expiry_date) + '</td></tr>'
+            ).join('');
+            return '<section class="border rounded p-3 mb-3"><div class="fw-semibold">' + detailValue(item.product_name) + '</div><div class="text-secondary small mb-2">वापसी मात्रा: ' + detailValue(item.quantity) + ' ' + detailValue(item.unit_name) + ' · दर: ' + money(item.unit_price) + '</div><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>बैच</th><th>स्थिति</th><th class="text-end">मात्रा</th><th>समाप्ति</th></tr></thead><tbody>' + dispositions + '</tbody></table></div></section>';
+        }).join('');
+        const settlements = (detailPayload.data?.settlements || []).map((entry) => '<tr><td>' + detailValue(entry.type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
+        const refunds = (detailPayload.data?.refund_allocations || []).map((entry) => '<tr><td>' + detailValue(entry.payment_number) + '</td><td>' + date(entry.payment_date) + '</td><td>' + detailValue(entry.payment_type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
+        const events = (historyPayload.data?.events || []).map((entry) => '<div class="border-bottom py-2"><div class="fw-semibold">वापसी पोस्ट की गई</div><div class="text-secondary small">' + date(entry.return_date) + ' · ' + detailValue(entry.actor?.name || entry.created_by?.name || '—') + '</div><div class="small">' + detailValue(entry.reason || 'कारण दर्ज नहीं है') + '</div></div>').join('');
+        body.innerHTML = '<div class="financial-sale-details">' +
+            '<section class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="text-secondary small">वापसी क्रमांक</div><h3 class="h4 mb-1">' + detailValue(detailPayload.data?.return_number) + '</h3><div class="text-secondary small">बिक्री ' + detailValue(detailPayload.data?.sale?.number) + ' · ' + date(detailPayload.data?.return_date) + '</div></div><span class="badge bg-success-subtle text-success align-self-start">' + detailValue(detailPayload.data?.status) + '</span></div><div class="row g-3 mt-2"><div class="col-4"><div class="text-secondary small">कुल वापसी</div><strong>' + money(detailPayload.data?.return_amount) + '</strong></div><div class="col-4"><div class="text-secondary small">नकद रिफंड</div><strong>' + money(detailPayload.data?.cash_refund_amount) + '</strong></div><div class="col-4"><div class="text-secondary small">उधारी समायोजन</div><strong>' + money(detailPayload.data?.credit_adjustment_amount) + '</strong></div></div></section>' +
+            '<section class="mb-3"><h3 class="h5">वापस किए गए उत्पाद और बैच</h3>' + (itemRows || '<p class="text-secondary">उत्पाद विवरण उपलब्ध नहीं है।</p>') + '</section>' +
+            '<section class="mb-3"><h3 class="h5">सेटलमेंट</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + (settlements || '<tr><td colspan="2">कोई सेटलमेंट नहीं</td></tr>') + '</tbody></table></div></section>' +
+            (refunds ? '<section class="mb-3"><h3 class="h5">रिफंड आवंटन</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा क्रमांक</th><th>तारीख</th><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + refunds + '</tbody></table></div></section>' : '') +
+            '<section><h3 class="h5">पोस्टिंग इतिहास</h3>' + (events || '<p class="text-secondary">इतिहास उपलब्ध नहीं है।</p>') + '</section></div>';
+    } catch (error) {
+        body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी का विवरण लोड नहीं हो सका।') + '</div><button type="button" class="btn btn-outline-secondary" data-customer-return-detail-retry="' + esc(returnId) + '">फिर प्रयास करें</button>';
+    }
+};
 const openCustomerReturn = async (saleId) => {
     const drawerRoot = getDrawerRoot();
     if (!drawerRoot) return;
@@ -1291,6 +1323,11 @@ const openCustomerReturn = async (saleId) => {
     }
 };
 document.addEventListener('click', (event) => {
+    const detailButton = event.target.closest('[data-customer-return-detail], [data-customer-return-detail-retry]');
+    if (detailButton) {
+        openCustomerReturnDetails(detailButton.dataset.customerReturnDetail || detailButton.dataset.customerReturnDetailRetry);
+        return;
+    }
     const button = event.target.closest('[data-customer-return-open]');
     if (button) openCustomerReturn(button.dataset.customerReturnOpen);
 });
