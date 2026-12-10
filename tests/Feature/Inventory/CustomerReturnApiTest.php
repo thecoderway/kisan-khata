@@ -80,6 +80,8 @@ class CustomerReturnApiTest extends TestCase
             'Idempotency-Key' => 'customer-return-reconciliation-001',
         ])->assertCreated();
 
+        app(CurrentShop::class)->set($shop);
+
         $financial = app(ReconciliationService::class)->reconcileCustomer($customer);
         $this->assertTrue($financial['consistent'], json_encode($financial['discrepancies']));
 
