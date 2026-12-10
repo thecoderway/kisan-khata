@@ -125,13 +125,20 @@ class InventoryAdjustmentApiTest extends TestCase
         ])->assertCreated();
 
         $documentId = (int) $response->json('data.id');
-        $batch = DB::table('product_batches')->where('shop_id', $owner->shop_id)->where('identity_key', 'FOUND-LOT')->first();
-        $this->assertNotNull($batch);
-        $this->assertSame('0.000', $batch->remaining_qty);
-        $this->assertSame('adjustment', $batch->created_from_type);
+        $this->assertDatabaseMissing('product_batches', [
+            'shop_id' => $owner->shop_id,
+            'identity_key' => 'FOUND-LOT',
+        ]);
 
         $this->postJson("/api/v1/inventory/adjustments/{$documentId}/post")->assertOk();
-        $this->assertSame('7.125', DB::table('product_batches')->where('id', $batch->id)->value('remaining_qty'));
+        $batch = DB::table('product_batches')
+            ->where('shop_id', $owner->shop_id)
+            ->where('identity_key', 'FOUND-LOT')
+            ->first();
+
+        $this->assertNotNull($batch);
+        $this->assertSame('7.125', $batch->remaining_qty);
+        $this->assertSame('adjustment', $batch->created_from_type);
         $this->assertSame('adjustment_in', DB::table('stock_movements')->where('source_type', 'adjustment')->value('movement_type'));
     }
 
