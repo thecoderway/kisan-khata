@@ -135,6 +135,13 @@ class InventoryWriteOffController extends Controller
             if (! $batch) {
                 throw ValidationException::withMessages(["items.{$index}.batch_id" => 'चुना गया बैच इस उत्पाद का नहीं है।']);
             }
+
+            if ($item['write_off_type'] === 'expiry' && (
+                $batch->expiry_date === null
+                || $batch->expiry_date > $validated['write_off_date']
+            )) {
+                throw ValidationException::withMessages(["items.{$index}.batch_id" => 'Expiry Write-off के लिए बैच की समाप्ति तारीख Write-off तारीख तक आ चुकी होनी चाहिए।']);
+            }
         }
 
         return $validated;
