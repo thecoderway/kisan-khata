@@ -481,6 +481,7 @@ const loadSales = async (signal) => {
             date(sale.sale_date), money(sale.amount), money(sale.collected_amount), money(sale.remaining_amount),
         '<span class="badge bg-' + (sale.payment_status === 'PAID' ? 'success' : 'warning') + '-lt">' + esc(saleStatusLabel(sale.payment_status)) + '</span>',
         '<div class="d-flex flex-wrap gap-1"><button class="btn btn-sm btn-outline-primary" type="button" data-financial-action="view-sale" data-id="' + esc(sale.id) + '"><i class="ti ti-eye me-1" aria-hidden="true"></i>विवरण</button>' +
+            (['owner', 'manager'].includes(config.role) ? '<button class="btn btn-sm btn-outline-success" type="button" data-customer-return-open="' + esc(sale.id) + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>वापसी</button>' : '') +
             (config.role === 'owner' ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '"><i class="ti ti-edit me-1" aria-hidden="true"></i>विवरण संशोधन</button>' : '') + '</div>',
     ]; 
     }));
