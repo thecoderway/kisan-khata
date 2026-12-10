@@ -102,9 +102,15 @@ class CustomerReturnEligibilityService
             'credit_adjustment_available' => (string) ($principalOutstanding->isPositive()
                 ? $principalOutstanding
                 : BigDecimal::zero())->toScale(2),
-            'return_enabled' => $hasInventoryHistory && $remainingReturnAmount->isPositive(),
+            // Inventory-only returns are valid even when no refundable sale amount remains.
+            // The posting service separately enforces the monetary ceiling when an amount is entered.
+            'return_enabled' => $hasInventoryHistory && collect($items)->contains(
+                fn (array $item): bool => BigDecimal::of($item['returnable_quantity'])->isPositive(),
+            ),
             'disabled_reason' => $hasInventoryHistory
-                ? ($remainingReturnAmount->isPositive() ? null : 'इस बिक्री की पूरी वापसी राशि पहले ही दर्ज हो चुकी है।')
+                ? (collect($items)->contains(
+                    fn (array $item): bool => BigDecimal::of($item['returnable_quantity'])->isPositive(),
+                ) ? null : 'इस बिक्री के सभी उत्पाद पहले ही वापस दर्ज हो चुके हैं।')
                 : 'इस पुरानी बिक्री के लिए उत्पाद और बैच का पूरा स्टॉक इतिहास उपलब्ध नहीं है।',
             'items' => $items,
         ];
