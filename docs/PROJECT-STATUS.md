@@ -1,7 +1,7 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-07  
-**Status Snapshot Base:** `main` at `1a18ea7eff765904f0920fb88215a83d5279a037` (Inventory Phase 2 Product Master + Barcode Management merged).  
+**Last Updated:** 2026-12-10  
+**Status Snapshot Base:** `main` at `9b9de2549309aca2a22e46ed973d3d34a339defc` (Inventory Phase 4 Sale Integration implementation and regression fix).  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
 **Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
@@ -940,3 +940,41 @@ Inventory Phase 3 has **NOT STARTED**. Before implementation, prepare and review
 - No production deployment or release is claimed. Production database operations and deployment remain subject to separate approval.
 
 **Documentation synchronization:** This closeout updates the Inventory architecture proposal, Phase 2 implementation specification, official Project Status and official Roadmap workstream note. The official roadmap phase numbers are unchanged; Inventory phase numbers remain a separate workstream.
+
+
+## 42. Inventory Phase 3 and Phase 4 — completion and acceptance (2026-12-10)
+
+**Verified repository baseline:** `main` at `9b9de2549309aca2a22e46ed973d3d34a339defc`. GitHub Actions workflow run [48517677564](https://github.com/thecoderway/kisan-khata/actions/runs/48517677564) completed successfully on this exact commit.
+
+### Inventory Phase 3 — Stock Ledger, Purchase and Batch Management
+
+**Status: COMPLETE / accepted for delivered scope.** The Phase 3 implementation and as-built behavior are recorded in `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md`.
+
+Delivered scope includes Opening Stock and Purchase Draft/Post workflows, tenant-scoped Suppliers, Product batches and cost layers, immutable Stock Movements, FEFO eligibility/allocation, expiry and low-stock alerts, reconciliation, GST/ITC inventory valuation, and Inventory workspace workflows. GST/ITC affects Inventory valuation only; it does not create Supplier Payables/Payments or alter Customer balances, Customer Ledger, Payments, FIFO allocations, late fees or interest.
+
+Product Owner previously confirmed the local Purchase workflow, including Draft save/edit/post and the GST/ITC migration path.
+
+### Inventory Phase 4 — Existing Sale Form Integration
+
+**Status: COMPLETE / Product Owner accepted for delivered scope on 2026-12-10.**
+
+Delivered:
+- Optional Product selection on the existing Sale form; amount-only Sales remain supported.
+- Product quantity and selling-price calculation for the product total, with the discounted final Sale amount remaining editable and capped at the Product total.
+- Product line snapshots on Sale posting; historical Sale item facts are retained.
+- FEFO stock deduction, expired/inactive product exclusion and all-or-nothing rollback when eligible stock is insufficient.
+- Controlled Sale Revision for Product lines, including quantity changes and explicit handling of an intentionally empty Product list.
+- Revision stock corrections use new compensating Stock Movements: Stock Return for quantity reductions and additional FEFO Stock Out for quantity increases. Original movements and snapshots are retained.
+- Product-only revision does not redefine the existing financial posting, Customer balance, Payment, FIFO allocation, late-fee or interest rules.
+
+### Verification evidence
+
+- Exact-head GitHub Actions CI run [48517677564](https://github.com/thecoderway/kisan-khata/actions/runs/48517677564) on commit `9b9de2549309aca2a22e46ed973d3d34a339defc`: all jobs and steps completed successfully, including PHP formatting, frontend unit tests, frontend production build, MySQL row-lock integration and the remaining Laravel test suite.
+- The CI suite at the Phase 4 implementation baseline reported 415 Laravel tests and 2,356 assertions; the latest exact-head CI also passed after the Sale Revision API regression fix and corrected stock-return expectation.
+- Product Owner confirmed on 2026-12-10 that manual Phase 4 testing is working correctly, including the previously reported Sale product total/auto-fill and revised Product quantity display issues.
+- The Product Owner's latest confirmation is the evidence for browser/manual acceptance. A separate local terminal transcript for build/Pint/full-suite reruns on the exact `9b9de25` head has not been supplied in this closeout; exact-head CI is green.
+- No production deployment, production migration or release is claimed.
+
+### Next phase approval gate
+
+**Inventory Phase 5 — Mobile/Laptop Barcode Scanner is NOT STARTED and NOT AUTHORIZED.** Do not create scanner code, UI, camera permissions, scanning dependencies, migrations or implementation branches until the Product Owner gives explicit permission to start Phase 5. Planning discussion alone does not authorize implementation.
