@@ -46,7 +46,8 @@ class CustomerReturnPostingService
         private readonly CustomerReturnEligibilityService $eligibility,
         private readonly StockMovementPostingService $movements,
         private readonly CurrentShop $currentShop,
-    ) {}
+    ) {
+    }
 
     /**
      * @param array{
