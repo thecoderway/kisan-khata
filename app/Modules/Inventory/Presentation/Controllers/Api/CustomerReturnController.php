@@ -7,8 +7,8 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Modules\Inventory\Application\CustomerReturnEligibilityService;
 use App\Modules\Inventory\Application\CustomerReturnPostingService;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
