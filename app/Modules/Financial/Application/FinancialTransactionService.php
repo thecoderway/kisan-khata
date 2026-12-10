@@ -116,6 +116,7 @@ class FinancialTransactionService
             FinancialTransaction::TYPE_INTEREST_POSTING,
             FinancialTransaction::TYPE_CAPITALIZATION,
             FinancialTransaction::TYPE_REVERSAL,
+            FinancialTransaction::TYPE_CUSTOMER_RETURN,
         ];
 
         if (in_array($transactionType, $allowedTypes, true) === false) {
