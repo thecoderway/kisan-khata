@@ -1268,7 +1268,7 @@ const openCustomerReturn = async (saleId) => {
         const batchRows = (eligibility.items || []).map((item) => {
             const batches = (item.batches || []).map((batch) => {
                 const expired = batch.expiry_date && batch.expiry_date < today;
-                return '<div class="row g-2 align-items-end border-top py-2" data-return-batch-row data-sale-item-id="' + esc(item.sale_item_id) + '">' +
+                return '<div class="row g-2 align-items-end border-top py-2" data-return-batch-row data-sale-item-id="' + esc(item.sale_item_id) + '" data-expiry-date="' + esc(batch.expiry_date || '') + '">' +
                     '<div class="col-12 col-md-4"><div class="fw-semibold">' + esc(item.product_name) + '</div><div class="text-secondary small">बैच #' + esc(batch.batch_id) + ' · उपलब्ध ' + esc(batch.quantity) + ' ' + esc(item.unit_name) + (batch.expiry_date ? ' · समाप्ति ' + date(batch.expiry_date) : '') + '</div></div>' +
                     '<div class="col-5 col-md-3"><label class="form-label">वापसी मात्रा</label><input class="form-control" type="number" min="0" max="' + esc(batch.quantity) + '" step="0.001" value="0" data-return-quantity data-batch-id="' + esc(batch.batch_id) + '" data-max-quantity="' + esc(batch.quantity) + '"></div>' +
                     '<div class="col-7 col-md-5"><label class="form-label">माल की स्थिति</label><select class="form-select" data-return-disposition><option value="' + (expired ? 'EXPIRED' : 'SALEABLE') + '">' + (expired ? 'समाप्त (Expired)' : 'बिक्री योग्य') + '</option>' +
@@ -1293,6 +1293,20 @@ const openCustomerReturn = async (saleId) => {
 document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-customer-return-open]');
     if (button) openCustomerReturn(button.dataset.customerReturnOpen);
+});
+document.addEventListener('change', (event) => {
+    if (event.target.id !== 'return-date') return;
+    const selectedDate = event.target.value;
+    const form = event.target.closest('#customer-return-form');
+    form?.querySelectorAll('[data-return-batch-row]').forEach((row) => {
+        const expiryDate = row.dataset.expiryDate;
+        const expired = Boolean(expiryDate && expiryDate < selectedDate);
+        const select = row.querySelector('[data-return-disposition]');
+        if (!select) return;
+        select.innerHTML = expired
+            ? '<option value="EXPIRED">समाप्त (Expired)</option>'
+            : '<option value="SALEABLE">बिक्री योग्य</option><option value="DAMAGED">खराब (Damaged)</option>';
+    });
 });
 document.addEventListener('submit', async (event) => {
     const form = event.target.closest('#customer-return-form');
