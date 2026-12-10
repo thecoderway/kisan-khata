@@ -2,7 +2,6 @@
 
 namespace App\Modules\Inventory\Application;
 
-use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\SaleItem;
