@@ -207,12 +207,13 @@ class CustomerReturnApiTest extends TestCase
 
     public function test_sale_revision_is_blocked_after_a_customer_return_is_posted(): void
     {
-        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
         Sanctum::actingAs($owner, ['app']);
         $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
             'Idempotency-Key' => 'customer-return-revision-lock-001',
         ])->assertCreated();
 
+        app(CurrentShop::class)->set($shop);
         $this->expectException(ConflictHttpException::class);
         app(SaleRevisionService::class)->reviseDescription(
             $owner,
