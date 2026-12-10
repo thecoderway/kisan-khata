@@ -1075,7 +1075,7 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 | Phase 3 | Stock Ledger, Purchase and Batch Management | **COMPLETE / accepted for delivered scope on 2026-12-10** — see `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md` and Project Status §42 |
 | Phase 4 | Existing Sale Form Integration | **COMPLETE / Product Owner accepted on 2026-12-10** — optional Product Sale lines, totals/discount cap, FEFO stock-out, controlled Product-line revisions and compensating stock movements; see Project Status §42 |
 | Phase 5 | Mobile/Laptop Barcode Scanner | **NOT STARTED / NOT AUTHORIZED** — explicit Product Owner permission required before any implementation |
-| Phase 6 | Returns, Adjustments and Old Sale Revision | Not started |
+| Phase 6 | Returns, Adjustments and Old Sale Revision | **Specification approved 2026-12-10; implementation not started** — see `docs/inventory/04-phase-6-implementation-specification.md`. Customer Return and Phase 4 Sale Revision stock compensation already exist and will not be rebuilt. |
 | Phase 7 | Inventory Reports and UI | Not started |
 | Phase 8 | Regression Testing and Final Release | Not started |
 
