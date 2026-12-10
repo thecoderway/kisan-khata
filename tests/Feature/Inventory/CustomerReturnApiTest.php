@@ -8,6 +8,7 @@ use App\Models\SaleItem;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Financial\Application\SalePostingService;
+use App\Modules\Financial\Application\SaleRevisionService;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
@@ -17,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\TestCase;
 
 class CustomerReturnApiTest extends TestCase
@@ -175,6 +177,50 @@ class CustomerReturnApiTest extends TestCase
         $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
             'Idempotency-Key' => 'customer-return-staff-read-002',
         ])->assertForbidden();
+    }
+
+    public function test_partial_returns_reduce_the_remaining_quantity_and_amount_without_over_returning(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-partial-001',
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')
+            ->assertOk()
+            ->assertJsonPath('data.remaining_return_amount', '800.00')
+            ->assertJsonPath('data.items.0.returnable_quantity', '4.000');
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-partial-002',
+        ])->assertCreated();
+
+        $this->assertSame(2, DB::table('customer_returns')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame('2.000', $batch->fresh()->remaining_qty);
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')
+            ->assertOk()
+            ->assertJsonPath('data.remaining_return_amount', '600.00')
+            ->assertJsonPath('data.items.0.returnable_quantity', '3.000');
+    }
+
+    public function test_sale_revision_is_blocked_after_a_customer_return_is_posted(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-revision-lock-001',
+        ])->assertCreated();
+
+        $this->expectException(ConflictHttpException::class);
+        app(SaleRevisionService::class)->reviseDescription(
+            $owner,
+            $sale,
+            'बदला हुआ विवरण',
+            'Customer return already posted',
+            'customer-return-revision-lock-002',
+        );
     }
 
     /**
