@@ -170,8 +170,16 @@ if (root) {
 
     async function adjustmentBatches(productId) {
         if (!productId) return [];
-        const payload = await call('/batches?product_id='+encodeURIComponent(productId)+'&availability=all&expiry=all&pageSize=100');
-        return payload.data || [];
+        const params = new URLSearchParams({product_id:String(productId), availability:'all', expiry:'all', pageSize:'100'});
+        const firstPage = await call('/batches?'+params);
+        const batches = [...(firstPage.data || [])];
+        const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
+        for (let page = 2; page <= lastPage; page++) {
+            params.set('page', String(page));
+            const nextPage = await call('/batches?'+params);
+            batches.push(...(nextPage.data || []));
+        }
+        return batches;
     }
 
     async function adjustmentItemMarkup(item = {}) {
