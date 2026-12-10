@@ -444,8 +444,16 @@ if (root) {
         }
         if (event.target.matches('[name="batch_mode"]')) {
             const isNew = event.target.value === 'new_batch';
+            const type = row.querySelector('[name="adjustment_type"]').value;
+            if (isNew && type === 'adjustment_out') {
+                event.target.value = 'existing_batch';
+                notify('स्टॉक घटाने के लिए मौजूदा बैच चुनना आवश्यक है।', true);
+                return;
+            }
             row.querySelectorAll('[data-adjustment-existing-batch]').forEach(el => el.hidden = isNew);
             row.querySelectorAll('[data-adjustment-new-batch]').forEach(el => el.hidden = !isNew);
+            row.querySelector('[name="batch_id"]').required = !isNew;
+            row.querySelector('[name="unit_cost"]').required = isNew;
         }
         if (event.target.matches('[name="product_id"]')) {
             const productId = event.target.value;
