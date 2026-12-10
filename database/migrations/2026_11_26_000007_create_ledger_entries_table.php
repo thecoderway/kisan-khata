@@ -48,7 +48,7 @@ return new class extends Migration
         DB::statement(
             "ALTER TABLE ledger_entries
              ADD CONSTRAINT le_component_check CHECK (component IN ('PRINCIPAL', 'INTEREST')),
-             ADD CONSTRAINT le_kind_check CHECK (entry_kind IN ('SALE', 'INTEREST', 'PAYMENT', 'CAPITALIZATION', 'REVERSAL')),
+             ADD CONSTRAINT le_kind_check CHECK (entry_kind IN ('SALE', 'INTEREST', 'PAYMENT', 'CAPITALIZATION', 'REVERSAL', 'CUSTOMER_RETURN')),
              ADD CONSTRAINT le_amount_check
                  CHECK (
                      (debit_amount > 0 AND credit_amount = 0)
