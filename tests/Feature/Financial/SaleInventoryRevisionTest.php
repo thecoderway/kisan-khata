@@ -141,8 +141,13 @@ class SaleInventoryRevisionTest extends TestCase
 
         $revisionNumber = (int) $revisionResponse->json('data.revision_number');
 
-        $details = $this->getJson('/api/v1/sales/'.$sale->getKey().'/revision/../')
-            ->assertNotFound();
+        $this->getJson('/api/v1/sales/'.$sale->getKey())
+            ->assertOk()
+            ->assertJsonFragment([
+                'product_name' => 'यूरिया',
+                'quantity' => '3.000',
+                'revision_number' => $revisionNumber,
+            ]);
 
         $this->assertSame('6.000', $batch->fresh()->remaining_qty);
         $this->assertSame('5.000', $originalItem->fresh()->quantity);
