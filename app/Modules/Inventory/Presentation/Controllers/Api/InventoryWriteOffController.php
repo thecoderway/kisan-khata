@@ -1,19 +1,19 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Presentation\\Controllers\\Api;
+namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Modules\\Inventory\\Domain\\Models\\InventoryWriteOffDocument;
-use App\\Modules\\Inventory\\Domain\\Models\\InventoryWriteOffItem;
-use App\\Modules\\Inventory\\Domain\\Models\\Product;
-use App\\Modules\\Inventory\\Domain\\Services\\InventoryDocumentNumberService;
-use App\\Modules\\Inventory\\Domain\\Services\\InventoryWriteOffPostingService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Domain\Models\InventoryWriteOffDocument;
+use App\Modules\Inventory\Domain\Models\InventoryWriteOffItem;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
+use App\Modules\Inventory\Domain\Services\InventoryWriteOffPostingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class InventoryWriteOffController extends Controller
@@ -48,7 +48,7 @@ class InventoryWriteOffController extends Controller
 
         $document = DB::transaction(function () use ($request, $validated, $numbers): InventoryWriteOffDocument {
             $document = InventoryWriteOffDocument::query()->create([
-                'document_number' => $numbers->next('write_off', new \\DateTimeImmutable($validated['write_off_date'])),
+                'document_number' => $numbers->next('write_off', new \DateTimeImmutable($validated['write_off_date'])),
                 'write_off_date' => $validated['write_off_date'],
                 'status' => InventoryWriteOffDocument::STATUS_DRAFT,
                 'notes' => $validated['notes'] ?? null,
@@ -122,7 +122,7 @@ class InventoryWriteOffController extends Controller
                 Rule::exists('product_batches', 'id')->where(fn ($query) => $query->where('shop_id', $shopId)->whereColumn('product_batches.product_id', 'products.id')),
             ],
             'items.*.write_off_type' => ['required', Rule::in(['damage', 'expiry'])],
-            'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
+            'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', 'numeric', 'gt:0'],
             'items.*.reason' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
