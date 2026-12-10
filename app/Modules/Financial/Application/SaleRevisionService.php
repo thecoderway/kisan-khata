@@ -105,6 +105,13 @@ class SaleRevisionService
                 $fingerprint,
                 'sale_revision',
                 function () use ($actor, $customer, $lockedSale, $description, $reason, $items): SaleRevision {
+                    if (DB::table('customer_returns')
+                        ->where('shop_id', $lockedSale->shop_id)
+                        ->where('sale_id', $lockedSale->getKey())
+                        ->exists()) {
+                        throw new ConflictHttpException('A Sale cannot be revised after a Customer Return has been posted.');
+                    }
+
                     if ($this->isLockedByLaterFinancialEvent($lockedSale)) {
                         throw new ConflictHttpException('This Sale is locked by a later normal Payment or annual Interest Auto Settlement.');
                     }
