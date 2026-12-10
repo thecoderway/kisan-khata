@@ -311,6 +311,16 @@ class PaymentReversalService
 
     private function assertNoDependentActivity(Customer $customer, Payment $payment, string $paymentDate): void
     {
+        $customerReturnRefundExists = DB::table('customer_return_refund_allocations')
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
+            ->where('payment_id', $payment->getKey())
+            ->exists();
+
+        if ($customerReturnRefundExists) {
+            throw new ConflictHttpException('This Payment cannot be reversed while a posted Customer Return depends on its refunded amount. Complete a separate audited Customer Return correction first.');
+        }
+
         $laterPaymentExists = Payment::query()
             ->where('customer_id', $customer->getKey())
             ->where('payment_type', Payment::TYPE_NORMAL)
