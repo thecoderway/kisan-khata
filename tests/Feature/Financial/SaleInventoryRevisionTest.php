@@ -16,6 +16,7 @@ use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SaleInventoryRevisionTest extends TestCase
@@ -104,6 +105,53 @@ class SaleInventoryRevisionTest extends TestCase
             'product_total' => '1102.00',
         ]);
         $this->assertSame(2, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+    }
+
+    public function test_api_revision_applies_product_quantity_when_presence_marker_is_submitted(): void
+    {
+        [$shop, $owner, $customer, $product] = $this->makeProductSaleContext();
+        $batch = $this->receiveBatch($product, $owner, 'API-REVISION-BATCH', '8.000', '2027-01-01', 7002);
+
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'),
+            '800.00',
+            'API inventory revision sale',
+            'sale-inventory-revision-api-post-001',
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+        $originalItem = $sale->items()->firstOrFail();
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $revisionResponse = $this->postJson('/api/v1/sales/'.$sale->getKey().'/revision', [
+            'description' => $sale->description,
+            'reason' => 'मात्रा 5 से 3 KG सही की',
+            'items_present' => '1',
+            'items' => [[
+                'product_id' => $product->getKey(),
+                'quantity' => '3.000',
+                'lineage_key' => $originalItem->lineage_key,
+            ]],
+        ], ['Idempotency-Key' => 'sale-inventory-revision-api-001'])
+            ->assertCreated()
+            ->assertJsonPath('data.new_values.items.0.quantity', '3.000');
+
+        $revisionNumber = (int) $revisionResponse->json('data.revision_number');
+
+        $details = $this->getJson('/api/v1/sales/'.$sale->getKey().'/revision/../')
+            ->assertNotFound();
+
+        $this->assertSame('6.000', $batch->fresh()->remaining_qty);
+        $this->assertSame('5.000', $originalItem->fresh()->quantity);
+        $this->assertDatabaseHas('sale_items', [
+            'sale_id' => $sale->getKey(),
+            'revision_number' => $revisionNumber,
+            'quantity' => '3.000',
+            'lineage_key' => $originalItem->lineage_key,
+        ]);
     }
 
     /**
