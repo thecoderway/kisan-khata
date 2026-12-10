@@ -1099,6 +1099,7 @@ const renderSaleDetails = (sale, returnEligibility = null) => {
         '<span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span>' +
         '<p class="mb-0">' + event.sentence + '</p></div>'
     ).join('');
+    const returnRows = (sale.customer_returns || []).map((customerReturn) => '<tr><td>' + detailValue(customerReturn.return_number) + '</td><td>' + date(customerReturn.return_date) + '</td><td class="text-end">' + money(customerReturn.return_amount) + '</td><td class="text-end">' + money(customerReturn.cash_refund_amount) + '</td><td class="text-end">' + money(customerReturn.credit_adjustment_amount) + '</td><td>' + (customerReturn.items || []).map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>') + '</td></tr>').join('');
 
     const latestItemRevision = (sale.items || []).reduce((max, item) => Math.max(max, Number(item.revision_number || 0)), 0);
     const currentItems = (sale.items || []).filter((item) => Number(item.revision_number || 0) === latestItemRevision);
@@ -1134,6 +1135,7 @@ const renderSaleDetails = (sale, returnEligibility = null) => {
         '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
+        '<section class="mb-4"><h3 class="h4 mb-2">ग्राहक वापसी का इतिहास</h3>' + (returnRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>वापसी नंबर</th><th>तारीख</th><th class="text-end">कुल राशि</th><th class="text-end">नकद रिफंड</th><th class="text-end">उधारी समायोजन</th><th>उत्पाद</th></tr></thead><tbody>' + returnRows + '</tbody></table></div>' : '<p class="text-secondary small">इस बिक्री पर अभी कोई वापसी दर्ज नहीं है।</p>') + '</section>' +
         '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th><th>संशोधित उत्पाद</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section>' + (['owner', 'manager'].includes(config.role) && returnEligibility?.return_enabled ? '<section class="border rounded p-3 mt-4"><div class="d-flex flex-wrap align-items-center justify-content-between gap-2"><div><h3 class="h4 mb-1">ग्राहक वापसी</h3><p class="text-secondary small mb-0">शेष वापसी योग्य राशि ' + money(returnEligibility.remaining_return_amount) + ' · उपलब्ध नकद रिफंड ' + money(returnEligibility.cash_refund_available) + ' · उधारी समायोजन ' + money(returnEligibility.credit_adjustment_available) + '</p></div><button type="button" class="btn btn-outline-primary" data-customer-return-open="' + esc(sale.id) + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i> वापसी दर्ज करें</button></div></section>' : '') + '</div>';
 };
@@ -1270,7 +1272,7 @@ const openCustomerReturn = async (saleId) => {
                     '<div class="col-12 col-md-4"><div class="fw-semibold">' + esc(item.product_name) + '</div><div class="text-secondary small">बैच #' + esc(batch.batch_id) + ' · उपलब्ध ' + esc(batch.quantity) + ' ' + esc(item.unit_name) + (batch.expiry_date ? ' · समाप्ति ' + date(batch.expiry_date) : '') + '</div></div>' +
                     '<div class="col-5 col-md-3"><label class="form-label">वापसी मात्रा</label><input class="form-control" type="number" min="0" max="' + esc(batch.quantity) + '" step="0.001" value="0" data-return-quantity data-batch-id="' + esc(batch.batch_id) + '" data-max-quantity="' + esc(batch.quantity) + '"></div>' +
                     '<div class="col-7 col-md-5"><label class="form-label">माल की स्थिति</label><select class="form-select" data-return-disposition><option value="' + (expired ? 'EXPIRED' : 'SALEABLE') + '">' + (expired ? 'समाप्त (Expired)' : 'बिक्री योग्य') + '</option>' +
-                    (expired ? '' : '<option value="DAMAGED">खराब (Damaged)</option><option value="EXPIRED">समाप्त (Expired)</option>') + '</select></div></div>';
+                    (expired ? '' : '<option value="DAMAGED">खराब (Damaged)</option>') + '</select></div></div>';
             }).join('');
             return batches ? '<section class="border rounded p-3 mb-3"><div class="d-flex justify-content-between gap-2"><strong>' + esc(item.product_name) + '</strong><span class="text-secondary small">अधिकतम वापसी ' + esc(item.returnable_quantity) + ' ' + esc(item.unit_name) + '</span></div>' + batches + '</section>' : '';
         }).join('');
