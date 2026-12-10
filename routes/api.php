@@ -83,7 +83,12 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::get('/inventory/purchases/{purchase}', [InventoryDocumentController::class, 'showPurchase']);
             Route::put('/inventory/purchases/{purchase}', [InventoryDocumentController::class, 'updatePurchase']);
             Route::post('/inventory/purchases/{purchase}/post', [InventoryDocumentController::class, 'postPurchase']);
-            Route::get('/inventory/adjustments', [InventoryAdjustmentController::class, 'index']);\n            Route::post('/inventory/adjustments', [InventoryAdjustmentController::class, 'store']);\n            Route::get('/inventory/adjustments/{adjustment}', [InventoryAdjustmentController::class, 'show']);\n            Route::put('/inventory/adjustments/{adjustment}', [InventoryAdjustmentController::class, 'update']);\n            Route::post('/inventory/adjustments/{adjustment}/post', [InventoryAdjustmentController::class, 'post']);\n            Route::get('/inventory/opening-stocks', [InventoryDocumentController::class, 'openingStocks']);
+            Route::get('/inventory/adjustments', [InventoryAdjustmentController::class, 'index']);
+            Route::post('/inventory/adjustments', [InventoryAdjustmentController::class, 'store']);
+            Route::get('/inventory/adjustments/{adjustment}', [InventoryAdjustmentController::class, 'show']);
+            Route::put('/inventory/adjustments/{adjustment}', [InventoryAdjustmentController::class, 'update']);
+            Route::post('/inventory/adjustments/{adjustment}/post', [InventoryAdjustmentController::class, 'post']);
+            Route::get('/inventory/opening-stocks', [InventoryDocumentController::class, 'openingStocks']);
             Route::post('/inventory/opening-stocks', [InventoryDocumentController::class, 'createOpeningStock']);
             Route::get('/inventory/opening-stocks/{openingStock}', [InventoryDocumentController::class, 'showOpeningStock']);
             Route::put('/inventory/opening-stocks/{openingStock}', [InventoryDocumentController::class, 'updateOpeningStock']);
