@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\Customer;
+use App\Models\Sale;
+use App\Models\Shop;
+use App\Models\User;
+use App\Modules\Financial\Application\SalePostingService;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
+use App\Tenancy\CurrentShop;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CustomerReturnApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_post_credit_adjustment_return_and_restore_saleable_stock(): void
+    {
+        [$shop, $owner, $customer, $product, $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')
+            ->assertOk()
+            ->assertJsonPath('data.return_enabled', true)
+            ->assertJsonPath('data.remaining_return_amount', '1000.00')
+            ->assertJsonPath('data.credit_adjustment_available', '1000.00')
+            ->assertJsonPath('data.items.0.returnable_quantity', '5.000');
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-owner-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.return_amount', '200.00')
+            ->assertJsonPath('data.cash_refund_amount', '0.00')
+            ->assertJsonPath('data.credit_adjustment_amount', '200.00')
+            ->assertJsonPath('data.status', 'POSTED');
+
+        $this->assertSame('1.000', $batch->fresh()->remaining_qty);
+        $this->assertDatabaseHas('stock_movements', [
+            'shop_id' => $shop->getKey(),
+            'batch_id' => $batch->getKey(),
+            'movement_type' => StockMovement::TYPE_CUSTOMER_RETURN_IN,
+            'quantity' => '1.000',
+            'source_type' => 'customer_return',
+            'source_line_id' => $saleItem->getKey(),
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'shop_id' => $shop->getKey(),
+            'customer_id' => $customer->getKey(),
+            'sale_id' => $sale->getKey(),
+            'entry_kind' => 'CUSTOMER_RETURN',
+            'debit_amount' => '0.00',
+            'credit_amount' => '200.00',
+        ]);
+        $this->assertDatabaseHas('customer_return_settlements', [
+            'shop_id' => $shop->getKey(),
+            'settlement_type' => 'CREDIT_ADJUSTMENT',
+            'amount' => '200.00',
+        ]);
+    }
+
+    public function test_same_idempotency_key_and_payload_does_not_post_a_second_return(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $headers = ['Idempotency-Key' => 'customer-return-idempotent-001'];
+
+        $first = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, $headers)
+            ->assertCreated();
+        $second = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, $headers)
+            ->assertCreated();
+
+        $this->assertSame($first->json('data.id'), $second->json('data.id'));
+        $this->assertSame(1, DB::table('customer_returns')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame('1.000', $batch->fresh()->remaining_qty);
+    }
+
+    public function test_staff_can_view_sale_but_cannot_read_return_eligibility_or_post_a_return(): void
+    {
+        [$shop, , , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        $staff = User::factory()->create([
+            'shop_id' => $shop->getKey(),
+            'role' => User::ROLE_STAFF,
+            'is_active' => true,
+        ]);
+        Sanctum::actingAs($staff, ['app']);
+
+        $this->getJson('/api/v1/sales/'.$sale->getKey())->assertOk();
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')->assertForbidden();
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-staff-001',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+    }
+
+    public function test_return_amount_cannot_exceed_sale_balance_and_failed_posting_is_atomic(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['return_amount'] = '1001.00';
+        $payload['credit_adjustment_amount'] = '1001.00';
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'customer-return-limit-001',
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertDatabaseCount('customer_return_items', 0);
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+    }
+
+    /**
+     * @return array{Shop, User, Customer, Product, ProductBatch, Sale, \App\Models\SaleItem}
+     */
+    private function makeSaleContext(): array
+    {
+        $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
+        $owner = User::factory()->create([
+            'shop_id' => $shop->getKey(),
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+        app(CurrentShop::class)->set($shop);
+
+        $unitId = (int) DB::table('units')
+            ->where('shop_id', $shop->getKey())
+            ->where('unit_code', 'kg')
+            ->value('id');
+        $product = Product::query()->create([
+            'name' => 'यूरिया',
+            'unit_id' => $unitId,
+            'selling_price' => '200.00',
+            'expiry_applicable' => false,
+        ]);
+        $customerId = DB::table('customers')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'name_original' => 'रामलाल',
+            'name_original_language' => 'hi',
+            'name_hi' => 'रामलाल',
+            'name_en' => 'Ramlal',
+            'mobile' => '9876543210',
+            'status' => Customer::STATUS_ACTIVE,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $customer = Customer::query()->findOrFail($customerId);
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->getKey(),
+            'batch_code' => 'RETURN-LOT-01',
+            'identity_key' => 'RETURN-LOT-01',
+            'received_at' => now(),
+            'expiry_date' => now()->addYear()->toDateString(),
+            'unit_cost' => '10.0000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => 9001,
+            'created_from_line_id' => 9001,
+            'created_by' => $owner->getKey(),
+        ]);
+        app(StockMovementPostingService::class)->post(
+            (int) $product->getKey(),
+            (int) $batch->getKey(),
+            StockMovement::TYPE_PURCHASE_IN,
+            '5.000',
+            now(),
+            'purchase',
+            9001,
+            9001,
+            (int) $owner->getKey(),
+        );
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::now()->subDay(),
+            '1000.00',
+            'Customer Return API test sale',
+            'customer-return-sale-'.uniqid(),
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+        $saleItem = $sale->items()->firstOrFail();
+
+        return [$shop, $owner, $customer, $product, $batch->fresh(), $sale, $saleItem];
+    }
+
+    private function returnPayload(\App\Models\SaleItem $saleItem, ProductBatch $batch): array
+    {
+        return [
+            'return_date' => CarbonImmutable::now()->toDateString(),
+            'return_amount' => '200.00',
+            'cash_refund_amount' => '0.00',
+            'credit_adjustment_amount' => '200.00',
+            'reason' => 'ग्राहक ने माल वापस किया',
+            'items' => [[
+                'sale_item_id' => $saleItem->getKey(),
+                'quantity' => '1.000',
+                'dispositions' => [[
+                    'batch_id' => $batch->getKey(),
+                    'disposition' => 'SALEABLE',
+                    'quantity' => '1.000',
+                ]],
+            ]],
+        ];
+    }
+}
