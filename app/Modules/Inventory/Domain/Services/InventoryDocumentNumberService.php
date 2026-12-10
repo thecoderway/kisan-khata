@@ -14,6 +14,7 @@ class InventoryDocumentNumberService
         'purchase' => 'PUR',
         'opening_stock' => 'OPN',
         'adjustment' => 'ADJ',
+        'write_off' => 'WOF',
     ];
 
     public function next(string $documentType, DateTimeInterface $documentDate): string
