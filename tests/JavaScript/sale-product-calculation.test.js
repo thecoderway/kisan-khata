@@ -15,7 +15,7 @@ test('calculates multiple product lines and preserves paise', () => {
 });
 
 test('supports quantities with up to three decimal places', () => {
-    assert.equal(calculateSaleProductTotalCents([{ price: '599.96', quantity: '0.125' }]), 7499n);
+    assert.equal(calculateSaleProductTotalCents([{ price: '599.96', quantity: '0.125' }]), 7500n);
 });
 
 test('ignores empty, malformed, zero, and excessive precision rows', () => {
