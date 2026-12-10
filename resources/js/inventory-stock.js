@@ -278,7 +278,16 @@ if (root) {
         if (!response.ok) throw new Error(Object.values(payload.errors || {}).flat()[0] || payload.message || 'उत्पाद सूची लोड नहीं हो सकी।');
         // Ignore older responses when a newer search has already started.
         if (requestId !== null && requestId !== productSearchRequest) return false;
-        products = payload.data || [];
+        products = [...(payload.data || [])];
+        const lastPage = Number(payload.meta?.last_page || payload.last_page || 1);
+        for (let page = 2; page <= lastPage; page++) {
+            params.set('page', String(page));
+            const nextResponse = await fetch(baseApi+'/products?'+params, {credentials:'same-origin', headers:{Accept:'application/json'}});
+            const nextPayload = await nextResponse.json().catch(() => ({}));
+            if (!nextResponse.ok) throw new Error(Object.values(nextPayload.errors || {}).flat()[0] || nextPayload.message || 'उत्पाद सूची लोड नहीं हो सकी।');
+            if (requestId !== null && requestId !== productSearchRequest) return false;
+            products.push(...(nextPayload.data || []));
+        }
         return true;
     }
 
