@@ -46,8 +46,7 @@ class CustomerReturnPostingService
         private readonly CustomerReturnEligibilityService $eligibility,
         private readonly StockMovementPostingService $movements,
         private readonly CurrentShop $currentShop,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array{
@@ -328,6 +327,7 @@ class CustomerReturnPostingService
                 'customer_return_id' => $return->getKey(), 'payment_id' => $payment->getKey(),
                 'payment_allocation_item_id' => null, 'amount' => (string) $remaining, 'created_at' => $now,
             ]);
+
             return;
         }
 
@@ -392,6 +392,7 @@ class CustomerReturnPostingService
             $normalized[$id] = ['quantity' => $quantity, 'dispositions' => $dispositions];
         }
         ksort($normalized, SORT_NUMERIC);
+
         return $normalized;
     }
 
@@ -401,6 +402,7 @@ class CustomerReturnPostingService
         if (! preg_match('/^\d{1,13}(?:\.\d{1,2})?$/D', $value)) {
             throw ValidationException::withMessages([$field => 'राशि शून्य या उससे अधिक और अधिकतम दो दशमलव अंकों में होनी चाहिए।']);
         }
+
         return BigDecimal::of($value)->toScale(2);
     }
 
@@ -410,6 +412,7 @@ class CustomerReturnPostingService
         if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $value) || BigDecimal::of($value)->isLessThanOrEqualTo(BigDecimal::zero())) {
             throw ValidationException::withMessages(['items' => 'वापसी मात्रा शून्य से अधिक और अधिकतम तीन दशमलव अंकों में होनी चाहिए।']);
         }
+
         return (string) BigDecimal::of($value)->toScale(3);
     }
 }
