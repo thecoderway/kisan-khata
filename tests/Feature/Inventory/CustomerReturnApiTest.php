@@ -69,6 +69,31 @@ class CustomerReturnApiTest extends TestCase
         ]);
     }
 
+    public function test_financial_and_stock_reconciliation_validate_customer_return_posting(): void
+    {
+        [$shop, $owner, $customer, , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-reconciliation-001',
+        ])->assertCreated();
+
+        $financial = app(ReconciliationService::class)->reconcileCustomer($customer);
+        $this->assertTrue($financial['consistent'], json_encode($financial['discrepancies']));
+
+        $stock = app(StockLedgerReconciliationService::class)->inspect(true);
+        $this->assertCount(0, $stock, json_encode($stock->all()));
+
+        DB::table('customer_return_settlements')
+            ->where('shop_id', $shop->getKey())
+            ->where('settlement_type', 'CREDIT_ADJUSTMENT')
+            ->update(['amount' => '199.99']);
+
+        $afterTampering = app(ReconciliationService::class)->reconcileCustomer($customer);
+        $this->assertFalse($afterTampering['consistent']);
+        $this->assertContains('customer_return_settlement_mismatch', array_column($afterTampering['discrepancies'], 'type'));
+    }
+
     public function test_same_idempotency_key_and_payload_does_not_post_a_second_return(): void
     {
         [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
