@@ -1,40 +1,40 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Application;
+namespace App\Modules\Inventory\Application;
 
-use App\\Models\\Customer;
-use App\\Models\\CustomerAccount;
-use App\\Models\\CustomerReturn;
-use App\\Models\\CustomerReturnItem;
-use App\\Models\\CustomerReturnItemDisposition;
-use App\\Models\\CustomerReturnRefundAllocation;
-use App\\Models\\CustomerReturnSettlement;
-use App\\Models\\FinancialTransaction;
-use App\\Models\\IdempotencyKey;
-use App\\Models\\LedgerEntry;
-use App\\Models\\Payment;
-use App\\Models\\PaymentAllocationItem;
-use App\\Models\\Sale;
-use App\\Models\\SaleItem;
-use App\\Models\\User;
-use App\\Modules\\Financial\\Application\\BalanceProjectionService;
-use App\\Modules\\Financial\\Application\\CustomerAccountLockService;
-use App\\Modules\\Financial\\Application\\FinancialAuditService;
-use App\\Modules\\Financial\\Application\\FinancialTransactionService;
-use App\\Modules\\Inventory\\Domain\\Models\\Product;
-use App\\Modules\\Inventory\\Domain\\Models\\ProductBatch;
-use App\\Modules\\Inventory\\Domain\\Models\\StockMovement;
-use App\\Modules\\Inventory\\Domain\\Services\\StockMovementPostingService;
-use App\\Tenancy\\CurrentShop;
-use Brick\\Math\\BigDecimal;
-use Carbon\\CarbonImmutable;
+use App\Models\Customer;
+use App\Models\CustomerAccount;
+use App\Models\CustomerReturn;
+use App\Models\CustomerReturnItem;
+use App\Models\CustomerReturnItemDisposition;
+use App\Models\CustomerReturnRefundAllocation;
+use App\Models\CustomerReturnSettlement;
+use App\Models\FinancialTransaction;
+use App\Models\IdempotencyKey;
+use App\Models\LedgerEntry;
+use App\Models\Payment;
+use App\Models\PaymentAllocationItem;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\User;
+use App\Modules\Financial\Application\BalanceProjectionService;
+use App\Modules\Financial\Application\CustomerAccountLockService;
+use App\Modules\Financial\Application\FinancialAuditService;
+use App\Modules\Financial\Application\FinancialTransactionService;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
+use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\\Auth\\Access\\AuthorizationException;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Symfony\\Component\\HttpKernel\\Exception\\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class CustomerReturnPostingService
 {
@@ -388,7 +388,7 @@ class CustomerReturnPostingService
     private function money(mixed $value, string $field): BigDecimal
     {
         $value = trim((string) $value);
-        if (! preg_match('/^\\d{1,13}(?:\\.\\d{1,2})?$/D', $value)) {
+        if (! preg_match('/^\d{1,13}(?:\.\d{1,2})?$/D', $value)) {
             throw ValidationException::withMessages([$field => 'राशि शून्य या उससे अधिक और अधिकतम दो दशमलव अंकों में होनी चाहिए।']);
         }
         return BigDecimal::of($value)->toScale(2);
@@ -397,7 +397,7 @@ class CustomerReturnPostingService
     private function quantity(mixed $value): string
     {
         $value = trim((string) $value);
-        if (! preg_match('/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/D', $value) || BigDecimal::of($value)->isLessThanOrEqualTo(BigDecimal::zero())) {
+        if (! preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/D', $value) || BigDecimal::of($value)->isLessThanOrEqualTo(BigDecimal::zero())) {
             throw ValidationException::withMessages(['items' => 'वापसी मात्रा शून्य से अधिक और अधिकतम तीन दशमलव अंकों में होनी चाहिए।']);
         }
         return (string) BigDecimal::of($value)->toScale(3);
