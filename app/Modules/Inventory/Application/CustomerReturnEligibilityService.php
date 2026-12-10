@@ -53,7 +53,17 @@ class CustomerReturnEligibilityService
                 $allocated = $allocated->plus($allocation['quantity']);
             }
 
-            if ($allocated->compareTo((string) $current->quantity) !== 0) {
+            $originalSaleOut = BigDecimal::of((string) DB::table('stock_movements')
+                ->where('shop_id', $shopId)
+                ->where('product_id', $anchor->product_id)
+                ->where('source_line_id', $anchor->getKey())
+                ->where('movement_type', StockMovement::TYPE_SALE_OUT)
+                ->whereIn('source_type', ['sale_item', 'sale_revision_item'])
+                ->sum('quantity'));
+
+            if ($originalSaleOut->isZero()
+                || $originalSaleOut->compareTo((string) $anchor->quantity) !== 0
+                || $allocated->isGreaterThan((string) $current->quantity)) {
                 $hasInventoryHistory = false;
             }
 
