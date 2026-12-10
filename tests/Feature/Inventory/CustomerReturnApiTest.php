@@ -425,7 +425,7 @@ class CustomerReturnApiTest extends TestCase
         ])->assertUnprocessable();
 
         $future = $this->returnPayload($saleItem, $batch);
-        $future['return_date'] = CarbonImmutable::now()->addDay()->toDateString();
+        $future['return_date'] = CarbonImmutable::now($shop->timezone)->addDay()->toDateString();
         $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $future, [
             'Idempotency-Key' => 'customer-return-date-future-001',
         ])->assertUnprocessable();
