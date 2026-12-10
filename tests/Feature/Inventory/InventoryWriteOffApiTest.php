@@ -119,7 +119,7 @@ class InventoryWriteOffApiTest extends TestCase
                 'quantity' => '25.000', 'reason' => 'अधिक मात्रा',
             ]],
         ])->assertCreated();
-        $this->postJson('/api/v1/inventory/write-offs/'.$short->json('data.id').'/post')->assertServerError();
+        $this->postJson('/api/v1/inventory/write-offs/'.$short->json('data.id').'/post')->assertUnprocessable();
         $this->assertSame('20.000', DB::table('product_batches')->where('id', $batchId)->value('remaining_qty'));
     }
 
@@ -130,12 +130,23 @@ class InventoryWriteOffApiTest extends TestCase
         $staff = User::factory()->create(['shop_id' => $owner->shop_id, 'role' => User::ROLE_STAFF, 'is_active' => true]);
         Sanctum::actingAs($staff, ['app']);
         $this->getJson('/api/v1/inventory/write-offs')->assertOk();
-        $this->postJson('/api/v1/inventory/write-offs', [
+        $draft = $this->postJson('/api/v1/inventory/write-offs', [
             'write_off_date' => '2026-12-10',
             'items' => [[
                 'product_id' => $product->id, 'batch_id' => $batchId, 'write_off_type' => 'damage',
                 'quantity' => '1.000', 'reason' => 'स्टाफ अनुमति',
             ]],
         ])->assertForbidden();
+
+        Sanctum::actingAs($owner, ['app']);
+        $document = $this->postJson('/api/v1/inventory/write-offs', [
+            'write_off_date' => '2026-12-10',
+            'items' => [[
+                'product_id' => $product->id, 'batch_id' => $batchId, 'write_off_type' => 'damage',
+                'quantity' => '1.000', 'reason' => 'पोस्ट अनुमति जांच',
+            ]],
+        ])->assertCreated();
+        Sanctum::actingAs($staff, ['app']);
+        $this->postJson('/api/v1/inventory/write-offs/'.$document->json('data.id').'/post')->assertForbidden();
     }
 }
