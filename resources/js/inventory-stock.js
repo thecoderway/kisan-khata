@@ -188,10 +188,10 @@ if (root) {
             '<div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+productOptions+'</select></div>' +
             '<div class="col-md-6"><label class="form-label">प्रकार *</label><select class="form-select" name="adjustment_type"><option value="adjustment_in" '+(inSelected?'selected':'')+'>स्टॉक बढ़ाएँ (+)</option><option value="adjustment_out" '+(!inSelected?'selected':'')+'>स्टॉक घटाएँ (−)</option></select></div>' +
             '<div class="col-md-6"><label class="form-label">बैच विकल्प *</label><select class="form-select" name="batch_mode"><option value="existing_batch" '+(!isNew?'selected':'')+'>मौजूदा बैच</option><option value="new_batch" '+(isNew?'selected':'')+'>नया बैच (केवल स्टॉक बढ़ाने पर)</option></select></div>' +
-            '<div class="col-md-6" data-adjustment-existing-batch '+(isNew?' hidden':'')+'><label class="form-label">मौजूदा बैच *</label><select class="form-select" name="batch_id"><option value="">बैच चुनें</option>'+batchOptions+'</select></div>' +
+            '<div class="col-md-6" data-adjustment-existing-batch '+(isNew?' hidden':'')+'><label class="form-label">मौजूदा बैच *</label><select class="form-select" name="batch_id" required><option value="">बैच चुनें</option>'+batchOptions+'</select></div>' +
             '<div class="col-md-6" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">नया बैच कोड (वैकल्पिक)</label><input class="form-control" name="batch_code" maxlength="255" value="'+esc(item.batch_code || '')+'"></div>' +
             '<div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div>' +
-            '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">इकाई लागत (₹) *</label><input class="form-control" name="unit_cost" type="number" min="0" step="0.0001" value="'+esc(item.unit_cost ?? '0.0000')+'"></div>' +
+            '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">इकाई लागत (₹) *</label><input class="form-control" name="unit_cost" type="number" min="0" step="0.0001"  value="'+esc(item.unit_cost ?? '0.0000')+'"></div>' +
             '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">निर्माण तारीख</label><input class="form-control" name="manufacturing_date" type="date" value="'+esc(item.manufacturing_date || '')+'"></div>' +
             '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">समाप्ति तारीख</label><input class="form-control" name="expiry_date" type="date" value="'+esc(item.expiry_date || '')+'"></div>' +
             '</div><div class="form-hint mt-2">स्टॉक घटाने पर चुने गए बैच में पर्याप्त मात्रा होना आवश्यक है। मौजूदा बैच की लागत/पहचान नहीं बदलेगी।</div></div>';
@@ -220,6 +220,12 @@ if (root) {
             '<div><label class="form-label">आइटम *</label><div data-adjustment-items>'+itemHtml.join('')+'</div><button type="button" class="btn btn-outline-secondary" data-adjustment-item-add><i class="ti ti-plus me-1"></i> एक और आइटम जोड़ें</button></div>' +
             '<div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2" maxlength="5000">'+esc(doc?.notes || '')+'</textarea></div>' +
             '<div class="alert alert-info mb-0">Draft सेव करने से स्टॉक नहीं बदलेगा। Post करने पर स्टॉक हिसाब में स्थायी आवक/जावक दर्ज होगी।</div></form>';
+        drawerContent.querySelectorAll('[data-adjustment-item]').forEach(row => {
+            const isNew = row.querySelector('[name="batch_mode"]').value === 'new_batch';
+            row.querySelector('[name="batch_id"]').required = !isNew;
+            row.querySelector('[name="unit_cost"]').required = isNew;
+            row.querySelector('[name="batch_mode"] [value="new_batch"]').disabled = row.querySelector('[name="adjustment_type"]').value === 'adjustment_out';
+        });
         open(doc ? 'स्टॉक एडजस्टमेंट संपादित करें' : 'नया स्टॉक एडजस्टमेंट');
     }
 
