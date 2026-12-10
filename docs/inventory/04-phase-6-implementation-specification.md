@@ -75,7 +75,7 @@ Use Draft -> Posted, immutable after posting. Reserve idempotency for the comple
 - No Supplier payable, supplier payment, purchase-accounting or Financial ledger entries are introduced.
 - Supplier Return must not change Customer balances, payments or late fees.
 
-**Policy gate:** The existing approved Phase 3 design intentionally excludes supplier payables and supplier payments. It does not yet define whether Supplier Return is permitted for stock created by Opening Stock or only stock received from a Purchase, nor whether an inactive Supplier can be selected for a new return. Before implementing those cases, inspect existing Purchase/Supplier contracts and stop for Product Owner clarification if no unambiguous rule exists. Historical references must remain visible if a Supplier is later deactivated.
+**Resolved Product Owner policy (2026-12-11):** Supplier Return is permitted only for Batches created by a posted Purchase. Opening Stock Batches and adjustment-created Batches are ineligible. The selected Purchase must belong to the same Shop and its Supplier must match the Supplier Return document. New Supplier Returns may select active Suppliers only; an inactive Supplier cannot be newly selected. Historical Supplier Return and Purchase records must continue displaying the original Supplier name/details after deactivation. The existing approved Phase 3 design continues to exclude supplier payables, supplier payments and Financial ledger entries.
 
 ## 6. Old Sale Revision audit and constraints
 
@@ -139,7 +139,7 @@ Additional cases:
 
 1. Manual Stock Adjustment (existing Batch increase, new Adjustment Batch increase, decrease).
 2. Independent Damage/Expiry Write-off.
-3. Supplier Return after resolving the policy gate above.
+3. Supplier Return under the resolved Purchase-only / active-Supplier policy above.
 4. Old Sale Revision gap audit and only approved missing behavior.
 5. Consolidated Inventory + Financial regression, Pint and frontend build.
 
