@@ -330,6 +330,70 @@ class PaymentPostingServiceTest extends TestCase
         );
     }
 
+    public function test_payment_reversal_is_blocked_when_a_customer_return_has_refunded_that_payment(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+        $this->createPolicy($shop, $owner, '0.00000000', 'PRINCIPAL_FIRST', 30);
+        $sale = $this->postSale($owner, $customer, '2026-11-01', '100.00', 'return-refund-sale');
+        $payment = app(PaymentPostingService::class)->post(
+            $owner, $customer, '40.00', CarbonImmutable::parse('2026-11-10'),
+            'CASH', null, 'Refundable receipt', 'return-refund-payment',
+        );
+        $allocationItem = PaymentAllocationItem::query()
+            ->where('payment_id', $payment->getKey())
+            ->where('sale_id', $sale->getKey())
+            ->where('component_type', PaymentAllocationItem::COMPONENT_PRINCIPAL)
+            ->firstOrFail();
+
+        $now = now();
+        $idempotencyKeyId = DB::table('idempotency_keys')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'operation_type' => 'CUSTOMER_RETURN',
+            'key_hash' => hash('sha256', 'test-customer-return-refund'),
+            'request_hash' => hash('sha256', 'test-customer-return-refund-payload'),
+            'status' => 'COMPLETED',
+            'resource_type' => 'customer_return',
+            'resource_id' => 1,
+            'response_code' => 201,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $returnId = DB::table('customer_returns')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'customer_id' => $customer->getKey(),
+            'sale_id' => $sale->getKey(),
+            'return_number' => 'RET-TEST-REFUND-001',
+            'return_date' => '2026-11-12',
+            'return_amount' => '10.00',
+            'cash_refund_amount' => '10.00',
+            'credit_adjustment_amount' => '0.00',
+            'status' => 'POSTED',
+            'financial_transaction_id' => null,
+            'idempotency_key_id' => $idempotencyKeyId,
+            'created_by' => $owner->getKey(),
+            'posted_by' => $owner->getKey(),
+            'posted_at' => $now,
+            'created_at' => $now,
+        ]);
+
+        DB::table('customer_return_refund_allocations')->insert([
+            'shop_id' => $shop->getKey(),
+            'customer_id' => $customer->getKey(),
+            'sale_id' => $sale->getKey(),
+            'customer_return_id' => $returnId,
+            'payment_id' => $payment->getKey(),
+            'payment_allocation_item_id' => $allocationItem->getKey(),
+            'amount' => '10.00',
+            'created_at' => $now,
+        ]);
+
+        $this->expectException(ConflictHttpException::class);
+        app(PaymentReversalService::class)->correct(
+            $owner, $customer, $payment, 'Refunded receipt correction', 'blocked-refunded-payment-reversal',
+        );
+    }
+
     private function postSale(User $owner, Customer $customer, string $date, string $amount, string $key): Sale
     {
         return app(SalePostingService::class)->post(
