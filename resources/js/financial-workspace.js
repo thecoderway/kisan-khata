@@ -1297,7 +1297,7 @@ const openCustomerReturn = async (saleId) => {
             body.innerHTML = '<div class="alert alert-warning" role="status">' + esc(eligibility.disabled_reason || 'इस बिक्री में वापसी योग्य उत्पाद उपलब्ध नहीं हैं।') + '</div>';
             return;
         }
-        const today = new Date().toLocaleDateString('en-CA');
+        const today = config.today;
         const batchRows = (eligibility.items || []).map((item) => {
             const batches = (item.batches || []).map((batch) => {
                 const expired = batch.expiry_date && batch.expiry_date < today;
