@@ -50,6 +50,16 @@ class CustomerReturn extends Model
         static::deleting(fn () => throw new LogicException('CustomerReturn records cannot be deleted.'));
     }
 
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function postedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'posted_by');
+    }
+
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
