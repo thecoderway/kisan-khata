@@ -25,7 +25,7 @@ class CustomerReturnController extends Controller
         Gate::authorize('view', $sale);
 
         $actor = $request->user();
-        if (!in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
+        if (! in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
             throw new AccessDeniedHttpException('केवल Owner और Manager ग्राहक वापसी दर्ज कर सकते हैं।');
         }
 
@@ -127,7 +127,7 @@ class CustomerReturnController extends Controller
 
     public function show(int $return): JsonResponse
     {
-        $customerReturn = \App\Models\CustomerReturn::query()
+        $customerReturn = CustomerReturn::query()
             ->with([
                 'sale:id,sale_number,sale_date,amount,sale_payment_choice',
                 'customer:id,name_original,name_hi,name_en',
@@ -146,7 +146,7 @@ class CustomerReturnController extends Controller
 
     public function history(int $return): JsonResponse
     {
-        $customerReturn = \App\Models\CustomerReturn::query()
+        $customerReturn = CustomerReturn::query()
             ->with(['sale:id,sale_number,sale_date', 'createdBy:id,name', 'postedBy:id,name'])
             ->findOrFail($return);
 
