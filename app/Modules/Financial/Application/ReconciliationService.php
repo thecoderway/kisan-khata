@@ -114,6 +114,7 @@ class ReconciliationService
         $this->compareSaleStatuses($customer, $discrepancies);
         $this->compareSnapshots($customer, $discrepancies);
         $this->compareSourcePostings($customer, $discrepancies);
+        $this->compareCustomerReturns($customer, $discrepancies);
         $this->comparePaymentAllocations($customer, $discrepancies);
 
         return [
@@ -380,6 +381,49 @@ class ReconciliationService
      *
      * @param  list<array<string,mixed>>  $discrepancies
      */
+    /**
+     * @param  list<array<string,mixed>>  $discrepancies
+     */
+    private function compareCustomerReturns(Customer $customer, array &$discrepancies): void
+    {
+        foreach (DB::table('customer_returns')
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
+            ->get() as $return) {
+            $ledgerCredit = BigDecimal::of((string) LedgerEntry::query()
+                ->where('financial_transaction_id', $return->financial_transaction_id)
+                ->where('sale_id', $return->sale_id)
+                ->where('entry_kind', 'CUSTOMER_RETURN')
+                ->where('component', 'PRINCIPAL')
+                ->sum('credit_amount'));
+            $expectedCredit = BigDecimal::of((string) $return->credit_adjustment_amount)->toScale(2);
+
+            if ($ledgerCredit->compareTo($expectedCredit) !== 0) {
+                $discrepancies[] = [
+                    'type' => 'customer_return_credit_ledger_mismatch',
+                    'customer_return_id' => (int) $return->id,
+                    'expected' => (string) $expectedCredit,
+                    'actual' => (string) $ledgerCredit->toScale(2),
+                ];
+            }
+
+            $cashRefunds = BigDecimal::of((string) DB::table('customer_return_refund_allocations')
+                ->where('shop_id', $customer->shop_id)
+                ->where('customer_return_id', $return->id)
+                ->sum('amount'))->toScale(2);
+            $expectedCash = BigDecimal::of((string) $return->cash_refund_amount)->toScale(2);
+
+            if ($cashRefunds->compareTo($expectedCash) !== 0) {
+                $discrepancies[] = [
+                    'type' => 'customer_return_cash_refund_allocation_mismatch',
+                    'customer_return_id' => (int) $return->id,
+                    'expected' => (string) $expectedCash,
+                    'actual' => (string) $cashRefunds,
+                ];
+            }
+        }
+    }
+
     private function compareSourcePostings(Customer $customer, array &$discrepancies): void
     {
         foreach (Sale::query()
