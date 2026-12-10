@@ -404,9 +404,16 @@ const updateSaleProductTotal = (form, updateAmount = false) => {
     if (amount && hasProducts) {
         amount.max = centsToMoney(total);
         if (updateAmount || amount.value === '') amount.value = centsToMoney(total);
+        const enteredAmount = Number(amount.value);
+        amount.setCustomValidity(
+            amount.value !== '' && (!Number.isFinite(enteredAmount) || enteredAmount > Number(centsToMoney(total)))
+                ? 'डिस्काउंट के बाद राशि उत्पादों के कुल मूल्य से अधिक नहीं हो सकती।'
+                : '',
+        );
         if (hint) hint.textContent = 'उत्पाद कुल ' + money(Number(centsToMoney(total))) + ' है। डिस्काउंट के बाद राशि इससे अधिक नहीं हो सकती।';
     } else if (amount) {
         amount.max = '999999999999.99';
+        amount.setCustomValidity('');
         if (hint) hint.textContent = 'बिना उत्पाद चुने सामान्य बिक्री राशि दर्ज करें।';
     }
 };
