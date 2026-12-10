@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Domain\Models\InventoryAdjustmentDocument;
 use App\Modules\Inventory\Domain\Models\InventoryAdjustmentItem;
 use App\Modules\Inventory\Domain\Models\Product;
-use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\InventoryAdjustmentPostingService;
 use App\Modules\Inventory\Domain\Services\InventoryDocumentNumberService;
