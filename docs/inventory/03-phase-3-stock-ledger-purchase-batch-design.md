@@ -387,3 +387,16 @@ Phase 4 Sale integration, Phase 5 camera/barcode scanning, Phase 6 returns/adjus
 ### Next workstream gate
 
 Inventory Phase 4 — Existing Sale Form Integration is the next planned scope. Begin with a read-only audit of current Sale form/API/posting/revision behavior, Product availability API, FEFO service, stock movement transaction/lock order, authorization and tenant constraints. Produce a gap matrix and implementation/test plan before changing code. Do not alter existing amount-only Sale behavior, Customer balances, Payments, FIFO allocation or late-fee/interest rules without separate explicit Product Owner approval.
+
+
+## 18. Phase 3 as-built closeout and Phase 4 integration note (2026-12-10)
+
+This section supersedes the earlier prospective statements in this design that Phase 4 Sale integration remains out of scope or that Phase 3 closeout is still awaiting implementation. Those statements described the design-time gate before implementation.
+
+**Inventory Phase 3 status: COMPLETE / accepted for delivered scope.** The Opening Stock, Purchase, batch, immutable stock movement, FEFO, expiry/low-stock alert, reconciliation, supplier and GST/ITC inventory-valuation workflows described above are implemented on `main`. The Product Owner confirmed the local Purchase workflow.
+
+**Inventory Phase 4 status: COMPLETE / Product Owner accepted 2026-12-10.** The existing Sale form supports optional Product lines while preserving amount-only Sales. Product totals and discounted final amount behavior, FEFO stock deduction, controlled Product-line Sale Revision and compensating Stock Return / additional FEFO Stock Out are implemented. Original movements and Sale item snapshots remain preserved. Product-only inventory revisions do not redefine Customer balances, Payments, FIFO allocations, late fees or interest.
+
+**Verification:** Exact-head GitHub Actions CI run [48517677564](https://github.com/thecoderway/kisan-khata/actions/runs/48517677564) passed on `9b9de2549309aca2a22e46ed973d3d34a339defc`, including PHP formatting, frontend unit tests/build, MySQL row-lock integration and the remaining Laravel suite. Product Owner confirmed manual Phase 4 testing works correctly. No production deployment or release is claimed.
+
+**Phase 5 approval gate:** Mobile/Laptop Barcode Scanner remains NOT STARTED and NOT AUTHORIZED. No scanner implementation, camera permissions, scanning dependency, migration or implementation branch may begin until explicit Product Owner permission is received.
