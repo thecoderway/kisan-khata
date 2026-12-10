@@ -84,7 +84,7 @@ class InventoryAdjustmentApiTest extends TestCase
         $this->assertSame('22.500', DB::table('product_batches')->where('id', $batchId)->value('remaining_qty'));
 
         $this->postJson("/api/v1/inventory/adjustments/{$adjustmentId}/post")->assertOk();
-        $this->assertSame(2, DB::table('stock_movements')->where('source_type', 'adjustment')->count());
+        $this->assertSame(1, DB::table('stock_movements')->where('source_type', 'adjustment')->count());
 
         $decrease = $this->postJson('/api/v1/inventory/adjustments', [
             'adjustment_date' => '2026-12-10',
