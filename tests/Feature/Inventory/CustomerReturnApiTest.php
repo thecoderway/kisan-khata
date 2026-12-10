@@ -224,10 +224,100 @@ class CustomerReturnApiTest extends TestCase
         );
     }
 
+    public function test_paid_sale_cash_refund_is_allocated_only_to_its_sale_day_payment(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_PAID);
+        Sanctum::actingAs($owner, ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['cash_refund_amount'] = '200.00';
+        $payload['credit_adjustment_amount'] = '0.00';
+
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')
+            ->assertOk()
+            ->assertJsonPath('data.cash_refund_available', '1000.00');
+
+        $posted = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'customer-return-paid-cash-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.cash_refund_amount', '200.00')
+            ->assertJsonPath('data.credit_adjustment_amount', '0.00');
+
+        $paymentId = DB::table('payments')
+            ->where('source_sale_id', $sale->getKey())
+            ->where('payment_type', 'SALE_DAY_AUTO')
+            ->value('id');
+
+        $this->assertDatabaseHas('customer_return_refund_allocations', [
+            'shop_id' => $sale->shop_id,
+            'sale_id' => $sale->getKey(),
+            'customer_return_id' => $posted->json('data.id'),
+            'payment_id' => $paymentId,
+            'payment_allocation_item_id' => null,
+            'amount' => '200.00',
+        ]);
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')
+            ->assertOk()
+            ->assertJsonPath('data.cash_refund_available', '800.00');
+    }
+
+    public function test_split_saleable_and_damaged_dispositions_only_restore_saleable_stock(): void
+    {
+        [$shop, , , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs(User::query()->where('shop_id', $shop->getKey())->where('role', User::ROLE_OWNER)->firstOrFail(), ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['items'][0]['dispositions'] = [
+            ['batch_id' => $batch->getKey(), 'disposition' => 'SALEABLE', 'quantity' => '0.400'],
+            ['batch_id' => $batch->getKey(), 'disposition' => 'DAMAGED', 'quantity' => '0.600'],
+        ];
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'customer-return-split-disposition-001',
+        ])->assertCreated();
+
+        $this->assertSame('0.400', $batch->fresh()->remaining_qty);
+        $this->assertDatabaseHas('stock_movements', [
+            'shop_id' => $shop->getKey(),
+            'batch_id' => $batch->getKey(),
+            'movement_type' => StockMovement::TYPE_CUSTOMER_RETURN_IN,
+            'direction' => 'in',
+            'quantity' => '1.000',
+            'source_type' => 'customer_return',
+        ]);
+        $this->assertDatabaseHas('stock_movements', [
+            'shop_id' => $shop->getKey(),
+            'batch_id' => $batch->getKey(),
+            'movement_type' => StockMovement::TYPE_DAMAGE_OUT,
+            'direction' => 'out',
+            'quantity' => '0.600',
+            'source_type' => 'customer_return',
+        ]);
+    }
+
+    public function test_customer_return_detail_is_not_accessible_from_another_shop(): void
+    {
+        [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $posted = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-tenant-owner-001',
+        ])->assertCreated();
+
+        $otherShop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
+        $otherOwner = User::factory()->create([
+            'shop_id' => $otherShop->getKey(),
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+        app(CurrentShop::class)->set($otherShop);
+        Sanctum::actingAs($otherOwner, ['app']);
+
+        $this->getJson('/api/v1/customer-returns/'.$posted->json('data.id'))->assertNotFound();
+        $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')->assertNotFound();
+    }
+
     /**
      * @return array{Shop, User, Customer, Product, ProductBatch, Sale, SaleItem}
      */
-    private function makeSaleContext(): array
+    private function makeSaleContext(string $paymentChoice = Sale::PAYMENT_CHOICE_UNPAID): array
     {
         $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
         $owner = User::factory()->create([
@@ -286,7 +376,7 @@ class CustomerReturnApiTest extends TestCase
         $sale = app(SalePostingService::class)->post(
             $owner,
             $customer,
-            Sale::PAYMENT_CHOICE_UNPAID,
+            $paymentChoice,
             CarbonImmutable::now()->subDay(),
             '1000.00',
             'Customer Return API test sale',
