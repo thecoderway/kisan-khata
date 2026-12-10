@@ -4,6 +4,7 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\Customer;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Financial\Application\SalePostingService;
@@ -121,7 +122,7 @@ class CustomerReturnApiTest extends TestCase
     }
 
     /**
-     * @return array{Shop, User, Customer, Product, ProductBatch, Sale, \App\Models\SaleItem}
+     * @return array{Shop, User, Customer, Product, ProductBatch, Sale, SaleItem}
      */
     private function makeSaleContext(): array
     {
