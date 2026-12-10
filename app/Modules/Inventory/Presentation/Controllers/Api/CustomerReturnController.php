@@ -28,13 +28,28 @@ class CustomerReturnController extends Controller
         }
 
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
-        if ($idempotencyKey === '') {
+        if ($idempotencyKey === '' || mb_strlen($idempotencyKey) > 255) {
             return response()->json([
                 'message' => 'Idempotency-Key header अनिवार्य है।',
             ], 422);
         }
 
-        $return = $posting->post($actor, $sale, $request->all(), $idempotencyKey);
+        $payload = $request->validate([
+            'return_date' => ['required', 'date_format:Y-m-d'],
+            'return_amount' => ['required', 'regex:/^\\d{1,13}(?:\\.\\d{1,2})?$/'],
+            'cash_refund_amount' => ['required', 'regex:/^\\d{1,13}(?:\\.\\d{1,2})?$/'],
+            'credit_adjustment_amount' => ['required', 'regex:/^\\d{1,13}(?:\\.\\d{1,2})?$/'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.sale_item_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
+            'items.*.dispositions' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.dispositions.*.batch_id' => ['required', 'integer', 'min:1'],
+            'items.*.dispositions.*.disposition' => ['required', Rule::in(['SALEABLE', 'DAMAGED', 'EXPIRED'])],
+            'items.*.dispositions.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
+        ]);
+
+        $return = $posting->post($actor, $sale, $payload, $idempotencyKey);
 
         return response()->json([
             'data' => [
