@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Models;
+namespace App\Models;
 
-use App\\Models\\Concerns\\BelongsToCurrentShop;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
-use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
+use App\Models\Concerns\BelongsToCurrentShop;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 class CustomerReturnItemDisposition extends Model
@@ -31,7 +31,7 @@ class CustomerReturnItemDisposition extends Model
 
     public function returnItem(): BelongsTo { return $this->belongsTo(CustomerReturnItem::class, 'customer_return_item_id'); }
 
-    public function product(): BelongsTo { return $this->belongsTo(\\App\\Modules\\Inventory\\Domain\\Models\\Product::class); }
+    public function product(): BelongsTo { return $this->belongsTo(\App\Modules\Inventory\Domain\Models\Product::class); }
 
-    public function batch(): BelongsTo { return $this->belongsTo(\\App\\Modules\\Inventory\\Domain\\Models\\ProductBatch::class, 'batch_id'); }
+    public function batch(): BelongsTo { return $this->belongsTo(\App\Modules\Inventory\Domain\Models\ProductBatch::class, 'batch_id'); }
 }
