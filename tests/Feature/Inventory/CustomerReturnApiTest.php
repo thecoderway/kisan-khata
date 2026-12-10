@@ -314,6 +314,97 @@ class CustomerReturnApiTest extends TestCase
         $this->getJson('/api/v1/sales/'.$sale->getKey().'/return-eligibility')->assertNotFound();
     }
 
+    public function test_reusing_idempotency_key_with_changed_payload_is_rejected_without_mutation(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $headers = ['Idempotency-Key' => 'customer-return-idempotency-conflict-001'];
+        $payload = $this->returnPayload($saleItem, $batch);
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, $headers)
+            ->assertCreated();
+        $payload['reason'] = 'अलग कारण';
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, $headers)
+            ->assertConflict();
+
+        $this->assertSame(1, DB::table('customer_returns')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame('1.000', $batch->fresh()->remaining_qty);
+    }
+
+    public function test_expired_disposition_posts_expiry_out_and_does_not_increase_available_stock(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+        $batch->forceFill(['expiry_date' => CarbonImmutable::now()->subDay()->toDateString()])->save();
+
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['return_amount'] = '0.00';
+        $payload['credit_adjustment_amount'] = '0.00';
+        $payload['items'][0]['dispositions'][0]['disposition'] = 'EXPIRED';
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'customer-return-expired-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.return_amount', '0.00');
+
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+        $this->assertDatabaseHas('stock_movements', [
+            'shop_id' => $sale->shop_id,
+            'batch_id' => $batch->getKey(),
+            'movement_type' => StockMovement::TYPE_EXPIRY_OUT,
+            'direction' => 'out',
+            'quantity' => '1.000',
+            'source_type' => 'customer_return',
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'shop_id' => $sale->shop_id,
+            'sale_id' => $sale->getKey(),
+            'entry_kind' => 'CUSTOMER_RETURN',
+        ]);
+    }
+
+    public function test_return_posting_from_another_shop_is_rejected_without_mutation(): void
+    {
+        [$shop, , , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        $otherShop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
+        $otherOwner = User::factory()->create([
+            'shop_id' => $otherShop->getKey(),
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+        app(CurrentShop::class)->set($otherShop);
+        Sanctum::actingAs($otherOwner, ['app']);
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-cross-shop-001',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+    }
+
+    public function test_return_date_before_sale_date_or_after_today_is_rejected(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $beforeSale = $this->returnPayload($saleItem, $batch);
+        $beforeSale['return_date'] = $sale->sale_date->subDay()->toDateString();
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $beforeSale, [
+            'Idempotency-Key' => 'customer-return-date-before-sale-001',
+        ])->assertUnprocessable();
+
+        $future = $this->returnPayload($saleItem, $batch);
+        $future['return_date'] = CarbonImmutable::now()->addDay()->toDateString();
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $future, [
+            'Idempotency-Key' => 'customer-return-date-future-001',
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertSame('0.000', $batch->fresh()->remaining_qty);
+    }
+
     /**
      * @return array{Shop, User, Customer, Product, ProductBatch, Sale, SaleItem}
      */
