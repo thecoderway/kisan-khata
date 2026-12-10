@@ -129,7 +129,7 @@ class CustomerReturnController extends Controller
     {
         $customerReturn = CustomerReturn::query()
             ->with([
-                'sale:id,sale_number,sale_date,amount,sale_payment_choice',
+                'sale:id,shop_id,sale_number,sale_date,amount,sale_payment_choice',
                 'customer:id,name_original,name_hi,name_en',
                 'items.dispositions.product:id,name',
                 'items.dispositions.batch:id,batch_code,expiry_date',
@@ -147,7 +147,7 @@ class CustomerReturnController extends Controller
     public function history(int $return): JsonResponse
     {
         $customerReturn = CustomerReturn::query()
-            ->with(['sale:id,sale_number,sale_date', 'createdBy:id,name', 'postedBy:id,name'])
+            ->with(['sale:id,shop_id,sale_number,sale_date', 'createdBy:id,name', 'postedBy:id,name'])
             ->findOrFail($return);
 
         Gate::authorize('view', $customerReturn->sale);
