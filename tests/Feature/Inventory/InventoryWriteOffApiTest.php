@@ -103,14 +103,13 @@ class InventoryWriteOffApiTest extends TestCase
     {
         [, $owner, $product] = $this->setupShop();
         $batchId = $this->createBatch($product, $owner, '2027-01-01');
-        $future = $this->postJson('/api/v1/inventory/write-offs', [
+        $this->postJson('/api/v1/inventory/write-offs', [
             'write_off_date' => '2026-12-10',
             'items' => [[
                 'product_id' => $product->id, 'batch_id' => $batchId, 'write_off_type' => 'expiry',
                 'quantity' => '1.000', 'reason' => 'समाप्ति जांच',
             ]],
-        ])->assertCreated();
-        $this->postJson('/api/v1/inventory/write-offs/'.$future->json('data.id').'/post')->assertUnprocessable();
+        ])->assertUnprocessable();
 
         $short = $this->postJson('/api/v1/inventory/write-offs', [
             'write_off_date' => '2026-12-10',
