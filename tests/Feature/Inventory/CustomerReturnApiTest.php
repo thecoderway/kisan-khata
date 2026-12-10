@@ -195,7 +195,7 @@ class CustomerReturnApiTest extends TestCase
         return [$shop, $owner, $customer, $product, $batch->fresh(), $sale, $saleItem];
     }
 
-    private function returnPayload(\App\Models\SaleItem $saleItem, ProductBatch $batch): array
+    private function returnPayload(SaleItem $saleItem, ProductBatch $batch): array
     {
         return [
             'return_date' => CarbonImmutable::now()->toDateString(),
