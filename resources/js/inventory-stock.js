@@ -149,11 +149,96 @@ if (root) {
         if(itc) itc.checked = Boolean(payload.data.default_itc_eligible);
     }
 
+    async function loadAdjustments() {
+        const panel = root.querySelector('[data-stock-panel="adjustments"]');
+        const status = panel.querySelector('[data-adjustment-status]')?.value || 'all';
+        const payload = await call('/adjustments?status='+encodeURIComponent(status)+'&pageSize=50');
+        const rows = (payload.data || []).map(doc => {
+            const actions = '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-adjustment-view="'+doc.id+'">देखें</button>' +
+                (canManage && doc.status === 'draft'
+                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-adjustment-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-adjustment-post="'+doc.id+'">Post करें</button>'
+                    : '');
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.adjustment_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.reason)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+        });
+        panel.querySelector('[data-stock-adjustments]').innerHTML = table(
+            ['दस्तावेज़ नंबर','तारीख','स्थिति','आइटम','कारण','बनाने वाले','कार्रवाई'],
+            rows,
+            'अभी कोई स्टॉक एडजस्टमेंट नहीं है।',
+            [3,6],
+        );
+    }
+
+    async function adjustmentBatches(productId) {
+        if (!productId) return [];
+        const payload = await call('/batches?product_id='+encodeURIComponent(productId)+'&availability=all&expiry=all&pageSize=100');
+        return payload.data || [];
+    }
+
+    async function adjustmentItemMarkup(item = {}) {
+        const selectedProductId = Number(item.product_id || item.product?.id || 0);
+        const productOptions = products.map(product => '<option value="'+product.id+'" '+(Number(product.id)===selectedProductId?'selected':'')+'>'+esc(product.name)+' ('+esc(product.unit?.name || '')+')</option>').join('');
+        const isNew = item.batch_mode === 'new_batch';
+        const batches = selectedProductId && !isNew ? await adjustmentBatches(selectedProductId) : [];
+        const selectedBatchId = Number(item.batch_id || item.batch?.id || 0);
+        const batchOptions = batches.map(batch => '<option value="'+batch.id+'" '+(Number(batch.id)===selectedBatchId?'selected':'')+'>'+esc(batch.batch_code || ('बैच #'+batch.id))+' · बचा '+esc(batch.remaining_qty)+' · लागत ₹'+esc(batch.unit_cost)+'</option>').join('');
+        const inSelected = item.adjustment_type !== 'adjustment_out';
+        return '<div class="border rounded p-3 mb-3" data-adjustment-item>' +
+            '<div class="d-flex justify-content-between align-items-center mb-3"><strong>एडजस्टमेंट आइटम</strong><button type="button" class="btn btn-sm btn-outline-danger" data-adjustment-item-remove>हटाएँ</button></div>' +
+            '<div class="row g-3">' +
+            '<div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+productOptions+'</select></div>' +
+            '<div class="col-md-6"><label class="form-label">प्रकार *</label><select class="form-select" name="adjustment_type"><option value="adjustment_in" '+(inSelected?'selected':'')+'>स्टॉक बढ़ाएँ (+)</option><option value="adjustment_out" '+(!inSelected?'selected':'')+'>स्टॉक घटाएँ (−)</option></select></div>' +
+            '<div class="col-md-6"><label class="form-label">बैच विकल्प *</label><select class="form-select" name="batch_mode"><option value="existing_batch" '+(!isNew?'selected':'')+'>मौजूदा बैच</option><option value="new_batch" '+(isNew?'selected':'')+'>नया बैच (केवल स्टॉक बढ़ाने पर)</option></select></div>' +
+            '<div class="col-md-6" data-adjustment-existing-batch '+(isNew?' hidden':'')+'><label class="form-label">मौजूदा बैच *</label><select class="form-select" name="batch_id"><option value="">बैच चुनें</option>'+batchOptions+'</select></div>' +
+            '<div class="col-md-6" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">नया बैच कोड (वैकल्पिक)</label><input class="form-control" name="batch_code" maxlength="255" value="'+esc(item.batch_code || '')+'"></div>' +
+            '<div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div>' +
+            '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">इकाई लागत (₹) *</label><input class="form-control" name="unit_cost" type="number" min="0" step="0.0001" value="'+esc(item.unit_cost ?? '0.0000')+'"></div>' +
+            '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">निर्माण तारीख</label><input class="form-control" name="manufacturing_date" type="date" value="'+esc(item.manufacturing_date || '')+'"></div>' +
+            '<div class="col-md-4" data-adjustment-new-batch '+(isNew?'':' hidden')+'><label class="form-label">समाप्ति तारीख</label><input class="form-control" name="expiry_date" type="date" value="'+esc(item.expiry_date || '')+'"></div>' +
+            '</div><div class="form-hint mt-2">स्टॉक घटाने पर चुने गए बैच में पर्याप्त मात्रा होना आवश्यक है। मौजूदा बैच की लागत/पहचान नहीं बदलेगी।</div></div>';
+    }
+
+    async function adjustmentForm(doc = null) {
+        currentDocument = doc;
+        await loadProducts();
+        for (const item of (doc?.items || [])) {
+            const productId = Number(item.product_id || item.product?.id);
+            if (productId && !products.some(product => Number(product.id) === productId)) {
+                const response = await fetch(baseApi+'/products/'+productId, {credentials:'same-origin', headers:{Accept:'application/json'}});
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(payload.message || 'उत्पाद लोड नहीं हो सका।');
+                products.push(payload.data || payload);
+            }
+        }
+        const items = doc?.items?.length ? doc.items : [{}];
+        const itemHtml = [];
+        for (const item of items) itemHtml.push(await adjustmentItemMarkup(item));
+        stockSaveButton?.classList.remove('d-none');
+        stockSaveButton.textContent = 'Draft सेव करें';
+        drawerContent.innerHTML = '<form id="inventory-adjustment-form" class="d-grid gap-3">' +
+            '<div class="row g-3"><div class="col-md-6"><label class="form-label">एडजस्टमेंट तारीख *</label><input class="form-control" type="date" name="adjustment_date" required value="'+esc(doc?.adjustment_date || today())+'"></div>' +
+            '<div class="col-md-6"><label class="form-label">कारण *</label><input class="form-control" name="reason" maxlength="1000" minlength="3" required value="'+esc(doc?.reason || '')+'" placeholder="जैसे: भौतिक स्टॉक मिलान"></div></div>' +
+            '<div><label class="form-label">आइटम *</label><div data-adjustment-items>'+itemHtml.join('')+'</div><button type="button" class="btn btn-outline-secondary" data-adjustment-item-add><i class="ti ti-plus me-1"></i> एक और आइटम जोड़ें</button></div>' +
+            '<div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2" maxlength="5000">'+esc(doc?.notes || '')+'</textarea></div>' +
+            '<div class="alert alert-info mb-0">Draft सेव करने से स्टॉक नहीं बदलेगा। Post करने पर स्टॉक हिसाब में स्थायी आवक/जावक दर्ज होगी।</div></form>';
+        open(doc ? 'स्टॉक एडजस्टमेंट संपादित करें' : 'नया स्टॉक एडजस्टमेंट');
+    }
+
+    async function showAdjustment(doc) {
+        stockSaveButton?.classList.add('d-none');
+        const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.adjustment_type === 'adjustment_in' ? 'स्टॉक बढ़ाएँ (+)' : 'स्टॉक घटाएँ (−)')+'</td><td>'+esc(item.batch?.batch_code || item.batch_code || '—')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td class="text-end">'+(item.batch?.unit_cost != null ? money(item.batch.unit_cost) : (item.unit_cost != null ? money(item.unit_cost) : '—'))+'</td></tr>');
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></div>' +
+            '<div class="row g-2"><div class="col-6"><div class="text-secondary small">तारीख</div><strong>'+esc(doc.adjustment_date)+'</strong></div><div class="col-6"><div class="text-secondary small">कारण</div><strong>'+esc(doc.reason)+'</strong></div></div>' +
+            table(['उत्पाद','प्रकार','बैच','मात्रा','इकाई लागत'],rows,'कोई आइटम नहीं है।',[3,4]) +
+            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+        open('स्टॉक एडजस्टमेंट विवरण');
+    }
+
     async function refresh(kind = null) {
         try {
             const active = kind || root.querySelector('[data-stock-panel]:not(.d-none)')?.dataset.stockPanel || 'purchases';
             if (active === 'purchases') await loadDocuments('purchase');
             else if (active === 'opening') await loadDocuments('opening');
+            else if (active === 'adjustments') await loadAdjustments();
             else if (active === 'suppliers') await loadSuppliers();
             else if (active === 'batches') await loadBatches();
             else if (active === 'movements') await loadMovements();
@@ -217,6 +302,30 @@ if (root) {
         refresh(button.dataset.stockTab);
     }));
     root.querySelectorAll('[data-stock-create]').forEach(button => button.addEventListener('click', () => createDocument(button.dataset.stockCreate).catch(e=>notify(e.message,true))));
+
+    root.querySelector('[data-adjustment-create]')?.addEventListener('click', () => adjustmentForm().catch(error => notify(error.message, true)));
+    root.querySelector('[data-adjustment-refresh]')?.addEventListener('click', () => loadAdjustments().catch(error => notify(error.message, true)));
+    root.querySelector('[data-adjustment-status]')?.addEventListener('change', () => loadAdjustments().catch(error => notify(error.message, true)));
+    root.querySelector('[data-stock-panel="adjustments"]')?.addEventListener('click', async event => {
+        const view = event.target.closest('[data-adjustment-view]');
+        const edit = event.target.closest('[data-adjustment-edit]');
+        const post = event.target.closest('[data-adjustment-post]');
+        try {
+            if (view) {
+                const payload = await call('/adjustments/'+view.dataset.adjustmentView);
+                await showAdjustment(payload.data);
+            } else if (edit) {
+                const payload = await call('/adjustments/'+edit.dataset.adjustmentEdit);
+                await adjustmentForm(payload.data);
+            } else if (post) {
+                if (!window.confirm('Post करने के बाद यह एडजस्टमेंट बदला नहीं जा सकेगा और स्टॉक अपडेट होगा। क्या आगे बढ़ें?')) return;
+                await call('/adjustments/'+post.dataset.adjustmentPost+'/post', {method:'POST', body:'{}'});
+                notify('स्टॉक एडजस्टमेंट Post हो गया।');
+                await loadAdjustments();
+            }
+        } catch (error) { notify(error.message, true); }
+    });
+
     root.querySelectorAll('[data-stock-refresh]').forEach(button => button.addEventListener('click', () => refresh()));
     root.querySelector('[data-supplier-add]')?.addEventListener('click', () => supplierForm());
     root.querySelector('[data-supplier-search]')?.addEventListener('input', () => { window.clearTimeout(productSearchTimer); productSearchTimer = window.setTimeout(() => loadSuppliers().catch(e=>notify(e.message,true)),250); });
@@ -325,8 +434,38 @@ if (root) {
         }, 250);
     });
 
+    drawerContent?.addEventListener('change', async event => {
+        const row = event.target.closest('[data-adjustment-item]');
+        if (!row) return;
+        if (event.target.matches('[name="adjustment_type"]')) {
+            const mode = row.querySelector('[name="batch_mode"]');
+            if (event.target.value === 'adjustment_out') mode.value = 'existing_batch';
+            mode.querySelector('[value="new_batch"]').disabled = event.target.value === 'adjustment_out';
+        }
+        if (event.target.matches('[name="batch_mode"]')) {
+            const isNew = event.target.value === 'new_batch';
+            row.querySelectorAll('[data-adjustment-existing-batch]').forEach(el => el.hidden = isNew);
+            row.querySelectorAll('[data-adjustment-new-batch]').forEach(el => el.hidden = !isNew);
+        }
+        if (event.target.matches('[name="product_id"]')) {
+            const productId = event.target.value;
+            const batchSelect = row.querySelector('[name="batch_id"]');
+            if (!batchSelect) return;
+            try {
+                const batches = await adjustmentBatches(productId);
+                batchSelect.innerHTML = '<option value="">बैच चुनें</option>'+batches.map(batch => '<option value="'+batch.id+'">'+esc(batch.batch_code || ('बैच #'+batch.id))+' · बचा '+esc(batch.remaining_qty)+' · लागत ₹'+esc(batch.unit_cost)+'</option>').join('');
+            } catch (error) { notify(error.message, true); }
+        }
+    });
+
     drawerContent?.addEventListener('click', event => {
         if(event.target.closest('[data-item-add]')) drawerContent.querySelector('[data-stock-items]').insertAdjacentHTML('beforeend',itemMarkup());
+        if(event.target.closest('[data-adjustment-item-add]')) adjustmentItemMarkup().then(html => drawerContent.querySelector('[data-adjustment-items]').insertAdjacentHTML('beforeend', html)).catch(error => notify(error.message, true));
+        if(event.target.closest('[data-adjustment-item-remove]')) {
+            const rows = drawerContent.querySelectorAll('[data-adjustment-item]');
+            if (rows.length > 1) event.target.closest('[data-adjustment-item]').remove();
+            else notify('कम-से-कम एक आइटम आवश्यक है।', true);
+        }
         if(event.target.closest('[data-item-remove]')) {
             const items=drawerContent.querySelectorAll('[data-stock-item]');
             if(items.length>1) event.target.closest('[data-stock-item]').remove();
@@ -349,6 +488,46 @@ if (root) {
                 notify(supplierId ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
                 await loadSuppliers();
             } catch(error) { notify(error.message, true); }
+            return;
+        }
+        const adjustmentFormElement = event.target.closest('#inventory-adjustment-form');
+        if (adjustmentFormElement) {
+            event.preventDefault();
+            const button = drawer?.querySelector('[data-stock-save]');
+            if (button) button.disabled = true;
+            try {
+                const data = {
+                    adjustment_date: adjustmentFormElement.elements.adjustment_date.value,
+                    reason: adjustmentFormElement.elements.reason.value.trim(),
+                    notes: adjustmentFormElement.elements.notes.value || null,
+                    items: Array.from(adjustmentFormElement.querySelectorAll('[data-adjustment-item]')).map(row => {
+                        const type = row.querySelector('[name="adjustment_type"]').value;
+                        const mode = row.querySelector('[name="batch_mode"]').value;
+                        const item = {
+                            product_id: Number(row.querySelector('[name="product_id"]').value),
+                            adjustment_type: type,
+                            batch_mode: mode,
+                            quantity: row.querySelector('[name="quantity"]').value,
+                        };
+                        if (mode === 'new_batch') {
+                            item.batch_code = row.querySelector('[name="batch_code"]').value || null;
+                            item.unit_cost = row.querySelector('[name="unit_cost"]').value;
+                            item.manufacturing_date = row.querySelector('[name="manufacturing_date"]').value || null;
+                            item.expiry_date = row.querySelector('[name="expiry_date"]').value || null;
+                        } else {
+                            item.batch_id = Number(row.querySelector('[name="batch_id"]').value);
+                        }
+                        return item;
+                    }),
+                };
+                const editing = Boolean(currentDocument);
+                await call('/adjustments'+(editing?'/'+currentDocument.id:''), {method:editing?'PUT':'POST', body:JSON.stringify(data)});
+                close();
+                notify(editing?'स्टॉक एडजस्टमेंट Draft अपडेट हो गया।':'स्टॉक एडजस्टमेंट Draft सेव हो गया।');
+                currentDocument = null;
+                await loadAdjustments();
+            } catch (error) { notify(error.message, true); }
+            finally { if (button) button.disabled = false; }
             return;
         }
         const form=event.target.closest('#inventory-stock-document-form');
