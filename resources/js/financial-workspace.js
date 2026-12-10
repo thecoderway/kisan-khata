@@ -5,6 +5,7 @@ import { dispatchFinancialAction } from './financial-action-dispatch';
 import { fetchAllRegisterPages, buildFinancialRegisterPrintHtml } from './financial-report-print';
 import { buildFinancialReportCsv } from './financial-report-export';
 import { financialDateRange } from './financial-date-range';
+import { calculateSaleProductTotalCents } from './sale-product-calculation';
 
 const config = window.KKFinancialWorkspace;
 const root = document.getElementById('financial-results');
@@ -385,20 +386,12 @@ const saleProductOptions = () => '<option value="">उत्पाद चुन�
     '<option value="' + esc(product.id) + '" data-price="' + esc(product.selling_price) + '">' +
     esc(product.name) + ' · ' + esc(product.unit?.name || 'इकाई नहीं') + ' · ' + money(product.selling_price) + '</option>'
 ).join('');
-const saleRowsTotalCents = (form) => {
-    let total = 0n;
-    form.querySelectorAll('[data-sale-item-row]').forEach((row) => {
-        const select = row.querySelector('[data-sale-product]');
-        const quantity = row.querySelector('[data-sale-quantity]')?.value || '';
-        const price = select?.selectedOptions?.[0]?.dataset.price;
-        if (!select?.value || !price || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,3})?$/.test(quantity)) return;
-        const [whole, fraction = ''] = quantity.split('.');
-        const milli = BigInt(whole) * 1000n + BigInt((fraction + '000').slice(0, 3));
-        const priceCents = BigInt(Math.round(Number(price) * 100));
-        total += (priceCents * milli + 500n) / 1000n;
-    });
-    return total;
-};
+const saleRowsTotalCents = (form) => calculateSaleProductTotalCents(
+    [...form.querySelectorAll('[data-sale-item-row]')].map((row) => ({
+        price: row.querySelector('[data-sale-product]')?.selectedOptions?.[0]?.dataset.price || '',
+        quantity: row.querySelector('[data-sale-quantity]')?.value || '',
+    })),
+);
 const centsToMoney = (cents) => (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0');
 const updateSaleProductTotal = (form, updateAmount = false) => {
     const total = saleRowsTotalCents(form);
