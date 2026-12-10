@@ -182,6 +182,91 @@ if (root) {
         return batches;
     }
 
+    async function writeOffBatches(productId) {
+        if (!productId) return [];
+        const params = new URLSearchParams({product_id:String(productId), availability:'available', expiry:'all', pageSize:'100'});
+        const firstPage = await call('/batches?'+params);
+        const batches = [...(firstPage.data || [])];
+        const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
+        for (let page = 2; page <= lastPage; page++) {
+            params.set('page', String(page));
+            const nextPage = await call('/batches?'+params);
+            batches.push(...(nextPage.data || []));
+        }
+        return batches;
+    }
+
+    async function loadWriteOffs() {
+        const panel = root.querySelector('[data-stock-panel="write-offs"]');
+        const status = panel.querySelector('[data-writeoff-status]')?.value || 'all';
+        const payload = await call('/write-offs?status='+encodeURIComponent(status)+'&pageSize=50');
+        const rows = (payload.data || []).map(doc => {
+            const actions = '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-writeoff-view="'+doc.id+'">देखें</button>' +
+                (canManage && doc.status === 'draft'
+                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-writeoff-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-writeoff-post="'+doc.id+'">Post करें</button>'
+                    : '');
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.write_off_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+        });
+        panel.querySelector('[data-stock-write-offs]').innerHTML = table(
+            ['दस्तावेज़ नंबर','तारीख','स्थिति','आइटम','बनाने वाले','कार्रवाई'],
+            rows,
+            'अभी कोई डैमेज / एक्सपायरी Write-off नहीं है।',
+            [3,5],
+        );
+    }
+
+    async function writeOffItemMarkup(item = {}) {
+        const selectedProductId = Number(item.product_id || item.product?.id || 0);
+        const productOptions = products.map(product => '<option value="'+product.id+'" '+(Number(product.id)===selectedProductId?'selected':'')+'>'+esc(product.name)+' ('+esc(product.unit?.name || '')+')</option>').join('');
+        const batches = selectedProductId ? await writeOffBatches(selectedProductId) : [];
+        const selectedBatchId = Number(item.batch_id || item.batch?.id || 0);
+        const batchOptions = batches.map(batch => '<option value="'+batch.id+'" '+(Number(batch.id)===selectedBatchId?'selected':'')+'>'+esc(batch.batch_code || ('बैच #'+batch.id))+' · बचा '+esc(batch.remaining_qty)+' · समाप्ति '+esc(batch.expiry_date || 'नहीं')+'</option>').join('');
+        return '<div class="border rounded p-3 mb-3" data-writeoff-item>' +
+            '<div class="d-flex justify-content-between align-items-center mb-3"><strong>Write-off आइटम</strong><button type="button" class="btn btn-sm btn-outline-danger" data-writeoff-item-remove>हटाएँ</button></div>' +
+            '<div class="row g-3">' +
+            '<div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+productOptions+'</select></div>' +
+            '<div class="col-md-6"><label class="form-label">बैच *</label><select class="form-select" name="batch_id" required><option value="">पहले उत्पाद चुनें</option>'+batchOptions+'</select></div>' +
+            '<div class="col-md-4"><label class="form-label">कार्रवाई *</label><select class="form-select" name="write_off_type" required><option value="damage" '+(item.write_off_type==='expiry'?'':'selected')+'>डैमेज / खराब</option><option value="expiry" '+(item.write_off_type==='expiry'?'selected':'')+'>एक्सपायरी</option></select></div>' +
+            '<div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div>' +
+            '<div class="col-md-4"><label class="form-label">कारण *</label><input class="form-control" name="reason" minlength="3" maxlength="1000" required value="'+esc(item.reason || '')+'" placeholder="जैसे: पैक फट गया"></div>' +
+            '</div><div class="form-hint mt-2">चुने गए बैच में पर्याप्त बचा स्टॉक होना चाहिए। एक्सपायरी Write-off के लिए बैच की समाप्ति तारीख निकल चुकी होनी चाहिए।</div></div>';
+    }
+
+    async function writeOffForm(doc = null) {
+        currentDocument = doc;
+        await loadProducts();
+        for (const item of (doc?.items || [])) {
+            const productId = Number(item.product_id || item.product?.id);
+            if (productId && !products.some(product => Number(product.id) === productId)) {
+                const response = await fetch(baseApi+'/products/'+productId, {credentials:'same-origin', headers:{Accept:'application/json'}});
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(payload.message || 'उत्पाद लोड नहीं हो सका।');
+                products.push(payload.data || payload);
+            }
+        }
+        const items = doc?.items?.length ? doc.items : [{}];
+        const itemHtml = [];
+        for (const item of items) itemHtml.push(await writeOffItemMarkup(item));
+        stockSaveButton?.classList.remove('d-none');
+        stockSaveButton.textContent = 'Draft सेव करें';
+        drawerContent.innerHTML = '<form id="inventory-writeoff-form" class="d-grid gap-3">' +
+            '<div><label class="form-label">Write-off तारीख *</label><input class="form-control" type="date" name="write_off_date" required value="'+esc(doc?.write_off_date || today())+'"></div>' +
+            '<div><label class="form-label">आइटम *</label><div data-writeoff-items>'+itemHtml.join('')+'</div><button type="button" class="btn btn-outline-secondary" data-writeoff-item-add><i class="ti ti-plus me-1"></i> एक और आइटम जोड़ें</button></div>' +
+            '<div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2" maxlength="5000">'+esc(doc?.notes || '')+'</textarea></div>' +
+            '<div class="alert alert-info mb-0">Draft सेव करने से स्टॉक नहीं बदलेगा। Post करने पर डैमेज या एक्सपायरी की मात्रा चुने हुए बैच से घटेगी। ग्राहक का बकाया और Financial Ledger प्रभावित नहीं होंगे।</div></form>';
+        open(doc ? 'डैमेज / एक्सपायरी Write-off संपादित करें' : 'नया डैमेज / एक्सपायरी Write-off');
+    }
+
+    async function showWriteOff(doc) {
+        stockSaveButton?.classList.add('d-none');
+        const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.batch?.batch_code || ('बैच #'+item.batch?.id || '—'))+'</td><td>'+esc(item.write_off_type==='damage'?'डैमेज':'एक्सपायरी')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td>'+esc(item.reason)+'</td></tr>');
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></div>' +
+            '<div><div class="text-secondary small">तारीख</div><strong>'+esc(doc.write_off_date)+'</strong></div>' +
+            table(['उत्पाद','बैच','प्रकार','मात्रा','कारण'],rows,'कोई आइटम नहीं है।',[3]) +
+            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+        open('डैमेज / एक्सपायरी विवरण');
+    }
+
     async function adjustmentItemMarkup(item = {}) {
         const selectedProductId = Number(item.product_id || item.product?.id || 0);
         const productOptions = products.map(product => '<option value="'+product.id+'" '+(Number(product.id)===selectedProductId?'selected':'')+'>'+esc(product.name)+' ('+esc(product.unit?.name || '')+')</option>').join('');
@@ -253,6 +338,7 @@ if (root) {
             if (active === 'purchases') await loadDocuments('purchase');
             else if (active === 'opening') await loadDocuments('opening');
             else if (active === 'adjustments') await loadAdjustments();
+            else if (active === 'write-offs') await loadWriteOffs();
             else if (active === 'suppliers') await loadSuppliers();
             else if (active === 'batches') await loadBatches();
             else if (active === 'movements') await loadMovements();
@@ -345,6 +431,30 @@ if (root) {
                 await call('/adjustments/'+post.dataset.adjustmentPost+'/post', {method:'POST', body:'{}'});
                 notify('स्टॉक एडजस्टमेंट Post हो गया।');
                 await loadAdjustments();
+            }
+        } catch (error) { notify(error.message, true); }
+    });
+
+
+    root.querySelector('[data-writeoff-create]')?.addEventListener('click', () => writeOffForm().catch(error => notify(error.message, true)));
+    root.querySelector('[data-writeoff-refresh]')?.addEventListener('click', () => loadWriteOffs().catch(error => notify(error.message, true)));
+    root.querySelector('[data-writeoff-status]')?.addEventListener('change', () => loadWriteOffs().catch(error => notify(error.message, true)));
+    root.querySelector('[data-stock-panel="write-offs"]')?.addEventListener('click', async event => {
+        const view = event.target.closest('[data-writeoff-view]');
+        const edit = event.target.closest('[data-writeoff-edit]');
+        const post = event.target.closest('[data-writeoff-post]');
+        try {
+            if (view) {
+                const payload = await call('/write-offs/'+view.dataset.writeoffView);
+                await showWriteOff(payload.data);
+            } else if (edit) {
+                const payload = await call('/write-offs/'+edit.dataset.writeoffEdit);
+                await writeOffForm(payload.data);
+            } else if (post) {
+                if (!window.confirm('Post करने के बाद यह Write-off बदला नहीं जा सकेगा और चुने हुए बैच से स्टॉक घटेगा। क्या आगे बढ़ें?')) return;
+                await call('/write-offs/'+post.dataset.writeoffPost+'/post', {method:'POST', body:'{}'});
+                notify('डैमेज / एक्सपायरी Write-off Post हो गया।');
+                await loadWriteOffs();
             }
         } catch (error) { notify(error.message, true); }
     });
@@ -458,6 +568,15 @@ if (root) {
     });
 
     drawerContent?.addEventListener('change', async event => {
+
+        const writeOffRow = event.target.closest('[data-writeoff-item]');
+        if (writeOffRow && event.target.matches('[name="product_id"]')) {
+            try {
+                const batches = await writeOffBatches(event.target.value);
+                writeOffRow.querySelector('[name="batch_id"]').innerHTML = '<option value="">बैच चुनें</option>'+batches.map(batch => '<option value="'+batch.id+'">'+esc(batch.batch_code || ('बैच #'+batch.id))+' · बचा '+esc(batch.remaining_qty)+' · समाप्ति '+esc(batch.expiry_date || 'नहीं')+'</option>').join('');
+            } catch (error) { notify(error.message, true); }
+            return;
+        }
         const row = event.target.closest('[data-adjustment-item]');
         if (!row) return;
         if (event.target.matches('[name="adjustment_type"]')) {
@@ -496,6 +615,12 @@ if (root) {
 
     drawerContent?.addEventListener('click', event => {
         if(event.target.closest('[data-item-add]')) drawerContent.querySelector('[data-stock-items]').insertAdjacentHTML('beforeend',itemMarkup());
+        if(event.target.closest('[data-writeoff-item-add]')) writeOffItemMarkup().then(html => drawerContent.querySelector('[data-writeoff-items]').insertAdjacentHTML('beforeend', html)).catch(error => notify(error.message, true));
+        if(event.target.closest('[data-writeoff-item-remove]')) {
+            const rows = drawerContent.querySelectorAll('[data-writeoff-item]');
+            if (rows.length > 1) event.target.closest('[data-writeoff-item]').remove();
+            else notify('कम-से-कम एक आइटम आवश्यक है।', true);
+        }
         if(event.target.closest('[data-adjustment-item-add]')) adjustmentItemMarkup().then(html => drawerContent.querySelector('[data-adjustment-items]').insertAdjacentHTML('beforeend', html)).catch(error => notify(error.message, true));
         if(event.target.closest('[data-adjustment-item-remove]')) {
             const rows = drawerContent.querySelectorAll('[data-adjustment-item]');
@@ -524,6 +649,34 @@ if (root) {
                 notify(supplierId ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
                 await loadSuppliers();
             } catch(error) { notify(error.message, true); }
+            return;
+        }
+
+        const writeOffFormElement = event.target.closest('#inventory-writeoff-form');
+        if (writeOffFormElement) {
+            event.preventDefault();
+            const button = drawer?.querySelector('[data-stock-save]');
+            if (button) button.disabled = true;
+            try {
+                const data = {
+                    write_off_date: writeOffFormElement.elements.write_off_date.value,
+                    notes: writeOffFormElement.elements.notes.value || null,
+                    items: Array.from(writeOffFormElement.querySelectorAll('[data-writeoff-item]')).map(row => ({
+                        product_id: Number(row.querySelector('[name="product_id"]').value),
+                        batch_id: Number(row.querySelector('[name="batch_id"]').value),
+                        write_off_type: row.querySelector('[name="write_off_type"]').value,
+                        quantity: row.querySelector('[name="quantity"]').value,
+                        reason: row.querySelector('[name="reason"]').value.trim(),
+                    })),
+                };
+                const editing = Boolean(currentDocument);
+                await call('/write-offs'+(editing?'/'+currentDocument.id:''), {method:editing?'PUT':'POST', body:JSON.stringify(data)});
+                close();
+                notify(editing?'Write-off Draft अपडेट हो गया।':'Write-off Draft सेव हो गया।');
+                currentDocument = null;
+                await loadWriteOffs();
+            } catch (error) { notify(error.message, true); }
+            finally { if (button) button.disabled = false; }
             return;
         }
         const adjustmentFormElement = event.target.closest('#inventory-adjustment-form');
