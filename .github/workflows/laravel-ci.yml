@@ -62,11 +62,6 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --strict
 
-      - name: Diagnose Customer Return formatting
-        run: |
-          vendor/bin/pint app/Modules/Inventory/Application/CustomerReturnPostingService.php
-          git --no-pager diff -- app/Modules/Inventory/Application/CustomerReturnPostingService.php
-
       - name: Check PHP formatting
         run: composer lint
 
