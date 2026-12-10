@@ -236,8 +236,18 @@ class CustomerReturnPostingService
             }
 
             $dispositionTotal = BigDecimal::zero();
+            $batchDispositionTotals = [];
             foreach ($line['dispositions'] as $d) {
                 $dispositionTotal = $dispositionTotal->plus($d['quantity']);
+                $batchId = (int) $d['batch_id'];
+                $batchDispositionTotals[$batchId] = ($batchDispositionTotals[$batchId] ?? BigDecimal::zero())
+                    ->plus($d['quantity']);
+            }
+            foreach ($batchDispositionTotals as $batchId => $batchQuantity) {
+                $batchAllocation = collect($eligible['batches'])->firstWhere('batch_id', (int) $batchId);
+                if ($batchAllocation === null || $batchQuantity->isGreaterThan($batchAllocation['quantity'])) {
+                    throw ValidationException::withMessages(['items' => 'एक ही बैच से दर्ज कुल वापसी मात्रा उस बैच की उपलब्ध मात्रा से अधिक है।']);
+                }
             }
             if ($dispositionTotal->compareTo($lineQty) !== 0) {
                 throw ValidationException::withMessages(['items' => 'हर उत्पाद की पूरी वापसी मात्रा का disposition दर्ज करना अनिवार्य है।']);
@@ -256,17 +266,16 @@ class CustomerReturnPostingService
                 $batchId = (int) $d['batch_id'];
                 $batch = ProductBatch::query()->whereKey($batchId)->where('product_id', $product->getKey())->lockForUpdate()->firstOrFail();
                 $batchAllocation = collect($eligible['batches'])->firstWhere('batch_id', $batchId);
-                if ($batchAllocation === null || BigDecimal::of($d['quantity'])->isGreaterThan($batchAllocation['quantity'])) {
-                    throw ValidationException::withMessages(['items' => 'चुना गया बैच या उसकी वापसी मात्रा मान्य नहीं है।']);
-                }
                 $disposition = $d['disposition'];
                 $expiry = $batch->expiry_date?->toDateString();
-                $today = CarbonImmutable::now($this->currentShop->require()->timezone ?: config('app.timezone', 'UTC'))->toDateString();
-                if ($disposition === 'SALEABLE' && $expiry !== null && $expiry < $today) {
-                    throw ValidationException::withMessages(['items' => 'समाप्ति तिथि पार कर चुके बैच को बिक्री योग्य स्टॉक में वापस नहीं रखा जा सकता।']);
+                if ($batchAllocation === null) {
+                    throw ValidationException::withMessages(['items' => 'चुना गया बैच इस बिक्री की वापसी योग्य मात्रा में शामिल नहीं है।']);
                 }
-                if ($disposition === 'EXPIRED' && ($expiry === null || $expiry >= $today)) {
-                    throw ValidationException::withMessages(['items' => 'Expired disposition केवल समाप्ति तिथि पार कर चुके बैच के लिए मान्य है।']);
+                if ($disposition === 'SALEABLE' && $expiry !== null && $expiry < $returnDate->format('Y-m-d')) {
+                    throw ValidationException::withMessages(['items' => 'वापसी की तारीख तक समाप्त हो चुके बैच को बिक्री योग्य स्टॉक में वापस नहीं रखा जा सकता।']);
+                }
+                if ($disposition === 'EXPIRED' && ($expiry === null || $expiry >= $returnDate->format('Y-m-d'))) {
+                    throw ValidationException::withMessages(['items' => 'Expired disposition केवल वापसी की तारीख तक समाप्त हो चुके बैच के लिए मान्य है।']);
                 }
 
                 CustomerReturnItemDisposition::query()->create([
