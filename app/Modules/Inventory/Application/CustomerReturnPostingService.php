@@ -216,7 +216,6 @@ class CustomerReturnPostingService
 
     private function postInventory(Sale $sale, CustomerReturn $return, array $items, User $actor, DateTimeInterface $returnDate): void
     {
-        $shopId = (int) $sale->shop_id;
         $eligibilityItems = collect($this->eligibility->forSale($sale)['items'])->keyBy('sale_item_id');
         $anchors = SaleItem::query()->where('sale_id', $sale->getKey())
             ->whereIn('id', array_keys($items))->orderBy('product_id')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -262,9 +261,15 @@ class CustomerReturnPostingService
             ]);
 
             $product = Product::query()->whereKey($anchor->product_id)->lockForUpdate()->firstOrFail();
+            $batches = [];
+            $batchDisposals = [];
             foreach ($line['dispositions'] as $d) {
                 $batchId = (int) $d['batch_id'];
-                $batch = ProductBatch::query()->whereKey($batchId)->where('product_id', $product->getKey())->lockForUpdate()->firstOrFail();
+                if (! isset($batches[$batchId])) {
+                    $batches[$batchId] = ProductBatch::query()->whereKey($batchId)
+                        ->where('product_id', $product->getKey())->lockForUpdate()->firstOrFail();
+                }
+                $batch = $batches[$batchId];
                 $batchAllocation = collect($eligible['batches'])->firstWhere('batch_id', $batchId);
                 $disposition = $d['disposition'];
                 $expiry = $batch->expiry_date?->toDateString();
@@ -283,20 +288,32 @@ class CustomerReturnPostingService
                     'product_id' => $product->getKey(), 'batch_id' => $batch->getKey(),
                     'disposition' => $disposition, 'quantity' => $d['quantity'], 'created_at' => now(),
                 ]);
-                $sourceLineId = (int) $anchor->getKey();
-                $movementKey = hash('sha256', 'customer-return|'.$return->getKey().'|'.$returnItem->getKey().'|'.$batch->getKey().'|'.$disposition);
-                $effectiveAt = CarbonImmutable::parse($returnDate->format('Y-m-d').' 12:00:00');
+                if ($disposition !== 'SALEABLE') {
+                    $movementType = $disposition === 'DAMAGED'
+                        ? StockMovement::TYPE_DAMAGE_OUT
+                        : StockMovement::TYPE_EXPIRY_OUT;
+                    $batchDisposals[$batchId][$movementType] = ($batchDisposals[$batchId][$movementType] ?? BigDecimal::zero())
+                        ->plus($d['quantity']);
+                }
+            }
+
+            $sourceLineId = (int) $anchor->getKey();
+            $effectiveAt = CarbonImmutable::parse($returnDate->format('Y-m-d').' 12:00:00');
+            foreach ($batchDispositionTotals as $batchId => $batchQuantity) {
+                $batch = $batches[$batchId];
                 $this->movements->post(
                     (int) $product->getKey(), (int) $batch->getKey(), StockMovement::TYPE_CUSTOMER_RETURN_IN,
-                    $d['quantity'], $effectiveAt, 'customer_return', (int) $return->getKey(), $sourceLineId,
-                    (int) $actor->getKey(), $movementKey,
-                    ['customer_return_item_id' => $returnItem->getKey(), 'disposition' => $disposition],
+                    (string) $batchQuantity, $effectiveAt, 'customer_return', (int) $return->getKey(), $sourceLineId,
+                    (int) $actor->getKey(),
+                    hash('sha256', 'customer-return|'.$return->getKey().'|'.$returnItem->getKey().'|'.$batch->getKey()),
+                    ['customer_return_item_id' => $returnItem->getKey(), 'disposition' => 'RETURNED'],
                 );
-                if ($disposition !== 'SALEABLE') {
+
+                foreach ($batchDisposals[$batchId] ?? [] as $movementType => $disposalQuantity) {
+                    $disposition = $movementType === StockMovement::TYPE_DAMAGE_OUT ? 'DAMAGED' : 'EXPIRED';
                     $this->movements->post(
-                        (int) $product->getKey(), (int) $batch->getKey(),
-                        $disposition === 'DAMAGED' ? StockMovement::TYPE_DAMAGE_OUT : StockMovement::TYPE_EXPIRY_OUT,
-                        $d['quantity'], $effectiveAt, 'customer_return', (int) $return->getKey(), $sourceLineId,
+                        (int) $product->getKey(), (int) $batch->getKey(), $movementType,
+                        (string) $disposalQuantity, $effectiveAt, 'customer_return', (int) $return->getKey(), $sourceLineId,
                         (int) $actor->getKey(),
                         hash('sha256', 'customer-return-disposal|'.$return->getKey().'|'.$returnItem->getKey().'|'.$batch->getKey().'|'.$disposition),
                         ['customer_return_item_id' => $returnItem->getKey(), 'disposition' => $disposition],
