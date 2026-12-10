@@ -13,6 +13,7 @@ class InventoryDocumentNumberService
     private const DOCUMENT_PREFIXES = [
         'purchase' => 'PUR',
         'opening_stock' => 'OPN',
+        'adjustment' => 'ADJ',
     ];
 
     public function next(string $documentType, DateTimeInterface $documentDate): string
