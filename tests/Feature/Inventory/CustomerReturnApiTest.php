@@ -419,7 +419,7 @@ class CustomerReturnApiTest extends TestCase
         Sanctum::actingAs($owner, ['app']);
 
         $beforeSale = $this->returnPayload($saleItem, $batch);
-        $beforeSale['return_date'] = $sale->sale_date->subDay()->toDateString();
+        $beforeSale['return_date'] = CarbonImmutable::parse($sale->getRawOriginal('sale_date'))->subDay()->toDateString();
         $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $beforeSale, [
             'Idempotency-Key' => 'customer-return-date-before-sale-001',
         ])->assertUnprocessable();
