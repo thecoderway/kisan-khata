@@ -126,6 +126,12 @@ class Sale extends Model
         return $this->hasMany(LedgerEntry::class);
     }
 
+    /** @return HasMany<CustomerReturn, $this> */
+    public function customerReturns(): HasMany
+    {
+        return $this->hasMany(CustomerReturn::class)->orderByDesc('return_date')->orderByDesc('id');
+    }
+
     /** @return HasMany<PaymentAllocationItem, $this> */
     public function allocationItems(): HasMany
     {
