@@ -10,6 +10,7 @@ use App\Modules\Inventory\Application\CustomerReturnPostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class CustomerReturnController extends Controller
