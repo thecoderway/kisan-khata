@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerReturn;
 use App\Models\Sale;
 use App\Models\User;
 use App\Modules\Inventory\Application\CustomerReturnEligibilityService;
@@ -24,7 +25,7 @@ class CustomerReturnController extends Controller
         Gate::authorize('view', $sale);
 
         $actor = $request->user();
-        if (! in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
+        if (!in_array($actor->role, [User::ROLE_OWNER, User::ROLE_MANAGER], true)) {
             throw new AccessDeniedHttpException('केवल Owner और Manager ग्राहक वापसी दर्ज कर सकते हैं।');
         }
 
@@ -66,7 +67,6 @@ class CustomerReturnController extends Controller
         ], 201);
     }
 
-
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Sale::class);
@@ -80,7 +80,7 @@ class CustomerReturnController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $returns = \App\Models\CustomerReturn::query()
+        $returns = CustomerReturn::query()
             ->with([
                 'sale:id,sale_number,sale_date,amount',
                 'customer:id,name_original,name_hi,name_en',
@@ -180,7 +180,7 @@ class CustomerReturnController extends Controller
         ]);
     }
 
-    private function detailData(\App\Models\CustomerReturn $return): array
+    private function detailData(CustomerReturn $return): array
     {
         return [
             'id' => (int) $return->getKey(),
