@@ -102,6 +102,9 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::post('/sales', [SaleController::class, 'store'])->middleware('throttle:60,1');
             Route::get('/sales/{sale}', [SaleController::class, 'show']);
             Route::post('/sales/{sale}/revision', [SaleController::class, 'revise'])->middleware('throttle:10,1');
+            Route::get('/customer-returns', [CustomerReturnController::class, 'index']);
+            Route::get('/customer-returns/{return}', [CustomerReturnController::class, 'show']);
+            Route::get('/customer-returns/{return}/history', [CustomerReturnController::class, 'history']);
             Route::get('/sales/{sale}/return-eligibility', [CustomerReturnController::class, 'eligibility']);
             Route::post('/sales/{sale}/returns', [CustomerReturnController::class, 'store'])->middleware('throttle:10,1');
             Route::get('/payments', [PaymentController::class, 'index']);
