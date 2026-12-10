@@ -19,6 +19,7 @@
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="batches">उपलब्ध स्टॉक</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="purchases">खरीद</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="opening">ओपनिंग स्टॉक</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="adjustments">स्टॉक एडजस्टमेंट</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="movements">स्टॉक हिसाब</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="reconciliation">स्टॉक मिलान</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="suppliers">सप्लायर</button>
@@ -42,6 +43,20 @@
         </div>
         <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
         <div class="table-responsive" data-stock-documents></div>
+    </section>
+
+    <section class="content-card d-none" data-stock-panel="adjustments">
+        <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div><h2 class="h3 mb-0">मैनुअल स्टॉक एडजस्टमेंट</h2><p class="text-secondary mb-0 small">भौतिक स्टॉक मिलान के लिए मात्रा बढ़ाएँ या घटाएँ। हर बदलाव का कारण दर्ज होगा।</p></div>
+            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
+                <button class="btn btn-primary" type="button" data-adjustment-create><i class="ti ti-plus me-1"></i> नया एडजस्टमेंट</button>
+            @endcan
+        </div>
+        <div class="p-3 d-flex flex-wrap gap-2">
+            <select class="form-select" style="max-width:180px" data-adjustment-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
+            <button class="btn btn-outline-secondary" type="button" data-adjustment-refresh><i class="ti ti-refresh me-1"></i> रीफ्रेश</button>
+        </div>
+        <div class="table-responsive" data-stock-adjustments></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="opening">
