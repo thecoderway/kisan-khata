@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Modules\\Inventory\\Domain\\Services;
+namespace App\Modules\Inventory\Domain\Services;
 
-use App\\Modules\\Inventory\\Domain\\Models\\InventoryWriteOffDocument;
-use App\\Modules\\Inventory\\Domain\\Models\\Product;
-use App\\Modules\\Inventory\\Domain\\Models\\ProductBatch;
-use App\\Modules\\Inventory\\Domain\\Models\\StockMovement;
-use App\\Tenancy\\CurrentShop;
-use Carbon\\CarbonImmutable;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Modules\Inventory\Domain\Models\InventoryWriteOffDocument;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Tenancy\CurrentShop;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class InventoryWriteOffPostingService
@@ -64,7 +64,7 @@ class InventoryWriteOffPostingService
                 }
 
                 $quantity = (string) $item->getRawOriginal('quantity');
-                if (preg_match('/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', $quantity) !== 1 || (float) $quantity <= 0) {
+                if (preg_match('/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', $quantity) !== 1 || (float) $quantity <= 0) {
                     throw ValidationException::withMessages(['items' => 'मात्रा 3 दशमलव तक और शून्य से अधिक होनी चाहिए।']);
                 }
 
