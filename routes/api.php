@@ -101,7 +101,8 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::get('/sales', [SaleController::class, 'index']);
             Route::post('/sales', [SaleController::class, 'store'])->middleware('throttle:60,1');
             Route::get('/sales/{sale}', [SaleController::class, 'show']);
-            Route::post('/sales/{sale}/revision', [SaleController::class, 'revise'])->middleware('throttle:10,1');\n            Route::get('/sales/{sale}/return-eligibility', [CustomerReturnController::class, 'eligibility']);
+            Route::post('/sales/{sale}/revision', [SaleController::class, 'revise'])->middleware('throttle:10,1');
+            Route::get('/sales/{sale}/return-eligibility', [CustomerReturnController::class, 'eligibility']);
             Route::get('/payments', [PaymentController::class, 'index']);
             Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1');
             Route::get('/payments/{payment}', [PaymentController::class, 'show']);
