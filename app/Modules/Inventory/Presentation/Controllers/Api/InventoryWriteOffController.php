@@ -119,7 +119,7 @@ class InventoryWriteOffController extends Controller
             ],
             'items.*.batch_id' => [
                 'required', 'integer',
-                Rule::exists('product_batches', 'id')->where(fn ($query) => $query->where('shop_id', $shopId)->whereColumn('product_batches.product_id', 'products.id')),
+                Rule::exists('product_batches', 'id')->where(fn ($query) => $query->where('shop_id', $shopId)),
             ],
             'items.*.write_off_type' => ['required', Rule::in(['damage', 'expiry'])],
             'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\d{0,14})(?:\.\d{1,3})?$/', 'numeric', 'gt:0'],
