@@ -22,6 +22,7 @@ return new class extends Migration
                     'INTEREST_POSTING',
                     'CAPITALIZATION',
                     'REVERSAL',
+                    'CUSTOMER_RETURN',
                 ]);
             } else {
                 $table->string('transaction_type', 32);
@@ -73,7 +74,8 @@ return new class extends Migration
                      'PAYMENT_POSTING',
                      'INTEREST_POSTING',
                      'CAPITALIZATION',
-                     'REVERSAL'
+                     'REVERSAL',
+                     'CUSTOMER_RETURN'
                  ))"
             );
         }
