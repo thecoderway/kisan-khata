@@ -15,7 +15,9 @@ use LogicException;
 
 class CustomerReturnEligibilityService
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(
+        private readonly CurrentShop $currentShop,
+    ) {}
 
     /**
      * Return the locked-sale-independent limits used by both the form and posting service.
