@@ -415,7 +415,7 @@ class CustomerReturnApiTest extends TestCase
 
     public function test_return_date_before_sale_date_or_after_today_is_rejected(): void
     {
-        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
         Sanctum::actingAs($owner, ['app']);
 
         $beforeSale = $this->returnPayload($saleItem, $batch);
