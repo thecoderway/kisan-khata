@@ -152,6 +152,7 @@ class SaleController extends Controller
         $data = $request->validate([
             'description' => ['nullable', 'string', 'max:5000'],
             'reason' => ['required', 'string', 'max:500'],
+            'items_present' => ['sometimes', 'in:1'],
             'items' => ['sometimes', 'array', 'max:100'],
             'items.*.product_id' => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'regex:/^(?:0|[1-9]\\d{0,14})(?:\\.\\d{1,3})?$/', 'numeric', 'gt:0'],
