@@ -80,8 +80,9 @@ class InventorySupplierReturnPostingService
                     ->sum('sri.quantity');
 
                 $requested = (string) $item->getRawOriginal('quantity');
-                $remaining = (float) $purchaseItem->getRawOriginal('quantity') - (float) $alreadyReturned;
-                if ((float) $requested > $remaining + 0.0000001) {
+                $remaining = BigDecimal::of((string) $purchaseItem->getRawOriginal('quantity'))
+                    ->minus(BigDecimal::of($alreadyReturned));
+                if (BigDecimal::of($requested)->isGreaterThan($remaining)) {
                     throw ValidationException::withMessages(['items' => 'इस Purchase line की शेष लौटाने योग्य मात्रा से अधिक मात्रा दर्ज है।']);
                 }
 
