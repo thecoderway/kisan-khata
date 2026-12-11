@@ -102,6 +102,9 @@ class InventoryAdjustmentApiTest extends TestCase
         $this->assertSame('21.250', DB::table('product_batches')->where('id', $batchId)->value('remaining_qty'));
         $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('financial_transactions')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('ledger_entries')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('customer_accounts')->where('shop_id', $owner->shop_id)->count());
     }
 
     public function test_adjustment_can_create_new_batch_and_stock_only_enters_via_adjustment_movement(): void
