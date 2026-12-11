@@ -76,6 +76,9 @@ class InventoryWriteOffApiTest extends TestCase
         $this->assertSame(1, DB::table('stock_movements')->where('source_type', 'inventory_write_off')->where('movement_type', 'damage_out')->count());
         $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('financial_transactions')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('ledger_entries')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('customer_accounts')->where('shop_id', $owner->shop_id)->count());
     }
 
     public function test_expiry_write_off_requires_expired_batch_and_posts_expiry_movement(): void
