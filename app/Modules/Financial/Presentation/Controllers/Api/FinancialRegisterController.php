@@ -247,7 +247,7 @@ class FinancialRegisterController extends Controller
                     )
                 THEN 1 END) AS reversal_count,
             COALESCE(SUM(CASE WHEN p.payment_type = 'SALE_DAY_AUTO' THEN p.amount ELSE 0 END), 0) AS auto_settlements
-        ")->first();
+        ')->first();
 
         match ($filters['sort'] ?? 'date_desc') {
             'date_asc' => $query->orderBy('p.payment_date')->orderBy('p.id'),
@@ -273,7 +273,6 @@ class FinancialRegisterController extends Controller
             'auto_settlements' => $this->decimal($summaryRows->auto_settlements),
         ], $filters);
     }
-
 
     public function cashMovements(Request $request, CurrentShop $currentShop): JsonResponse
     {
@@ -304,14 +303,14 @@ class FinancialRegisterController extends Controller
                     $normal->where('p.payment_type', Payment::TYPE_NORMAL)->where('p.payment_method', 'CASH');
                 })->orWhere('p.payment_type', Payment::TYPE_SALE_DAY_AUTO);
             })
-            ->selectRaw("p.id AS id, p.payment_date AS movement_date, 'CASH_IN' AS direction, p.amount AS amount")
-            ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
+            ->selectRaw('p.id AS id, p.payment_date AS movement_date, \'CASH_IN\' AS direction, p.amount AS amount')
+            ->selectRaw('p.payment_number AS reference_number, s.sale_number AS sale_number')
             ->addSelect([
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 'c.village_code', 'p.description',
             ])
-            ->selectRaw("'PAYMENT' AS source_type");
+            ->selectRaw('\'PAYMENT\' AS source_type');
 
         $cashReversals = DB::table('payments as p')
             ->join('customers as c', function ($join): void {
@@ -327,14 +326,14 @@ class FinancialRegisterController extends Controller
             ->whereNotNull('p.posted_at')
             ->where('p.payment_type', Payment::TYPE_REVERSAL)
             ->where('p.payment_method', 'CASH')
-            ->selectRaw("p.id AS id, p.payment_date AS movement_date, 'CASH_OUT' AS direction, p.amount AS amount")
+            ->selectRaw('p.id AS id, p.payment_date AS movement_date, \'CASH_OUT\' AS direction, p.amount AS amount')
             ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
             ->addSelect([
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 'c.village_code', 'p.description',
             ])
-            ->selectRaw("'PAYMENT_REVERSAL' AS source_type");
+            ->selectRaw('\'PAYMENT_REVERSAL\' AS source_type');
 
         $cashRefunds = DB::table('customer_return_settlements as crs')
             ->join('customer_returns as cr', function ($join): void {
@@ -353,14 +352,14 @@ class FinancialRegisterController extends Controller
             ->where('crs.settlement_type', 'CASH_REFUND')
             ->where('cr.status', 'POSTED')
             ->whereNotNull('cr.posted_at')
-            ->selectRaw("cr.id AS id, cr.return_date AS movement_date, 'CASH_OUT' AS direction, crs.amount AS amount")
-            ->selectRaw("cr.return_number AS reference_number, s.sale_number AS sale_number")
+            ->selectRaw('cr.id AS id, cr.return_date AS movement_date, \'CASH_OUT\' AS direction, crs.amount AS amount')
+            ->selectRaw('cr.return_number AS reference_number, s.sale_number AS sale_number')
             ->addSelect([
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
                 'c.village_code', 'cr.reason as description',
             ])
-            ->selectRaw("'CUSTOMER_RETURN' AS source_type");
+            ->selectRaw('\'CUSTOMER_RETURN\' AS source_type');
 
         $movements = $cashReceipts->unionAll($cashReversals)->unionAll($cashRefunds);
         $query = DB::query()->fromSub($movements, 'cash_movements')
@@ -378,7 +377,7 @@ class FinancialRegisterController extends Controller
                 });
             });
 
-        $summary = (clone $query)->select([])->selectRaw("
+        $summary = (clone $query)->select([])->selectRaw('
             COUNT(*) AS movement_count,
             COALESCE(SUM(CASE WHEN direction = 'CASH_IN' THEN amount ELSE 0 END), 0) AS cash_in,
             COALESCE(SUM(CASE WHEN direction = 'CASH_OUT' THEN amount ELSE 0 END), 0) AS cash_out
@@ -394,6 +393,7 @@ class FinancialRegisterController extends Controller
 
         $cashIn = BigDecimal::of((string) $summary->cash_in);
         $cashOut = BigDecimal::of((string) $summary->cash_out);
+
         return $this->reportResponse($paginator, [
             'movement_count' => (int) $summary->movement_count,
             'cash_in' => $this->decimal($cashIn->__toString()),
