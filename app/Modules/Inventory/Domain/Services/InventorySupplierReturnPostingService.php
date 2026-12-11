@@ -9,6 +9,7 @@ use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\PurchaseItem;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
