@@ -77,6 +77,10 @@ class InventoryFinancialEndToEndRegressionTest extends TestCase
         $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")
             ->assertOk()->assertJsonPath('data.status', 'posted');
 
+        // HTTP middleware resolves and clears tenant context per request. Re-establish it
+        // before invoking application services directly in this integration test.
+        app(CurrentShop::class)->set($shop);
+
         $purchaseItem = DB::table('purchase_items')
             ->where('shop_id', $shop->getKey())
             ->where('purchase_id', $purchaseId)
