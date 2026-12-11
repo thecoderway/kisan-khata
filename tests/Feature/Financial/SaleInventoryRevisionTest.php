@@ -14,10 +14,10 @@ use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Auth\Access\AuthorizationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
