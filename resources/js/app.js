@@ -9,7 +9,10 @@ import { initialiseVillageFilter } from './village-filter';
 import { initialiseCustomerFilter, observeCustomerSelects } from './customer-filter.js';
 import { initialiseDatepickers } from './date-picker.js';
 if (document.querySelector('[data-inventory-workspace]')) import('./inventory-workspace.js');
-if (document.querySelector('[data-inventory-stock]')) import('./inventory-stock.js');
+if (document.querySelector('[data-inventory-stock]')) {
+    import('./inventory-stock.js');
+    import('./inventory-supplier-return.js');
+}
 
 document.querySelectorAll('[data-village-filter-search]').forEach((input) => {
     const select = document.getElementById(input.dataset.villageSelect || '');
