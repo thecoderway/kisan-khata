@@ -189,6 +189,7 @@ class InventorySupplierReturnController extends Controller
                 'reason' => $item->reason,
             ])->all();
         }
+
         return $result;
     }
 }
