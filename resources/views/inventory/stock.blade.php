@@ -24,6 +24,7 @@
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="movements">स्टॉक हिसाब</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="reconciliation">स्टॉक मिलान</button>
         <button class="btn btn-outline-secondary" type="button" data-stock-tab="suppliers">सप्लायर</button>
+        <button class="btn btn-outline-secondary" type="button" data-stock-tab="supplier-returns">सप्लायर वापसी</button>
         @can('create', App\Modules\Inventory\Domain\Models\Product::class)
             <button class="btn btn-outline-secondary" type="button" data-stock-tab="settings">सेटिंग</button>
         @endcan
@@ -94,6 +95,20 @@
         </div>
         <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" style="max-width:320px" type="search" placeholder="सप्लायर खोजें" data-supplier-search><select class="form-select" style="max-width:180px" data-supplier-status><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="all">सभी</option></select></div>
         <div class="table-responsive" data-stock-suppliers></div>
+    </section>
+
+    <section class="content-card d-none" data-stock-panel="supplier-returns">
+        <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h2 class="h3 mb-0">सप्लायर वापसी रजिस्टर</h2><p class="text-secondary mb-0 small">पोस्ट की गई Purchase के मूल बैच से ही माल वापस करें।</p></div>
+            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
+                <button type="button" class="btn btn-primary" data-supplier-return-create><i class="ti ti-plus me-1"></i> नई सप्लायर वापसी</button>
+            @endcan
+        </div>
+        <div class="p-3 d-flex flex-wrap gap-2">
+            <select class="form-select" style="max-width:180px" data-supplier-return-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
+            <button class="btn btn-outline-secondary" type="button" data-supplier-return-refresh><i class="ti ti-refresh me-1"></i> रीफ्रेश</button>
+        </div>
+        <div class="table-responsive" data-supplier-return-table></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="batches">
