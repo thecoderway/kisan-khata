@@ -53,7 +53,7 @@ return new class extends Migration
             $table->index(['shop_id', 'purchase_id', 'purchase_item_id'], 'inv_supplier_return_items_purchase_idx');
             $table->foreign('shop_id', 'inv_supplier_return_items_shop_fk')->references('id')->on('shops')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'inventory_supplier_return_document_id'], 'inv_supplier_return_items_document_fk')->references(['shop_id', 'id'])->on('inventory_supplier_return_documents')->restrictOnDelete()->restrictOnUpdate();
-            $table->foreign(['shop_id', 'purchase_id'], 'inv_supplier_return_items_purchase_fk')->references(['shop_id', 'id'])->on('purchases')->restrictOnDelete()->restrictOnUpdate();
+            $table->foreign(['shop_id', 'purchase_id'], 'inv_supplier_return_items_purchase_fk')->references(['shop_id', 'id'])->on('purchases')->restrictOnDelete()->restrictOnUpdate();\n            $table->foreign(['shop_id', 'purchase_item_id'], 'inv_supplier_return_items_purchase_item_fk')->references(['shop_id', 'id'])->on('purchase_items')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'product_id'], 'inv_supplier_return_items_product_fk')->references(['shop_id', 'id'])->on('products')->restrictOnDelete()->restrictOnUpdate();
             $table->foreign(['shop_id', 'product_id', 'batch_id'], 'inv_supplier_return_items_batch_product_fk')->references(['shop_id', 'product_id', 'id'])->on('product_batches')->restrictOnDelete()->restrictOnUpdate();
         });
