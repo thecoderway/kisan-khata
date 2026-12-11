@@ -1101,3 +1101,27 @@ Inventory Phases 3 and 4 are recorded as complete for their delivered scopes in 
 ### Inventory Phase 6 implementation progress (2026-12-11)
 
 The Phase 6 implementation is partially delivered on `main`. Exact-head CI passed on commit `c74eb01aeb17229156181970c7df9fb09203c2e4` (run [48708783816](https://github.com/thecoderway/kisan-khata/actions/runs/48708783816)). Adjustment and independent Damage/Expiry Write-off have API and workspace UI; Supplier Return has its backend/API but its register/form UI remains outstanding. Sale Revision regression coverage now includes authorization, Customer Return dependency, duplicate idempotency and cross-Shop Product rejection. Do not mark Phase 6 complete until Supplier Return UI, consolidated regression review and Product Owner browser acceptance are recorded.
+
+
+## 44. Inventory Phase 6 — Supplier Return UI and draft-save verification update (2026-12-11)
+
+This section supersedes the earlier Section 43 statement that Supplier Return was API/backend-only.
+
+**Verified repository baseline:** `main` at `67bf1c30818fbd79ec01af15c32bebcecfe7aaee`. Exact-head GitHub Actions CI run [48731937525](https://github.com/thecoderway/kisan-khata/actions/runs/48731937525) completed successfully. The Product Owner supplied local terminal evidence of a successful fast-forward sync (`main...origin/main = 0 0`) and successful Vite production build.
+
+### Updated delivered scope
+
+- Manual Stock Adjustment backend/API and Inventory workspace UI, including Draft save.
+- Independent Damage/Expiry Write-off backend/API and Inventory workspace UI, including Draft save.
+- Supplier Return backend/API, persistence, register/form UI and Draft save. The approved Purchase-only source rule and active-Supplier selection rule remain enforced.
+- The Product Owner manually confirmed all three Draft Save actions work.
+- Additional API regression assertions verify Stock Adjustment, Damage/Expiry Write-off and Supplier Return do not create or mutate `financial_transactions`, `ledger_entries` or `customer_accounts`.
+
+### Remaining acceptance boundary
+
+- The local production frontend build is confirmed; this does not substitute for the full local Laravel test suite or Pint. Exact-head CI is green.
+- Complete end-to-end browser acceptance of posting and history behavior remains pending; only the three Draft Save actions are explicitly confirmed by the Product Owner in this update.
+- Consolidated Inventory + Financial regression review remains pending, including Customer Return and Sale Revision interactions.
+- Phase 6 remains **IN PROGRESS** and is not declared complete.
+
+No production migration, production data mutation, deployment or release is claimed.
