@@ -21,6 +21,7 @@ use App\Modules\Inventory\Presentation\Controllers\Api\InventoryAdjustmentContro
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryDocumentController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryStockController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryWriteOffController;
+use App\Modules\Inventory\Presentation\Controllers\Api\InventorySupplierReturnController;
 use App\Modules\Inventory\Presentation\Controllers\Api\ProductController;
 use App\Modules\Inventory\Presentation\Controllers\Api\SupplierController;
 use App\Modules\Inventory\Presentation\Controllers\Api\UnitController;
@@ -94,7 +95,12 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::post('/inventory/write-offs', [InventoryWriteOffController::class, 'store']);
             Route::get('/inventory/write-offs/{writeOff}', [InventoryWriteOffController::class, 'show']);
             Route::put('/inventory/write-offs/{writeOff}', [InventoryWriteOffController::class, 'update']);
-            Route::post('/inventory/write-offs/{writeOff}/post', [InventoryWriteOffController::class, 'post']);\n            Route::get('/inventory/supplier-returns', [InventorySupplierReturnController::class, 'index']);\n            Route::post('/inventory/supplier-returns', [InventorySupplierReturnController::class, 'store']);\n            Route::get('/inventory/supplier-returns/{supplierReturn}', [InventorySupplierReturnController::class, 'show']);\n            Route::put('/inventory/supplier-returns/{supplierReturn}', [InventorySupplierReturnController::class, 'update']);\n            Route::post('/inventory/supplier-returns/{supplierReturn}/post', [InventorySupplierReturnController::class, 'post']);
+            Route::post('/inventory/write-offs/{writeOff}/post', [InventoryWriteOffController::class, 'post']);
+            Route::get('/inventory/supplier-returns', [InventorySupplierReturnController::class, 'index']);
+            Route::post('/inventory/supplier-returns', [InventorySupplierReturnController::class, 'store']);
+            Route::get('/inventory/supplier-returns/{supplierReturn}', [InventorySupplierReturnController::class, 'show']);
+            Route::put('/inventory/supplier-returns/{supplierReturn}', [InventorySupplierReturnController::class, 'update']);
+            Route::post('/inventory/supplier-returns/{supplierReturn}/post', [InventorySupplierReturnController::class, 'post']);
             Route::get('/inventory/opening-stocks', [InventoryDocumentController::class, 'openingStocks']);
             Route::post('/inventory/opening-stocks', [InventoryDocumentController::class, 'createOpeningStock']);
             Route::get('/inventory/opening-stocks/{openingStock}', [InventoryDocumentController::class, 'showOpeningStock']);
