@@ -248,6 +248,7 @@ if (root) {
         const itemHtml = [];
         for (const item of items) itemHtml.push(await writeOffItemMarkup(item));
         stockSaveButton?.classList.remove('d-none');
+        stockSaveButton?.setAttribute('form', 'inventory-writeoff-form');
         stockSaveButton.textContent = 'Draft सेव करें';
         drawerContent.innerHTML = '<form id="inventory-writeoff-form" class="d-grid gap-3">' +
             '<div><label class="form-label">Write-off तारीख *</label><input class="form-control" type="date" name="write_off_date" required value="'+esc(doc?.write_off_date || today())+'"></div>' +
@@ -306,6 +307,7 @@ if (root) {
         const itemHtml = [];
         for (const item of items) itemHtml.push(await adjustmentItemMarkup(item));
         stockSaveButton?.classList.remove('d-none');
+        stockSaveButton?.setAttribute('form', 'inventory-adjustment-form');
         stockSaveButton.textContent = 'Draft सेव करें';
         drawerContent.innerHTML = '<form id="inventory-adjustment-form" class="d-grid gap-3">' +
             '<div class="row g-3"><div class="col-md-6"><label class="form-label">एडजस्टमेंट तारीख *</label><input class="form-control" type="date" name="adjustment_date" required value="'+esc(doc?.adjustment_date || today())+'"></div>' +
