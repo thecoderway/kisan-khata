@@ -1,7 +1,7 @@
 # Inventory Phase 6 — Returns, Adjustments and Old Sale Revision
 
 **Status:** Product Owner-approved specification; implementation partially delivered and CI-verified as of 2026-12-11  
-**Baseline:** `main` at `6ab6c7e366bd15ce1be39716cf09fc6b3101bd8f`  
+**Baseline:** `main` at `67bf1c30818fbd79ec01af15c32bebcecfe7aaee`  
 **Workstream:** Inventory Initiative (separate from official roadmap phase numbering)  
 **Date:** 2026-12-10
 
@@ -148,20 +148,20 @@ Update the roadmap and Project Status only when the relevant scope is actually i
 
 ## 11. Implementation progress — 2026-12-11
 
-**Status: PARTIALLY IMPLEMENTED; not a Phase 6 closeout.** The following scope is present on `main` and the Product Owner confirmed the exact-head CI green on commit `c74eb01aeb17229156181970c7df9fb09203c2e4` (Laravel CI run [48708783816](https://github.com/thecoderway/kisan-khata/actions/runs/48708783816)).
+**Status: PARTIALLY IMPLEMENTED; not a Phase 6 closeout.** The following scope is present on `main` at `67bf1c30818fbd79ec01af15c32bebcecfe7aaee`. Exact-head GitHub Actions CI run [48731937525](https://github.com/thecoderway/kisan-khata/actions/runs/48731937525) completed successfully. The Product Owner also confirmed locally that all three Draft Save actions work and supplied a successful fast-forward sync (`0 0`) and Vite production build on this baseline.
 
 ### Delivered and CI-verified
 
 - Manual Stock Adjustment API and Inventory workspace UI: existing-Batch increase, new Adjustment Batch increase, decrease, draft/post workflow and audited stock movements.
 - Independent Damage/Expiry Write-off API and Inventory workspace UI, with separate movement types and posting workflow.
-- Supplier Return API and persistence: Purchase-batch-only eligibility, posted Purchase provenance, matching Supplier, active Supplier requirement for new returns, and stock-only posting with no Supplier payable/payment or Financial ledger entries.
+- Supplier Return API, persistence and Inventory workspace register/form UI: Purchase-batch-only eligibility, posted Purchase provenance, matching Supplier, active Supplier requirement for new returns, and stock-only posting with no Supplier payable/payment or Financial ledger entries.
+- All three draft-save controls were manually confirmed by the Product Owner: Stock Adjustment, Damage/Expiry Write-off and Supplier Return.
 - Sale Revision regression coverage for rejected empty product-line revision, Owner-only authorization (Manager/Staff denied), Customer Return dependency, duplicate idempotency retry, and cross-Shop Product rejection.
 - Existing Sale Revision implementation remains limited to Product-line corrections and compensating stock movements; financial Sale amount/date, Payment, allocation, Customer Ledger and late-fee/interest logic remain outside this workstream.
 
 ### Remaining work / acceptance boundary
 
-- Supplier Return is API/backend-only at this point; a dedicated Supplier Return register/form and Inventory workspace UI are not present in the current stock-management view.
-- Run the consolidated Inventory + Financial regression review after remaining UI work.
-- Product Owner browser acceptance for the new adjustment, write-off and Supplier Return workflows is not recorded by this entry.
+- Run the consolidated Inventory + Financial regression review across Customer Return, Sale Revision, Stock Adjustment, Damage/Expiry Write-off and Supplier Return.
+- Product Owner acceptance of complete end-to-end posting workflows (beyond the confirmed Draft Save actions) remains pending.
 - Phase 6 must remain **IN PROGRESS** until the Supplier Return UI, consolidated regression review and Product Owner acceptance are complete.
 - No production migration, production data mutation, deployment or release is claimed.
