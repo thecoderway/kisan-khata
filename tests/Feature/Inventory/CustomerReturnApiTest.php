@@ -289,6 +289,65 @@ class CustomerReturnApiTest extends TestCase
             ->assertJsonPath('data.cash_refund_available', '800.00');
     }
 
+
+    public function test_cash_movement_register_lists_cash_refunds_as_cash_out_without_duplicating_payment_receipts(): void
+    {
+        [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_PAID);
+        Sanctum::actingAs($owner, ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['return_date'] = '2026-11-03';
+        $payload['return_amount'] = '200.00';
+        $payload['cash_refund_amount'] = '200.00';
+        $payload['credit_adjustment_amount'] = '0.00';
+
+        $posted = $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'cash-movement-return-001',
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/registers/cash-movements?from=2026-11-03&to=2026-11-03')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('summary.cash_in', '0.00')
+            ->assertJsonPath('summary.cash_out', '200.00')
+            ->assertJsonPath('summary.net_cash_movement', '-200.00')
+            ->assertJsonPath('data.0.direction', 'CASH_OUT')
+            ->assertJsonPath('data.0.source_type', 'CUSTOMER_RETURN')
+            ->assertJsonPath('data.0.reference_number', $posted->json('data.return_number'))
+            ->assertJsonPath('data.0.sale_number', $sale->sale_number)
+            ->assertJsonPath('data.0.amount', '200.00');
+
+        $this->getJson('/api/v1/registers/payments')
+            ->assertOk()
+            ->assertJsonMissing(['payment_number' => $posted->json('data.return_number')]);
+
+        $this->assertDatabaseHas('customer_return_settlements', [
+            'shop_id' => $shop->getKey(),
+            'customer_return_id' => $posted->json('data.id'),
+            'settlement_type' => 'CASH_REFUND',
+            'amount' => '200.00',
+        ]);
+    }
+
+    public function test_credit_adjustment_is_not_reported_as_cash_out(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_UNPAID);
+        Sanctum::actingAs($owner, ['app']);
+        $payload = $this->returnPayload($saleItem, $batch);
+        $payload['return_date'] = '2026-11-04';
+        $payload['return_amount'] = '200.00';
+        $payload['cash_refund_amount'] = '0.00';
+        $payload['credit_adjustment_amount'] = '200.00';
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $payload, [
+            'Idempotency-Key' => 'cash-movement-credit-001',
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/registers/cash-movements?from=2026-11-04&to=2026-11-04')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonPath('summary.cash_out', '0.00');
+    }
+
     public function test_split_saleable_and_damaged_dispositions_only_restore_saleable_stock(): void
     {
         [$shop, , , , $batch, $sale, $saleItem] = $this->makeSaleContext();
