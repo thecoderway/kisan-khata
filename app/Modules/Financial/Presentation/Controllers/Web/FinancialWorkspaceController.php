@@ -16,7 +16,7 @@ class FinancialWorkspaceController extends Controller
 {
     public function __invoke(string $section): View
     {
-        abort_unless(in_array($section, ['sales', 'payments', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'], true), 404);
+        abort_unless(in_array($section, ['sales', 'payments', 'cash-movements', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'], true), 404);
 
         if (in_array($section, ['interest', 'interest-history', 'reconciliation', 'audit'], true)) {
             abort_unless(auth()->user()->role === User::ROLE_OWNER, 403);
@@ -29,7 +29,7 @@ class FinancialWorkspaceController extends Controller
 
         if ($section === 'sales') {
             Gate::authorize('viewAny', Sale::class);
-        } elseif ($section === 'payments') {
+        } elseif (in_array($section, ['payments', 'cash-movements'], true)) {
             Gate::authorize('viewAny', Payment::class);
         } elseif ($section === 'ledger') {
             Gate::authorize('viewAny', Customer::class);
