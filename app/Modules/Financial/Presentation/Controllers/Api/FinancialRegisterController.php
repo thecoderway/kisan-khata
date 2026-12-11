@@ -247,7 +247,7 @@ class FinancialRegisterController extends Controller
                     )
                 THEN 1 END) AS reversal_count,
             COALESCE(SUM(CASE WHEN p.payment_type = 'SALE_DAY_AUTO' THEN p.amount ELSE 0 END), 0) AS auto_settlements
-        ')->first();
+        ")->first();
 
         match ($filters['sort'] ?? 'date_desc') {
             'date_asc' => $query->orderBy('p.payment_date')->orderBy('p.id'),
