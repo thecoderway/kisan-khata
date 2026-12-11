@@ -299,8 +299,11 @@ class FinancialRegisterController extends Controller
             })
             ->where('p.shop_id', $shopId)
             ->whereNotNull('p.posted_at')
-            ->whereIn('p.payment_type', [Payment::TYPE_NORMAL, Payment::TYPE_SALE_DAY_AUTO])
-            ->where('p.payment_method', 'CASH')
+            ->where(function (Builder $builder): void {
+                $builder->where(function (Builder $normal): void {
+                    $normal->where('p.payment_type', Payment::TYPE_NORMAL)->where('p.payment_method', 'CASH');
+                })->orWhere('p.payment_type', Payment::TYPE_SALE_DAY_AUTO);
+            })
             ->selectRaw("p.id AS id, p.payment_date AS movement_date, 'CASH_IN' AS direction, p.amount AS amount")
             ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
             ->addSelect([
