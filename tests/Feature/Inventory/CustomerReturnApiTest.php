@@ -289,7 +289,6 @@ class CustomerReturnApiTest extends TestCase
             ->assertJsonPath('data.cash_refund_available', '800.00');
     }
 
-
     public function test_cash_movement_register_lists_cash_refunds_as_cash_out_without_duplicating_payment_receipts(): void
     {
         [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_PAID);
