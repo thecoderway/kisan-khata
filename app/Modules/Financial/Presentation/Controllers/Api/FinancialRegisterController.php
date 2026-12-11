@@ -327,7 +327,7 @@ class FinancialRegisterController extends Controller
             ->where('p.payment_type', Payment::TYPE_REVERSAL)
             ->where('p.payment_method', 'CASH')
             ->selectRaw('p.id AS id, p.payment_date AS movement_date, \'CASH_OUT\' AS direction, p.amount AS amount')
-            ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
+            ->selectRaw('p.payment_number AS reference_number, s.sale_number AS sale_number')
             ->addSelect([
                 'c.id as customer_id', 'c.name_original as customer_name',
                 'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
