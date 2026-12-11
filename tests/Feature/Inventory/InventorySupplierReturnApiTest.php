@@ -105,6 +105,8 @@ class InventorySupplierReturnApiTest extends TestCase
         $this->assertSame(0, DB::table('payments')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('sales')->where('shop_id', $owner->shop_id)->count());
         $this->assertSame(0, DB::table('financial_transactions')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('ledger_entries')->where('shop_id', $owner->shop_id)->count());
+        $this->assertSame(0, DB::table('customer_accounts')->where('shop_id', $owner->shop_id)->count());
     }
 
     public function test_return_rejects_purchase_supplier_mismatch_and_ineligible_batch_origins(): void
