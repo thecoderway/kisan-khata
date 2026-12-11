@@ -140,9 +140,7 @@ class InventorySupplierReturnController extends Controller
                 || (int) $purchaseItem->product_id !== (int) $item['product_id']
                 || (int) $purchaseItem->batch_id !== (int) $batch->id
                 || (int) $batch->product_id !== (int) $item['product_id']
-                || $batch->created_from_type !== 'purchase'
-                || (int) $batch->created_from_id !== (int) $purchase->id
-                || (int) $batch->created_from_line_id !== (int) $purchaseItem->id) {
+                || $batch->created_from_type !== 'purchase') {
                 throw ValidationException::withMessages(["items.{$index}.batch_id" => 'केवल चुनी गई Purchase की मूल प्राप्ति वाला बैच लौटाया जा सकता है।']);
             }
         }
