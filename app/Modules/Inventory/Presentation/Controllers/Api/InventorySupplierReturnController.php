@@ -44,7 +44,7 @@ class InventorySupplierReturnController extends Controller
         $validated = $this->validatePayload($request);
         $document = DB::transaction(function () use ($request, $validated, $numbers): InventorySupplierReturnDocument {
             $supplier = Supplier::query()->whereKey($validated['supplier_id'])->lockForUpdate()->firstOrFail();
-            if (! $supplier->is_active) {
+            if ($supplier->is_active === false) {
                 throw ValidationException::withMessages(['supplier_id' => 'नया Supplier Return केवल सक्रिय Supplier के लिए बनाया जा सकता है।']);
             }
             $document = InventorySupplierReturnDocument::query()->create([
@@ -134,8 +134,8 @@ class InventorySupplierReturnController extends Controller
             $purchase = DB::table('purchases')->where('shop_id', $shopId)->where('id', $item['purchase_id'])->first();
             $purchaseItem = DB::table('purchase_items')->where('shop_id', $shopId)->where('id', $item['purchase_item_id'])->first();
             $batch = DB::table('product_batches')->where('shop_id', $shopId)->where('id', $item['batch_id'])->first();
-            if (! $purchase || (int) $purchase->supplier_id !== (int) $validated['supplier_id']
-                || ! $purchaseItem || ! $batch
+            if ($purchase === null || (int) $purchase->supplier_id !== (int) $validated['supplier_id']
+                || $purchaseItem === null || $batch === null
                 || (int) $purchaseItem->purchase_id !== (int) $purchase->id
                 || (int) $purchaseItem->product_id !== (int) $item['product_id']
                 || (int) $purchaseItem->batch_id !== (int) $batch->id
@@ -144,6 +144,7 @@ class InventorySupplierReturnController extends Controller
                 throw ValidationException::withMessages(["items.{$index}.batch_id" => 'केवल चुनी गई Purchase की मूल प्राप्ति वाला बैच लौटाया जा सकता है।']);
             }
         }
+
         return $validated;
     }
 
