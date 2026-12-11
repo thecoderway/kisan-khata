@@ -67,6 +67,7 @@ if (root) {
         const itemRows = [];
         for (const item of (doc?.items || [{}])) itemRows.push(await itemMarkup(item, supplierId));
         saveButton?.classList.remove('d-none');
+        saveButton?.setAttribute('form', 'inventory-supplier-return-form');
         saveButton.textContent = 'Draft सेव करें';
         content.innerHTML = '<form id="inventory-supplier-return-form" class="d-grid gap-3">' +
             '<div class="row g-3"><div class="col-md-6"><label class="form-label">सक्रिय सप्लायर *</label><select class="form-select" name="supplier_id" required>'+supplierOptions+'</select><div class="form-hint">नया Return केवल सक्रिय सप्लायर के लिए बनाया जा सकता है।</div></div>' +
