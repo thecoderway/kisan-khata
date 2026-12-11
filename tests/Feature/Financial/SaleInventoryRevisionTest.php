@@ -251,6 +251,109 @@ class SaleInventoryRevisionTest extends TestCase
         $this->assertSame(1, $sale->items()->count());
     }
 
+    public function test_replaying_same_sale_revision_idempotency_key_does_not_duplicate_stock_movements(): void
+    {
+        [$shop, $owner, $customer, $product] = $this->makeProductSaleContext();
+        $batch = $this->receiveBatch($product, $owner, 'REVISION-IDEMPOTENCY-BATCH', '8.000', '2027-01-01', 7005);
+
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'),
+            '800.00',
+            'Idempotent inventory revision',
+            'sale-inventory-revision-idempotency-post-001',
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+        $lineageKey = $sale->items()->firstOrFail()->lineage_key;
+        $service = app(SaleRevisionService::class);
+        $items = [[
+            'product_id' => $product->getKey(),
+            'quantity' => '3.000',
+            'lineage_key' => $lineageKey,
+        ]];
+
+        $first = $service->reviseDescription(
+            $owner,
+            $sale,
+            $sale->description,
+            'एक ही अनुरोध दोबारा भेजने की जाँच',
+            'sale-inventory-revision-idempotency-001',
+            $items,
+        );
+        $movementCount = StockMovement::query()->where('shop_id', $shop->getKey())->count();
+
+        $replayed = $service->reviseDescription(
+            $owner,
+            $sale,
+            $sale->description,
+            'एक ही अनुरोध दोबारा भेजने की जाँच',
+            'sale-inventory-revision-idempotency-001',
+            $items,
+        );
+
+        $this->assertSame($first->getKey(), $replayed->getKey());
+        $this->assertSame(1, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame($movementCount, StockMovement::query()->where('shop_id', $shop->getKey())->count());
+        $this->assertSame('5.000', $batch->fresh()->remaining_qty);
+    }
+
+    public function test_sale_revision_rejects_a_product_from_another_shop_without_stock_changes(): void
+    {
+        [$shop, $owner, $customer, $product] = $this->makeProductSaleContext();
+        $batch = $this->receiveBatch($product, $owner, 'REVISION-CROSS-SHOP-BATCH', '8.000', '2027-01-01', 7006);
+
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'),
+            '800.00',
+            'Cross-shop inventory revision',
+            'sale-inventory-revision-cross-shop-post-001',
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+
+        $otherShop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
+        app(CurrentShop::class)->set($otherShop);
+        $otherUnitId = (int) DB::table('units')
+            ->where('shop_id', $otherShop->getKey())
+            ->where('unit_code', 'kg')
+            ->value('id');
+        $foreignProduct = Product::query()->create([
+            'name' => 'दूसरी दुकान का उत्पाद',
+            'unit_id' => $otherUnitId,
+            'selling_price' => '275.50',
+            'expiry_applicable' => false,
+        ]);
+        app(CurrentShop::class)->set($shop);
+
+        $movementCount = StockMovement::query()->where('shop_id', $shop->getKey())->count();
+
+        try {
+            app(SaleRevisionService::class)->reviseDescription(
+                $owner,
+                $sale,
+                $sale->description,
+                'दूसरी दुकान का उत्पाद जोड़ने का प्रयास',
+                'sale-inventory-revision-cross-shop-001',
+                [[
+                    'product_id' => $foreignProduct->getKey(),
+                    'quantity' => '3.000',
+                ]],
+            );
+            $this->fail('A Sale revision must reject products owned by another Shop.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame($movementCount, StockMovement::query()->where('shop_id', $shop->getKey())->count());
+        $this->assertSame('3.000', $batch->fresh()->remaining_qty);
+        $this->assertSame(1, $sale->items()->where('revision_number', 0)->count());
+    }
+
     /**
      * @return array{Shop, User, Customer, Product}
      */
