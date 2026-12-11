@@ -517,6 +517,8 @@ class CustomerReturnApiTest extends TestCase
             'Idempotency-Key' => 'customer-return-blocks-sale-revision-001',
         ])->assertCreated();
 
+        app(CurrentShop::class)->set($sale->shop);
+
         $this->expectException(ConflictHttpException::class);
 
         app(SaleRevisionService::class)->reviseDescription(
