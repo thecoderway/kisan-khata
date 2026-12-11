@@ -59,8 +59,10 @@ class InventorySupplierReturnController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
             $this->replaceItems($document, $validated['items']);
+
             return $document->load(['supplier', 'items.product.unit', 'items.batch', 'items.purchase']);
         }, 3);
+
         return response()->json(['data' => $this->data($document, true)], 201);
     }
 
@@ -70,6 +72,7 @@ class InventorySupplierReturnController extends Controller
         $document = InventorySupplierReturnDocument::query()
             ->with(['supplier', 'items.product.unit', 'items.batch', 'items.purchase', 'creator', 'poster'])
             ->findOrFail($supplierReturn);
+
         return response()->json(['data' => $this->data($document, true)]);
     }
 
@@ -95,8 +98,10 @@ class InventorySupplierReturnController extends Controller
             ])->save();
             $document->items()->get()->each(fn (InventorySupplierReturnItem $item) => $item->delete());
             $this->replaceItems($document, $validated['items']);
+
             return $document->load(['supplier', 'items.product.unit', 'items.batch', 'items.purchase', 'creator', 'poster']);
         }, 3);
+
         return response()->json(['data' => $this->data($document, true)]);
     }
 
