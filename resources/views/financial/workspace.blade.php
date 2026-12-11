@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'मिलान' : 'वित्तीय ऑडिट'))))))
+@section('title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'cash-movements' ? 'नकद आवक-जावक' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'मिलान' : 'वित्तीय ऑडिट')))))))
 @section('page-title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'लेखा मिलान' : 'वित्तीय ऑडिट'))))))
 
 @section('content')
@@ -8,6 +8,7 @@
     $labels = [
         'sales' => ['बिक्री रजिस्टर', 'दुकान की सभी पोस्ट की गई बिक्री देखें और नई बिक्री दर्ज करें।'],
         'payments' => ['जमा रजिस्टर', 'ग्राहकों से प्राप्त भुगतान और उनकी स्थिति देखें।'],
+        'cash-movements' => ['नकद आवक-जावक रजिस्टर', 'नकद प्राप्ति, भुगतान रिवर्सल और ग्राहक वापसी की नकद निकासी देखें।'],
         'ledger' => ['ग्राहक खाता-बही', 'ग्राहक चुनकर मूलधन और लेट फीस (लेट फीस) का चलता शेष देखें।'],
         'interest' => ['लेट फीस की सेटिंग', 'दुकान की प्रभावी तिथि से लागू लेट फीस नीति और ग्राहक विशेष दरें नियंत्रित करें।'],
         'interest-history' => ['लेट फीस गणना का इतिहास', 'ग्राहक चुनकर पहले की गई लेट फीस गणनाओं और उनके पूरे विवरण देखें।'],
@@ -74,7 +75,7 @@
             </div>
         </div>
     @endif
-    @if (in_array($section, ['sales', 'payments'], true))
+    @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
         <form id="financial-filters" class="financial-toolbar" role="search">
             <div class="financial-filter-grid">
                 <div class="financial-search-field">
@@ -114,7 +115,7 @@
                 </div>
                 @if ($section === 'sales')
                     <div><label class="form-label" for="financial-status">भुगतान स्थिति</label><select class="form-select" id="financial-status" name="payment_status"><option value="">सभी स्थितियाँ</option><option value="UNPAID">उधार</option><option value="PARTIALLY_PAID">आंशिक जमा</option><option value="PAID">जमा पूर्ण</option></select></div>
-                @else
+                @elseif ($section === 'payments')
                     <div><label class="form-label" for="financial-method">भुगतान माध्यम</label><select class="form-select" id="financial-method" name="payment_method"><option value="">सभी माध्यम</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select></div>
                 @endif
                 <div><label class="form-label" for="financial-sort">क्रम</label><select class="form-select" id="financial-sort" name="sort"><option value="date_desc">नई तारीख पहले</option><option value="date_asc">पुरानी तारीख पहले</option><option value="amount_desc">बड़ी राशि पहले</option><option value="amount_asc">छोटी राशि पहले</option></select></div>
@@ -159,7 +160,7 @@
             </div>
         </div>
     @endif
-    @if (in_array($section, ['sales', 'payments'], true))
+    @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
         <div id="financial-summary" class="p-3 border-bottom" aria-live="polite">
             <div class="text-secondary small">सारांश लोड हो रहा है…</div>
         </div>
