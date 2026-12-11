@@ -516,6 +516,30 @@ const loadPayments = async (signal) => {
     }));
     renderPagination(payload.meta);
 };
+
+const renderCashMovementsSummary = (summary) => {
+    if (!summaryRoot) return;
+    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">' +
+        summaryCard('कुल नकद आवक', money(summary.cash_in), 'नकद माध्यम से पोस्ट की गई जमा') +
+        summaryCard('कुल नकद जावक', money(summary.cash_out), 'भुगतान रिवर्सल और ग्राहक नकद वापसी') +
+        summaryCard('शुद्ध नकद बदलाव', money(summary.net_cash_movement), (summary.movement_count || 0) + ' नकद प्रविष्टियाँ') +
+        '</div><p class="text-secondary small mb-0 mt-2">उधारी समायोजन नकद जावक में शामिल नहीं है।</p>';
+};
+const loadCashMovements = async (signal) => {
+    const payload = await request('/registers/cash-movements?' + reportQuery().toString(), { signal });
+    renderCashMovementsSummary(payload.summary || {});
+    renderTable(['तारीख', 'प्रकार', 'ग्राहक', 'राशि', 'संदर्भ', 'संबंधित बिक्री', 'विवरण'], (payload.data || []).map((movement) => [
+        date(movement.movement_date),
+        '<span class="badge bg-' + (movement.direction === 'CASH_IN' ? 'success' : 'danger') + '-lt">' + (movement.direction === 'CASH_IN' ? 'नकद आवक' : 'नकद जावक') + '</span>' +
+            '<div class="text-secondary small">' + (movement.source_type === 'CUSTOMER_RETURN' ? 'ग्राहक वापसी' : movement.source_type === 'PAYMENT_REVERSAL' ? 'जमा रिवर्सल' : 'नकद जमा') + '</div>',
+        esc(movement.customer_name_hi || movement.customer_name || '—'),
+        '<strong class="' + (movement.direction === 'CASH_IN' ? 'text-success' : 'text-danger') + '">' + (movement.direction === 'CASH_IN' ? '+' : '−') + money(movement.amount) + '</strong>',
+        esc(movement.reference_number || '—'),
+        esc(movement.sale_number || '—'),
+        esc(movement.description || '—'),
+    ]));
+    renderPagination(payload.meta);
+};
 const loadLedger = async (signal) => {
     const id = document.getElementById('financial-customer')?.value;
     if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>उस ग्राहक की खाता-बही देखने के लिए ऊपर से चयन करें।</p></div>'; return; }
@@ -805,7 +829,7 @@ const loadAudit = async (signal) => {
     ]));
     renderPagination(payload.meta);
 };
-const loaders = { sales: loadSales, payments: loadPayments, ledger: loadLedger, interest: loadInterest, 'interest-history': loadInterestHistory, reconciliation: loadReconciliation, audit: loadAudit };
+const loaders = { sales: loadSales, payments: loadPayments, 'cash-movements': loadCashMovements, ledger: loadLedger, interest: loadInterest, 'interest-history': loadInterestHistory, reconciliation: loadReconciliation, audit: loadAudit };
 
 const currentReportFilters = () => {
     const params = reportQuery();
