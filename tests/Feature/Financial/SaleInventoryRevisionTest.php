@@ -16,6 +16,8 @@ use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -157,6 +159,96 @@ class SaleInventoryRevisionTest extends TestCase
             'quantity' => '3.000',
             'lineage_key' => $originalItem->lineage_key,
         ]);
+    }
+
+    public function test_revision_cannot_remove_every_product_or_change_financial_sale_amount(): void
+    {
+        [$shop, $owner, $customer, $product] = $this->makeProductSaleContext();
+        $batch = $this->receiveBatch($product, $owner, 'REVISION-EMPTY-BATCH', '8.000', '2027-01-01', 7003);
+
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'),
+            '800.00',
+            'Sale must retain a product value at least equal to its financial amount',
+            'sale-inventory-revision-empty-post-001',
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+
+        $movementCount = StockMovement::query()->where('shop_id', $shop->getKey())->count();
+
+        try {
+            app(SaleRevisionService::class)->reviseDescription(
+                $owner,
+                $sale,
+                $sale->description,
+                'गलती से सभी उत्पाद हटाने का प्रयास',
+                'sale-inventory-revision-empty-001',
+                [],
+            );
+            $this->fail('A revision that removes every item must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertSame(1, $sale->items()->where('revision_number', 0)->count());
+        $this->assertSame(0, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame($movementCount, StockMovement::query()->where('shop_id', $shop->getKey())->count());
+        $this->assertSame('3.000', $batch->fresh()->remaining_qty);
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->getKey(),
+            'amount' => '800.00',
+            'product_total' => '1377.50',
+        ]);
+    }
+
+    public function test_manager_and_staff_cannot_initiate_sale_revisions(): void
+    {
+        [$shop, $owner, $customer, $product] = $this->makeProductSaleContext();
+        $batch = $this->receiveBatch($product, $owner, 'REVISION-AUTH-BATCH', '8.000', '2027-01-01', 7004);
+
+        $sale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-11-01'),
+            '800.00',
+            'Authorization revision sale',
+            'sale-inventory-revision-auth-post-001',
+            [['product_id' => $product->getKey(), 'quantity' => '5.000']],
+        );
+
+        foreach ([User::ROLE_MANAGER, User::ROLE_STAFF] as $index => $role) {
+            $actor = User::factory()->create([
+                'shop_id' => $shop->getKey(),
+                'role' => $role,
+                'is_active' => true,
+            ]);
+
+            try {
+                app(SaleRevisionService::class)->reviseDescription(
+                    $actor,
+                    $sale,
+                    $sale->description,
+                    'अनधिकृत बिक्री संशोधन प्रयास',
+                    'sale-inventory-revision-auth-'.$index,
+                    [[
+                        'product_id' => $product->getKey(),
+                        'quantity' => '4.000',
+                        'lineage_key' => $sale->items()->firstOrFail()->lineage_key,
+                    ]],
+                );
+                $this->fail('Only an active Owner may revise a Sale.');
+            } catch (AuthorizationException) {
+                $this->assertTrue(true);
+            }
+        }
+
+        $this->assertSame(1, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame('3.000', $batch->fresh()->remaining_qty);
+        $this->assertSame(1, $sale->items()->count());
     }
 
     /**
