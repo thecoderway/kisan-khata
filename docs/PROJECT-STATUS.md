@@ -1002,3 +1002,26 @@ Delivered:
 - Phase 6 is **IN PROGRESS**, not complete.
 
 No production migration, production data mutation, deployment or release is claimed by this status update.
+
+
+## 44. Inventory Phase 6 — Supplier Return UI and draft-save verification update (2026-12-11)
+
+This update supersedes the earlier Section 43 statement that Supplier Return register/form UI was missing.
+
+**Verified repository baseline:** `main` at `67bf1c30818fbd79ec01af15c32bebcecfe7aaee`. Exact-head GitHub Actions CI run [48731937525](https://github.com/thecoderway/kisan-khata/actions/runs/48731937525) completed successfully. The Product Owner supplied local terminal evidence confirming fast-forward synchronization (`main...origin/main = 0 0`) and successful `docker compose exec frontend npm run build`.
+
+### Current delivered scope
+
+- Manual Stock Adjustment backend/API and Inventory workspace UI, including Draft Save.
+- Independent Damage/Expiry Write-off backend/API and Inventory workspace UI, including Draft Save.
+- Supplier Return backend/API, persistence, register/form UI and Draft Save. Supplier Return remains restricted to posted Purchase batches whose Supplier matches the return Supplier; inactive Suppliers cannot be newly selected.
+- Product Owner manually confirmed all three Draft Save actions work.
+- Regression assertions cover the absence of new `financial_transactions`, `ledger_entries` and `customer_accounts` effects for Stock Adjustment, Damage/Expiry Write-off and Supplier Return.
+
+### Remaining work
+
+- Consolidated Inventory + Financial regression review remains pending, including Customer Return, Sale Revision and all Phase 6 stock documents.
+- End-to-end Product Owner acceptance of posting, history and reconciliation behavior remains pending; only Draft Save behavior is explicitly confirmed in this update.
+- Phase 6 remains **IN PROGRESS**, not complete.
+
+No production migration, production data mutation, deployment or release is claimed.
