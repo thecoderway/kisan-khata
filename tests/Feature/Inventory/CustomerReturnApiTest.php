@@ -508,6 +508,26 @@ class CustomerReturnApiTest extends TestCase
         return [$shop, $owner, $customer, $product, $batch->fresh(), $sale, $saleItem];
     }
 
+    public function test_posted_customer_return_blocks_later_sale_revision(): void
+    {
+        [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', $this->returnPayload($saleItem, $batch), [
+            'Idempotency-Key' => 'customer-return-blocks-sale-revision-001',
+        ])->assertCreated();
+
+        $this->expectException(ConflictHttpException::class);
+
+        app(SaleRevisionService::class)->reviseDescription(
+            $owner,
+            $sale,
+            'बदला हुआ विवरण',
+            'वापसी पोस्ट होने के बाद संशोधन रोकना',
+            'sale-revision-after-return-001',
+        );
+    }
+
     private function returnPayload(SaleItem $saleItem, ProductBatch $batch): array
     {
         return [
