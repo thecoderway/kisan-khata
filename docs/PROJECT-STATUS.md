@@ -978,3 +978,27 @@ Delivered:
 ### Next phase approval gate
 
 **Inventory Phase 5 — Mobile/Laptop Barcode Scanner is NOT STARTED and NOT AUTHORIZED.** Do not create scanner code, UI, camera permissions, scanning dependencies, migrations or implementation branches until the Product Owner gives explicit permission to start Phase 5. Planning discussion alone does not authorize implementation.
+
+
+---
+
+## 43. Inventory Phase 6 — partial implementation and regression progress (2026-12-11)
+
+**Verified repository baseline:** `main` commit `c74eb01aeb17229156181970c7df9fb09203c2e4`. The Product Owner confirmed the exact-head GitHub Actions CI run [48708783816](https://github.com/thecoderway/kisan-khata/actions/runs/48708783816) is green.
+
+### Delivered scope
+
+- Manual Stock Adjustment backend/API and Inventory workspace UI are present.
+- Independent Damage/Expiry Write-off backend/API and Inventory workspace UI are present.
+- Supplier Return backend/API and persistence are present. The approved Purchase-only policy is enforced: only batches from a posted Purchase are eligible; Purchase and Return Supplier must match; new returns require an active Supplier; historical Supplier details remain available; no Supplier payable/payment or Financial ledger effects are created.
+- Sale Revision regression coverage includes rejection of an empty product-line revision, Manager/Staff denial, rejection after Customer Return, duplicate idempotency retry and cross-Shop Product rejection.
+- Sale Revision remains a Product-line/stock correction workflow. No financial Sale amount/date, Payment, allocation, Customer Ledger or late-fee/interest behavior is expanded.
+
+### Remaining Phase 6 work
+
+- Supplier Return register and form UI are not yet present in the Inventory stock-management workspace; current UI includes Adjustment and Damage/Expiry Write-off panels only.
+- Consolidated Inventory + Financial regression review remains.
+- Product Owner browser acceptance for the Phase 6 workflows remains unrecorded.
+- Phase 6 is **IN PROGRESS**, not complete.
+
+No production migration, production data mutation, deployment or release is claimed by this status update.
