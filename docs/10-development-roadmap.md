@@ -1100,7 +1100,7 @@ Inventory Phases 3 and 4 are recorded as complete for their delivered scopes in 
 
 ### Inventory Phase 6 implementation progress (2026-12-11)
 
-The Phase 6 implementation is partially delivered on `main`. Exact-head CI passed on commit `c74eb01aeb17229156181970c7df9fb09203c2e4` (run [48708783816](https://github.com/thecoderway/kisan-khata/actions/runs/48708783816)). Adjustment and independent Damage/Expiry Write-off have API and workspace UI; Supplier Return has its backend/API but its register/form UI remains outstanding. Sale Revision regression coverage now includes authorization, Customer Return dependency, duplicate idempotency and cross-Shop Product rejection. Do not mark Phase 6 complete until Supplier Return UI, consolidated regression review and Product Owner browser acceptance are recorded.
+The Phase 6 implementation was partially delivered on `main` at the time of this entry. This entry is superseded by Section 44 below: Supplier Return register/form UI and all three Draft Save controls are now delivered and manually confirmed. Consolidated regression review and complete Product Owner acceptance remain outstanding. Do not mark Phase 6 complete.
 
 
 ## 44. Inventory Phase 6 — Supplier Return UI and draft-save verification update (2026-12-11)
