@@ -118,9 +118,8 @@ class InventoryFinancialEndToEndRegressionTest extends TestCase
         $this->assertSame('16.000', DB::table('product_batches')->where('id', $batchId)->value('remaining_qty'));
         $this->assertSame('1000.00', $sale->fresh()->amount);
 
-        $currentSaleItem = $sale->items()
-            ->where('revision_number', 1)
-            ->firstOrFail();
+        // Customer Return references the immutable lineage anchor (revision 0),
+        // while eligibility resolves its latest snapshot and remaining batch allocations.
         $this->postJson('/api/v1/sales/'.$sale->getKey().'/returns', [
             'return_date' => CarbonImmutable::now()->toDateString(),
             'return_amount' => '200.00',
@@ -128,7 +127,7 @@ class InventoryFinancialEndToEndRegressionTest extends TestCase
             'credit_adjustment_amount' => '200.00',
             'reason' => 'ग्राहक ने एक KG माल वापस किया',
             'items' => [[
-                'sale_item_id' => $currentSaleItem->getKey(),
+                'sale_item_id' => $originalItem->getKey(),
                 'quantity' => '1.000',
                 'dispositions' => [[
                     'batch_id' => $batchId,
