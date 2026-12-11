@@ -200,6 +200,7 @@ class InventorySupplierReturnApiTest extends TestCase
         $this->postJson('/api/v1/inventory/supplier-returns', $payload)
             ->assertUnprocessable()->assertJsonValidationErrors(['items.1.purchase_item_id']);
     }
+
     public function test_supplier_return_accepts_exact_cumulative_decimal_quantity(): void
     {
         [, $owner, $product, $supplier] = $this->setupShop();
