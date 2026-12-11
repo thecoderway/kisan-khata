@@ -239,5 +239,4 @@ class InventorySupplierReturnApiTest extends TestCase
         $this->assertSame('2.499', DB::table('product_batches')->where('id', $purchase['batch_id'])->value('remaining_qty'));
         $this->assertSame(1, DB::table('stock_movements')->where('source_type', 'inventory_supplier_return')->where('movement_type', 'supplier_return_out')->count());
     }
-
 }
