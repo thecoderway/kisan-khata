@@ -996,10 +996,7 @@ Delivered:
 
 ### Remaining Phase 6 work
 
-- Supplier Return register and form UI are not yet present in the Inventory stock-management workspace; current UI includes Adjustment and Damage/Expiry Write-off panels only.
-- Consolidated Inventory + Financial regression review remains.
-- Product Owner browser acceptance for the Phase 6 workflows remains unrecorded.
-- Phase 6 is **IN PROGRESS**, not complete.
+This entry is superseded by Section 44 below. Supplier Return register/form UI and all three Draft Save controls have since been delivered and Draft Save behavior manually confirmed. Consolidated Inventory + Financial regression review and complete Product Owner acceptance remain pending. Phase 6 is **IN PROGRESS**, not complete.
 
 No production migration, production data mutation, deployment or release is claimed by this status update.
 
