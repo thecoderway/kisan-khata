@@ -163,5 +163,5 @@ Update the roadmap and Project Status only when the relevant scope is actually i
 
 - Run the consolidated Inventory + Financial regression review across Customer Return, Sale Revision, Stock Adjustment, Damage/Expiry Write-off and Supplier Return.
 - Product Owner acceptance of complete end-to-end posting workflows (beyond the confirmed Draft Save actions) remains pending.
-- Phase 6 must remain **IN PROGRESS** until the Supplier Return UI, consolidated regression review and Product Owner acceptance are complete.
+- Phase 6 must remain **IN PROGRESS** until the consolidated regression review and Product Owner acceptance are complete.
 - No production migration, production data mutation, deployment or release is claimed.
