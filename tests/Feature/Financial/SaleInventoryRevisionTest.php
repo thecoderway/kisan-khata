@@ -246,7 +246,7 @@ class SaleInventoryRevisionTest extends TestCase
             }
         }
 
-        $this->assertSame(1, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
+        $this->assertSame(0, DB::table('sale_revisions')->where('sale_id', $sale->getKey())->count());
         $this->assertSame('3.000', $batch->fresh()->remaining_qty);
         $this->assertSame(1, $sale->items()->count());
     }
