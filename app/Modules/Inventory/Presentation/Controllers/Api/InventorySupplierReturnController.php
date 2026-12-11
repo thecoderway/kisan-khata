@@ -121,11 +121,21 @@ class InventorySupplierReturnController extends Controller
             'items.*.reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $seenPurchaseLines = [];
         foreach ($validated['items'] as $index => $item) {
+            $lineKey = (string) $item['purchase_item_id'];
+            if (isset($seenPurchaseLines[$lineKey])) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.purchase_item_id" => 'एक Purchase line को एक Supplier Return में दोबारा न जोड़ें। मात्रा एक ही line में जोड़ें।',
+                ]);
+            }
+            $seenPurchaseLines[$lineKey] = true;
+
             $purchase = DB::table('purchases')->where('shop_id', $shopId)->where('id', $item['purchase_id'])->first();
             $purchaseItem = DB::table('purchase_items')->where('shop_id', $shopId)->where('id', $item['purchase_item_id'])->first();
             $batch = DB::table('product_batches')->where('shop_id', $shopId)->where('id', $item['batch_id'])->first();
-            if (! $purchase || ! $purchaseItem || ! $batch
+            if (! $purchase || (int) $purchase->supplier_id !== (int) $validated['supplier_id']
+                || ! $purchaseItem || ! $batch
                 || (int) $purchaseItem->purchase_id !== (int) $purchase->id
                 || (int) $purchaseItem->product_id !== (int) $item['product_id']
                 || (int) $purchaseItem->batch_id !== (int) $batch->id
