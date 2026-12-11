@@ -295,7 +295,8 @@ class CustomerReturnApiTest extends TestCase
         [$shop, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_PAID);
         Sanctum::actingAs($owner, ['app']);
         $payload = $this->returnPayload($saleItem, $batch);
-        $payload['return_date'] = '2026-11-03';
+        $returnDate = CarbonImmutable::now($shop->timezone)->toDateString();
+        $payload['return_date'] = $returnDate;
         $payload['return_amount'] = '200.00';
         $payload['cash_refund_amount'] = '200.00';
         $payload['credit_adjustment_amount'] = '0.00';
@@ -304,7 +305,7 @@ class CustomerReturnApiTest extends TestCase
             'Idempotency-Key' => 'cash-movement-return-001',
         ])->assertCreated();
 
-        $this->getJson('/api/v1/registers/cash-movements?from=2026-11-03&to=2026-11-03')
+        $this->getJson('/api/v1/registers/cash-movements?from='.$returnDate.'&to='.$returnDate)
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('summary.cash_in', '0.00')
@@ -320,6 +321,13 @@ class CustomerReturnApiTest extends TestCase
             ->assertOk()
             ->assertJsonMissing(['payment_number' => $posted->json('data.return_number')]);
 
+        $saleDate = CarbonImmutable::parse($sale->getRawOriginal('sale_date'))->toDateString();
+        $this->getJson('/api/v1/registers/cash-movements?from='.$saleDate.'&to='.$saleDate)
+            ->assertOk()
+            ->assertJsonPath('summary.cash_in', '1000.00')
+            ->assertJsonPath('summary.cash_out', '0.00')
+            ->assertJsonPath('data.0.source_type', 'PAYMENT');
+
         $this->assertDatabaseHas('customer_return_settlements', [
             'shop_id' => $shop->getKey(),
             'customer_return_id' => $posted->json('data.id'),
@@ -333,7 +341,8 @@ class CustomerReturnApiTest extends TestCase
         [, $owner, , , $batch, $sale, $saleItem] = $this->makeSaleContext(Sale::PAYMENT_CHOICE_UNPAID);
         Sanctum::actingAs($owner, ['app']);
         $payload = $this->returnPayload($saleItem, $batch);
-        $payload['return_date'] = '2026-11-04';
+        $returnDate = CarbonImmutable::now('Asia/Kolkata')->toDateString();
+        $payload['return_date'] = $returnDate;
         $payload['return_amount'] = '200.00';
         $payload['cash_refund_amount'] = '0.00';
         $payload['credit_adjustment_amount'] = '200.00';
@@ -342,7 +351,7 @@ class CustomerReturnApiTest extends TestCase
             'Idempotency-Key' => 'cash-movement-credit-001',
         ])->assertCreated();
 
-        $this->getJson('/api/v1/registers/cash-movements?from=2026-11-04&to=2026-11-04')
+        $this->getJson('/api/v1/registers/cash-movements?from='.$returnDate.'&to='.$returnDate)
             ->assertOk()
             ->assertJsonPath('meta.total', 0)
             ->assertJsonPath('summary.cash_out', '0.00');
