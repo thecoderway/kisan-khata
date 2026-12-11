@@ -200,4 +200,43 @@ class InventorySupplierReturnApiTest extends TestCase
         $this->postJson('/api/v1/inventory/supplier-returns', $payload)
             ->assertUnprocessable()->assertJsonValidationErrors(['items.1.purchase_item_id']);
     }
+    public function test_supplier_return_accepts_exact_cumulative_decimal_quantity(): void
+    {
+        [, $owner, $product, $supplier] = $this->setupShop();
+        $purchase = $this->createPostedPurchase($product, $owner, (int) $supplier['id']);
+
+        $firstReturn = $this->postJson('/api/v1/inventory/supplier-returns', $this->returnPayload((int) $supplier['id'], $product, $purchase, '10.001'))
+            ->assertCreated();
+        $this->postJson('/api/v1/inventory/supplier-returns/'.$firstReturn->json('data.id').'/post')
+            ->assertOk();
+
+        $secondReturn = $this->postJson('/api/v1/inventory/supplier-returns', $this->returnPayload((int) $supplier['id'], $product, $purchase, '2.499'))
+            ->assertCreated();
+        $this->postJson('/api/v1/inventory/supplier-returns/'.$secondReturn->json('data.id').'/post')
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+
+        $this->assertSame('0.000', DB::table('product_batches')->where('id', $purchase['batch_id'])->value('remaining_qty'));
+        $this->assertSame(2, DB::table('stock_movements')->where('source_type', 'inventory_supplier_return')->where('movement_type', 'supplier_return_out')->count());
+    }
+
+    public function test_supplier_return_rejects_one_milliunit_above_exact_remaining_purchase_quantity(): void
+    {
+        [, $owner, $product, $supplier] = $this->setupShop();
+        $purchase = $this->createPostedPurchase($product, $owner, (int) $supplier['id']);
+
+        $firstReturn = $this->postJson('/api/v1/inventory/supplier-returns', $this->returnPayload((int) $supplier['id'], $product, $purchase, '10.001'))
+            ->assertCreated();
+        $this->postJson('/api/v1/inventory/supplier-returns/'.$firstReturn->json('data.id').'/post')
+            ->assertOk();
+
+        $excessReturn = $this->postJson('/api/v1/inventory/supplier-returns', $this->returnPayload((int) $supplier['id'], $product, $purchase, '2.500'))
+            ->assertCreated();
+        $this->postJson('/api/v1/inventory/supplier-returns/'.$excessReturn->json('data.id').'/post')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['items']);
+
+        $this->assertSame('2.499', DB::table('product_batches')->where('id', $purchase['batch_id'])->value('remaining_qty'));
+        $this->assertSame(1, DB::table('stock_movements')->where('source_type', 'inventory_supplier_return')->where('movement_type', 'supplier_return_out')->count());
+    }
+
 }
