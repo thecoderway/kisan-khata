@@ -49,7 +49,7 @@ if (root) {
         if (purchaseId) purchase = (await call('/purchases/'+purchaseId)).data;
         const items = purchase?.items || [];
         const purchaseItemId = Number(item.purchase_item_id || 0);
-        const options = '<option value="">Purchase item चुनें</option>'+items.map(line=>'<option value="'+line.id+'" '+(Number(line.id)===purchaseItemId?'selected':'')+'>'+esc(line.product?.name || 'उत्पाद')+' · '+esc(line.batch_code || ('बैच #'+line.batch_id))+' · प्राप्त '+esc(line.quantity)+' '+esc(line.product?.unit || '')+'</option>').join('');
+        const options = '<option value="">Purchase item चुनें</option>'+items.map(line=>'<option value="'+line.id+'" data-product-id="'+line.product?.id+'" data-batch-id="'+line.batch_id+'" '+(Number(line.id)===purchaseItemId?'selected':'')+'>'+esc(line.product?.name || 'उत्पाद')+' · '+esc(line.batch_code || ('बैच #'+line.batch_id))+' · प्राप्त '+esc(line.quantity)+' '+esc(line.product?.unit || '')+'</option>').join('');
         const chosen = items.find(line=>Number(line.id)===purchaseItemId);
         return '<div class="border rounded p-3 mb-3" data-supplier-return-item>' +
             '<div class="d-flex justify-content-between align-items-center mb-3"><strong>वापसी आइटम</strong><button type="button" class="btn btn-sm btn-outline-danger" data-supplier-return-item-remove>हटाएँ</button></div>' +
@@ -117,7 +117,7 @@ if (root) {
             } else if(row && event.target.matches('[name="purchase_id"]')) {
                 const purchaseId=event.target.value;
                 const purchase=purchaseId?(await call('/purchases/'+purchaseId)).data:null;
-                row.querySelector('[name="purchase_item_id"]').innerHTML='<option value="">Purchase item चुनें</option>'+(purchase?.items || []).map(line=>'<option value="'+line.id+'">'+esc(line.product?.name || 'उत्पाद')+' · '+esc(line.batch_code || ('बैच #'+line.batch_id))+' · प्राप्त '+esc(line.quantity)+'</option>').join('');
+                row.querySelector('[name="purchase_item_id"]').innerHTML='<option value="">Purchase item चुनें</option>'+(purchase?.items || []).map(line=>'<option value="'+line.id+'" data-product-id="'+line.product?.id+'" data-batch-id="'+line.batch_id+'">'+esc(line.product?.name || 'उत्पाद')+' · '+esc(line.batch_code || ('बैच #'+line.batch_id))+' · प्राप्त '+esc(line.quantity)+'</option>').join('');
                 row.querySelector('[data-supplier-return-item-hint]').textContent='Purchase की मूल बैच लाइन चुनें।';
             } else if(row && event.target.matches('[name="purchase_item_id"]')) {
                 const purchaseId=row.querySelector('[name="purchase_id"]').value;
@@ -152,14 +152,17 @@ if (root) {
                 supplier_id:Number(formElement.elements.supplier_id.value),
                 return_date:formElement.elements.return_date.value,
                 notes:formElement.elements.notes.value || null,
-                items:Array.from(formElement.querySelectorAll('[data-supplier-return-item]')).map(row=>({
-                    purchase_id:Number(row.querySelector('[name="purchase_id"]').value),
-                    purchase_item_id:Number(row.querySelector('[name="purchase_item_id"]').value),
-                    product_id:Number(row.querySelector('[name="purchase_item_id"]').selectedOptions[0]?.value ? row.querySelector('[name="purchase_item_id"]').selectedOptions[0].dataset.productId || 0 : 0),
-                    batch_id:0,
-                    quantity:row.querySelector('[name="quantity"]').value,
-                    reason:row.querySelector('[name="reason"]').value.trim() || null,
-                })),
+                items:Array.from(formElement.querySelectorAll('[data-supplier-return-item]')).map(row=>{
+                    const selected=row.querySelector('[name="purchase_item_id"]').selectedOptions[0];
+                    return {
+                        purchase_id:Number(row.querySelector('[name="purchase_id"]').value),
+                        purchase_item_id:Number(selected?.value || 0),
+                        product_id:Number(selected?.dataset.productId || 0),
+                        batch_id:Number(selected?.dataset.batchId || 0),
+                        quantity:row.querySelector('[name="quantity"]').value,
+                        reason:row.querySelector('[name="reason"]').value.trim() || null,
+                    };
+                }),
             };
             // Resolve the selected Purchase Item against its posted Purchase; the server validates every relationship again.
             for(let index=0;index<data.items.length;index++) {
