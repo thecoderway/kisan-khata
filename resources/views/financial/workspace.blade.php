@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'cash-movements' ? 'नकद आवक-जावक' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'मिलान' : 'वित्तीय ऑडिट')))))))
-@section('page-title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'लेखा मिलान' : 'वित्तीय ऑडिट'))))))
+@section('page-title', $section === 'sales' ? 'बिक्री' : ($section === 'payments' ? 'जमा' : ($section === 'cash-movements' ? 'नकद आवक-जावक' : ($section === 'ledger' ? 'ग्राहक खाता' : ($section === 'interest' ? 'लेट फीस की सेटिंग' : ($section === 'interest-history' ? 'लेट फीस इतिहास' : ($section === 'reconciliation' ? 'लेखा मिलान' : 'वित्तीय ऑडिट')))))))
 
 @section('content')
 @php
