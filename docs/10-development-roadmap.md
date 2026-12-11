@@ -1075,7 +1075,7 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 | Phase 3 | Stock Ledger, Purchase and Batch Management | **COMPLETE / accepted for delivered scope on 2026-12-10** — see `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md` and Project Status §42 |
 | Phase 4 | Existing Sale Form Integration | **COMPLETE / Product Owner accepted on 2026-12-10** — optional Product Sale lines, totals/discount cap, FEFO stock-out, controlled Product-line revisions and compensating stock movements; see Project Status §42 |
 | Phase 5 | Mobile/Laptop Barcode Scanner | **NOT STARTED / NOT AUTHORIZED** — explicit Product Owner permission required before any implementation |
-| Phase 6 | Returns, Adjustments and Old Sale Revision | **Specification approved 2026-12-10; implementation not started** — see `docs/inventory/04-phase-6-implementation-specification.md`. Customer Return and Phase 4 Sale Revision stock compensation already exist and will not be rebuilt. |
+| Phase 6 | Returns, Adjustments and Old Sale Revision | **IN PROGRESS (2026-12-11)** — Adjustment and Damage/Expiry Write-off APIs + workspace UI delivered; Supplier Return backend/API delivered; Sale Revision regression tests expanded. Supplier Return UI, consolidated regression review and Product Owner browser acceptance remain. See `docs/inventory/04-phase-6-implementation-specification.md`. |
 | Phase 7 | Inventory Reports and UI | Not started |
 | Phase 8 | Regression Testing and Final Release | Not started |
 
@@ -1096,3 +1096,8 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 Inventory Phases 3 and 4 are recorded as complete for their delivered scopes in `docs/PROJECT-STATUS.md` §42. Phase 4 manual acceptance was confirmed by the Product Owner; exact-head CI passed on `9b9de2549309aca2a22e46ed973d3d34a339defc` (run [48517677564](https://github.com/thecoderway/kisan-khata/actions/runs/48517677564)).
 
 **Phase 5 — Mobile/Laptop Barcode Scanner is not authorized.** No scanner implementation, camera permission flow, scanning dependency, migration or implementation branch may be started until the Product Owner explicitly authorizes Phase 5.
+
+
+### Inventory Phase 6 implementation progress (2026-12-11)
+
+The Phase 6 implementation is partially delivered on `main`. Exact-head CI passed on commit `c74eb01aeb17229156181970c7df9fb09203c2e4` (run [48708783816](https://github.com/thecoderway/kisan-khata/actions/runs/48708783816)). Adjustment and independent Damage/Expiry Write-off have API and workspace UI; Supplier Return has its backend/API but its register/form UI remains outstanding. Sale Revision regression coverage now includes authorization, Customer Return dependency, duplicate idempotency and cross-Shop Product rejection. Do not mark Phase 6 complete until Supplier Return UI, consolidated regression review and Product Owner browser acceptance are recorded.
