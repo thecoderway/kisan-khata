@@ -377,7 +377,7 @@ class FinancialRegisterController extends Controller
                 });
             });
 
-        $summary = (clone $query)->select([])->selectRaw('
+        $summary = (clone $query)->select([])->selectRaw("
             COUNT(*) AS movement_count,
             COALESCE(SUM(CASE WHEN direction = 'CASH_IN' THEN amount ELSE 0 END), 0) AS cash_in,
             COALESCE(SUM(CASE WHEN direction = 'CASH_OUT' THEN amount ELSE 0 END), 0) AS cash_out
