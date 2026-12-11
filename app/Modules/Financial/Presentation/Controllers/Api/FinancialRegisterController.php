@@ -274,6 +274,131 @@ class FinancialRegisterController extends Controller
         ], $filters);
     }
 
+
+    public function cashMovements(Request $request, CurrentShop $currentShop): JsonResponse
+    {
+        Gate::authorize('viewAny', Payment::class);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'village_code' => ['nullable', 'string', 'max:20', 'exists:villages,villageCode'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['date_desc', 'date_asc', 'amount_desc', 'amount_asc'])],
+            'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $shopId = $currentShop->require()->getKey();
+
+        $cashReceipts = DB::table('payments as p')
+            ->join('customers as c', function ($join): void {
+                $join->on('c.id', '=', 'p.customer_id')->on('c.shop_id', '=', 'p.shop_id');
+            })
+            ->leftJoin('sales as s', function ($join): void {
+                $join->on('s.id', '=', 'p.source_sale_id')->on('s.shop_id', '=', 'p.shop_id');
+            })
+            ->where('p.shop_id', $shopId)
+            ->whereNotNull('p.posted_at')
+            ->whereIn('p.payment_type', [Payment::TYPE_NORMAL, Payment::TYPE_SALE_DAY_AUTO])
+            ->where('p.payment_method', 'CASH')
+            ->selectRaw("p.id AS id, p.payment_date AS movement_date, 'CASH_IN' AS direction, p.amount AS amount")
+            ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
+            ->addSelect([
+                'c.id as customer_id', 'c.name_original as customer_name',
+                'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
+                'c.village_code', 'p.description',
+            ])
+            ->selectRaw("'PAYMENT' AS source_type");
+
+        $cashReversals = DB::table('payments as p')
+            ->join('customers as c', function ($join): void {
+                $join->on('c.id', '=', 'p.customer_id')->on('c.shop_id', '=', 'p.shop_id');
+            })
+            ->leftJoin('payments as original', function ($join): void {
+                $join->on('original.id', '=', 'p.reversal_of_payment_id')->on('original.shop_id', '=', 'p.shop_id');
+            })
+            ->leftJoin('sales as s', function ($join): void {
+                $join->on('s.id', '=', 'original.source_sale_id')->on('s.shop_id', '=', 'p.shop_id');
+            })
+            ->where('p.shop_id', $shopId)
+            ->whereNotNull('p.posted_at')
+            ->where('p.payment_type', Payment::TYPE_REVERSAL)
+            ->where('p.payment_method', 'CASH')
+            ->selectRaw("p.id AS id, p.payment_date AS movement_date, 'CASH_OUT' AS direction, p.amount AS amount")
+            ->selectRaw("p.payment_number AS reference_number, s.sale_number AS sale_number")
+            ->addSelect([
+                'c.id as customer_id', 'c.name_original as customer_name',
+                'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
+                'c.village_code', 'p.description',
+            ])
+            ->selectRaw("'PAYMENT_REVERSAL' AS source_type");
+
+        $cashRefunds = DB::table('customer_return_settlements as crs')
+            ->join('customer_returns as cr', function ($join): void {
+                $join->on('cr.id', '=', 'crs.customer_return_id')
+                    ->on('cr.shop_id', '=', 'crs.shop_id')
+                    ->on('cr.customer_id', '=', 'crs.customer_id');
+            })
+            ->join('customers as c', function ($join): void {
+                $join->on('c.id', '=', 'cr.customer_id')->on('c.shop_id', '=', 'cr.shop_id');
+            })
+            ->join('sales as s', function ($join): void {
+                $join->on('s.id', '=', 'cr.sale_id')->on('s.shop_id', '=', 'cr.shop_id')
+                    ->on('s.customer_id', '=', 'cr.customer_id');
+            })
+            ->where('crs.shop_id', $shopId)
+            ->where('crs.settlement_type', 'CASH_REFUND')
+            ->where('cr.status', 'POSTED')
+            ->whereNotNull('cr.posted_at')
+            ->selectRaw("cr.id AS id, cr.return_date AS movement_date, 'CASH_OUT' AS direction, crs.amount AS amount")
+            ->selectRaw("cr.return_number AS reference_number, s.sale_number AS sale_number")
+            ->addSelect([
+                'c.id as customer_id', 'c.name_original as customer_name',
+                'c.name_hi as customer_name_hi', 'c.name_en as customer_name_en',
+                'c.village_code', 'cr.reason as description',
+            ])
+            ->selectRaw("'CUSTOMER_RETURN' AS source_type");
+
+        $movements = $cashReceipts->unionAll($cashReversals)->unionAll($cashRefunds);
+        $query = DB::query()->fromSub($movements, 'cash_movements')
+            ->when(isset($filters['from']), fn (Builder $builder) => $builder->whereDate('movement_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn (Builder $builder) => $builder->whereDate('movement_date', '<=', $filters['to']))
+            ->when(isset($filters['village_code']), fn (Builder $builder) => $builder->where('village_code', $filters['village_code']))
+            ->when(isset($filters['q']), function (Builder $builder) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $builder->where(function (Builder $nested) use ($term): void {
+                    $nested->where('reference_number', 'like', $term)
+                        ->orWhere('sale_number', 'like', $term)
+                        ->orWhere('customer_name', 'like', $term)
+                        ->orWhere('customer_name_hi', 'like', $term)
+                        ->orWhere('customer_name_en', 'like', $term);
+                });
+            });
+
+        $summary = (clone $query)->selectRaw("
+            COUNT(*) AS movement_count,
+            COALESCE(SUM(CASE WHEN direction = 'CASH_IN' THEN amount ELSE 0 END), 0) AS cash_in,
+            COALESCE(SUM(CASE WHEN direction = 'CASH_OUT' THEN amount ELSE 0 END), 0) AS cash_out
+        ")->first();
+
+        match ($filters['sort'] ?? 'date_desc') {
+            'date_asc' => $query->orderBy('movement_date')->orderBy('id'),
+            'amount_desc' => $query->orderByDesc('amount')->orderByDesc('id'),
+            'amount_asc' => $query->orderBy('amount')->orderBy('id'),
+            default => $query->orderByDesc('movement_date')->orderByDesc('id'),
+        };
+        $paginator = $query->paginate((int) ($filters['per_page'] ?? 20));
+
+        $cashIn = BigDecimal::of((string) $summary->cash_in);
+        $cashOut = BigDecimal::of((string) $summary->cash_out);
+        return $this->reportResponse($paginator, [
+            'movement_count' => (int) $summary->movement_count,
+            'cash_in' => $this->decimal($cashIn->__toString()),
+            'cash_out' => $this->decimal($cashOut->__toString()),
+            'net_cash_movement' => $this->decimal($cashIn->minus($cashOut)->toScale(2, RoundingMode::HalfUp)->__toString()),
+        ], $filters);
+    }
+
     private function reportResponse($paginator, array $summary, array $filters): JsonResponse
     {
         return response()->json([
