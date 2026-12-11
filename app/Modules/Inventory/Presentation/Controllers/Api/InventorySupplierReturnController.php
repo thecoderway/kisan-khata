@@ -33,6 +33,7 @@ class InventorySupplierReturnController extends Controller
         if (($validated['status'] ?? 'all') !== 'all') {
             $query->where('status', $validated['status'] ?? 'all');
         }
+
         return response()->json($query->paginate((int) ($validated['pageSize'] ?? 20))->through(
             fn (InventorySupplierReturnDocument $document): array => $this->data($document),
         ));
@@ -82,7 +83,7 @@ class InventorySupplierReturnController extends Controller
                 throw new LogicException('Posted supplier returns cannot be edited.');
             }
             $supplier = Supplier::query()->whereKey($validated['supplier_id'])->lockForUpdate()->firstOrFail();
-            if (! $supplier->is_active) {
+            if ($supplier->is_active === false) {
                 throw ValidationException::withMessages(['supplier_id' => 'नया Supplier Return केवल सक्रिय Supplier के लिए बनाया जा सकता है।']);
             }
             $document->forceFill([
@@ -102,6 +103,7 @@ class InventorySupplierReturnController extends Controller
     public function post(Request $request, int $supplierReturn, InventorySupplierReturnPostingService $posting): JsonResponse
     {
         Gate::authorize('create', Product::class);
+
         return response()->json(['data' => $this->data($posting->post($supplierReturn, (int) $request->user()->id), true)]);
     }
 
