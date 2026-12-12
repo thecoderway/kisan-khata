@@ -13,6 +13,7 @@ if (document.querySelector('[data-inventory-stock]')) {
     import('./inventory-stock.js');
     import('./inventory-supplier-return.js');
 }
+if (document.querySelector('[data-inventory-reports]')) import('./inventory-reports.js');
 
 document.querySelectorAll('[data-village-filter-search]').forEach((input) => {
     const select = document.getElementById(input.dataset.villageSelect || '');
