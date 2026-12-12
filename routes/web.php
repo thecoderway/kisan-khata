@@ -38,6 +38,7 @@ Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): vo
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
+    Route::view('/inventory/reports', 'inventory.reports')->name('inventory.reports');
     Route::get('/inventory/categories', [InventoryWorkspaceController::class, 'categories'])->middleware('can:manageInventoryCategories')->name('inventory.categories');
     Route::get('/inventory/units', [InventoryWorkspaceController::class, 'units'])->middleware('can:manageInventoryUnits')->name('inventory.units');
     Route::get('/financial/{section}', FinancialWorkspaceController::class)->whereIn('section', ['sales', 'payments', 'cash-movements', 'ledger', 'interest', 'interest-history', 'reconciliation', 'audit'])->name('financial.workspace');
