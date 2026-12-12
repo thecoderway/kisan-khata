@@ -3,15 +3,16 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -84,7 +85,7 @@ class InventoryReportController extends Controller
             'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
         ]);
         $today = CarbonImmutable::now($this->shopTimezone())->toDateString();
-        $defaultDays = (int) (\App\Modules\Inventory\Domain\Models\InventorySetting::query()->value('default_expiry_alert_days') ?? 30);
+        $defaultDays = (int) (InventorySetting::query()->value('default_expiry_alert_days') ?? 30);
         $query = ProductBatch::query()->with(['product:id,name,product_code,unit_id', 'product.unit:id,name,unit_code'])
             ->when(isset($filters['product_id']), fn ($q) => $q->where('product_id', $filters['product_id']))
             ->when(($filters['availability'] ?? 'available') === 'available', fn ($q) => $q->where('remaining_qty', '>', 0))
