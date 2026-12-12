@@ -4,13 +4,14 @@ namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CustomerReturn;
+use App\Models\Sale;
 use App\Modules\Inventory\Domain\Models\InventoryAdjustmentDocument;
+use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\InventorySupplierReturnDocument;
 use App\Modules\Inventory\Domain\Models\InventoryWriteOffDocument;
-use App\Modules\Inventory\Domain\Models\Purchase;
-use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Tenancy\CurrentShop;
 use Brick\Math\BigDecimal;
@@ -386,7 +387,7 @@ class InventoryReportController extends Controller
 
     public function customerReturns(Request $request): JsonResponse
     {
-        Gate::authorize('viewAny', \App\Models\Sale::class);
+        Gate::authorize('viewAny', Sale::class);
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'], 'customer_id' => ['nullable', 'integer', 'min:1'], 'sale_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(['posted', 'all'])],
