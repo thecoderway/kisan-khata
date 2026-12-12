@@ -230,7 +230,7 @@ class InventoryReportController extends Controller
             ->when(isset($filters['q']), fn ($q) => $q->where(fn ($search) => $search->where('name', 'like', '%'.trim($filters['q']).'%')->orWhere('product_code', 'like', '%'.trim($filters['q']).'%')))
             ->orderBy('name')->orderBy('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $counts = $query->toBase()->select([])->selectRaw('unit_id, COUNT(*) as product_count')->groupBy('unit_id')->orderBy('unit_id')->get()
+        $counts = $query->toBase()->reorder()->select([])->selectRaw('unit_id, COUNT(*) as product_count')->groupBy('unit_id')->orderBy('unit_id')->get()
             ->map(fn ($row): array => ['unit_id' => $row->unit_id === null ? null : (int) $row->unit_id, 'product_count' => (int) $row->product_count]);
 
         return response()->json([
@@ -322,7 +322,7 @@ class InventoryReportController extends Controller
             }))
             ->orderByDesc('purchase_date')->orderByDesc('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $summary = $query->toBase()->select([])->selectRaw("COUNT(*) as document_count, SUM(status = 'posted') as posted_count, SUM(status = 'draft') as draft_count, COALESCE(SUM(invoice_total), 0) as invoice_total")->first();
+        $summary = $query->toBase()->reorder()->select([])->selectRaw("COUNT(*) as document_count, SUM(status = 'posted') as posted_count, SUM(status = 'draft') as draft_count, COALESCE(SUM(invoice_total), 0) as invoice_total")->first();
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Purchase $purchase): array => [
@@ -360,7 +360,7 @@ class InventoryReportController extends Controller
             }))
             ->orderByDesc('return_date')->orderByDesc('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $summary = $query->toBase()->select([])->selectRaw('COUNT(*) as document_count')->first();
+        $summary = $query->toBase()->reorder()->select([])->selectRaw('COUNT(*) as document_count')->first();
         $quantityByUnit = DB::table('inventory_supplier_return_items as items')
             ->join('inventory_supplier_return_documents as docs', function ($join): void {
                 $join->on('docs.id', '=', 'items.inventory_supplier_return_document_id')->on('docs.shop_id', '=', 'items.shop_id');
@@ -410,7 +410,7 @@ class InventoryReportController extends Controller
             }))
             ->orderByDesc('return_date')->orderByDesc('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $summary = $query->toBase()->select([])->selectRaw('COUNT(*) as document_count, COALESCE(SUM(return_amount), 0) as return_amount, COALESCE(SUM(cash_refund_amount), 0) as cash_refund_amount, COALESCE(SUM(credit_adjustment_amount), 0) as credit_adjustment_amount')->first();
+        $summary = $query->toBase()->reorder()->select([])->selectRaw('COUNT(*) as document_count, COALESCE(SUM(return_amount), 0) as return_amount, COALESCE(SUM(cash_refund_amount), 0) as cash_refund_amount, COALESCE(SUM(credit_adjustment_amount), 0) as credit_adjustment_amount')->first();
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (CustomerReturn $return): array => [
