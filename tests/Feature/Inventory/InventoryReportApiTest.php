@@ -114,4 +114,34 @@ class InventoryReportApiTest extends TestCase
         $this->getJson('/api/v1/inventory/reports/product-stock')->assertOk();
         $this->postJson('/api/v1/inventory/reports/product-stock', [])->assertStatus(405);
     }
+
+    public function test_all_inventory_register_reports_are_read_only_paginated_and_tenant_scoped(): void
+    {
+        [, $owner] = $this->context();
+        Sanctum::actingAs($owner, ['app']);
+
+        foreach ([
+            '/api/v1/inventory/reports/purchases',
+            '/api/v1/inventory/reports/customer-returns',
+            '/api/v1/inventory/reports/supplier-returns',
+            '/api/v1/inventory/reports/adjustments',
+            '/api/v1/inventory/reports/write-offs',
+        ] as $endpoint) {
+            $this->getJson($endpoint.'?per_page=10')
+                ->assertOk()
+                ->assertJsonPath('meta.current_page', 1)
+                ->assertJsonPath('meta.per_page', 10)
+                ->assertJsonPath('meta.total', 0);
+        }
+
+        foreach ([
+            '/api/v1/inventory/reports/purchases',
+            '/api/v1/inventory/reports/customer-returns',
+            '/api/v1/inventory/reports/supplier-returns',
+            '/api/v1/inventory/reports/adjustments',
+            '/api/v1/inventory/reports/write-offs',
+        ] as $endpoint) {
+            $this->postJson($endpoint, [])->assertStatus(405);
+        }
+    }
 }
