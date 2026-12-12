@@ -19,6 +19,7 @@ use App\Modules\Inventory\Presentation\Controllers\Api\CategoryController;
 use App\Modules\Inventory\Presentation\Controllers\Api\CustomerReturnController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryAdjustmentController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryDocumentController;
+use App\Modules\Inventory\Presentation\Controllers\Api\InventoryReportController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryStockController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventorySupplierReturnController;
 use App\Modules\Inventory\Presentation\Controllers\Api\InventoryWriteOffController;
