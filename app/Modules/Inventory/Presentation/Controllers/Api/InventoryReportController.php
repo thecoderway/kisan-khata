@@ -50,7 +50,7 @@ class InventoryReportController extends Controller
             'unit' => $product->unit ? ['id' => (int) $product->unit->id, 'name' => $product->unit->name, 'unit_code' => $product->unit->unit_code] : null,
             'available_quantity' => (string) ($product->available_quantity ?? '0.000'),
             'minimum_stock_qty' => $product->minimum_stock_qty,
-            'stock_status' => $product->minimum_stock_qty === null ? 'not_configured' : (((float) ($product->available_quantity ?? 0)) <= (int) $product->minimum_stock_qty ? 'low' : 'adequate'),
+            'stock_status' => $product->minimum_stock_qty === null ? 'not_configured' : (BigDecimal::of((string) ($product->available_quantity ?? '0'))->isLessThanOrEqualTo((string) $product->minimum_stock_qty) ? 'low' : 'adequate'),
             'is_active' => (bool) $product->is_active,
         ])->values();
 
@@ -110,12 +110,22 @@ class InventoryReportController extends Controller
             'expiry_status' => $batch->expiry_date === null ? 'not_applicable' : ($batch->expiry_date->toDateString() < $today ? 'expired' : ($batch->expiry_date->toDateString() <= CarbonImmutable::parse($today)->addDays((int) ($batch->product->expiry_alert_days ?? $defaultDays))->toDateString() ? 'expiring_soon' : 'active')),
         ])->values();
 
-        $filtered = (clone $query)->with('product:id,unit_id')->get();
-        $byUnit = $filtered->groupBy(fn (ProductBatch $batch) => (string) ($batch->product?->unit_id ?? 'none'))->map(fn ($items, $unitId) => [
-            'unit_id' => $unitId === 'none' ? null : (int) $unitId,
-            'batch_count' => $items->count(),
-            'quantity' => (string) $items->sum(fn ($item) => (float) $item->remaining_qty),
-        ])->values();
+        $filteredIds = (clone $query)->select('product_batches.id');
+        $byUnit = DB::table('product_batches')
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'product_batches.product_id')
+                    ->on('products.shop_id', '=', 'product_batches.shop_id');
+            })
+            ->whereIn('product_batches.id', $filteredIds)
+            ->selectRaw('products.unit_id, COUNT(*) as batch_count, COALESCE(SUM(product_batches.remaining_qty), 0) as quantity')
+            ->groupBy('products.unit_id')
+            ->orderBy('products.unit_id')
+            ->get()
+            ->map(fn ($row): array => [
+                'unit_id' => $row->unit_id === null ? null : (int) $row->unit_id,
+                'batch_count' => (int) $row->batch_count,
+                'quantity' => (string) $row->quantity,
+            ]);
 
         return response()->json(['data' => $data, 'meta' => [
             'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
@@ -167,16 +177,23 @@ class InventoryReportController extends Controller
             'actor' => $movement->actor ? ['id' => (int) $movement->actor->id, 'name' => $movement->actor->name] : null,
         ])->values();
 
-        $totals = (clone $query)->join('products as report_products', function ($join): void {
-            $join->on('report_products.id', '=', 'stock_movements.product_id')->on('report_products.shop_id', '=', 'stock_movements.shop_id');
-        })->selectRaw("report_products.unit_id, stock_movements.direction, SUM(stock_movements.quantity) as quantity, COUNT(*) as movement_count")
-            ->groupBy('report_products.unit_id', 'stock_movements.direction')->get()
-            ->groupBy('unit_id')->map(fn ($items, $unitId) => [
-                'unit_id' => (int) $unitId,
-                'in_quantity' => (string) $items->where('direction', 'in')->sum('quantity'),
-                'out_quantity' => (string) $items->where('direction', 'out')->sum('quantity'),
-                'movement_count' => (int) $items->sum('movement_count'),
-            ])->values();
+        $filteredMovementIds = (clone $query)->select('stock_movements.id');
+        $totals = DB::table('stock_movements')
+            ->join('products as report_products', function ($join): void {
+                $join->on('report_products.id', '=', 'stock_movements.product_id')
+                    ->on('report_products.shop_id', '=', 'stock_movements.shop_id');
+            })
+            ->whereIn('stock_movements.id', $filteredMovementIds)
+            ->selectRaw("report_products.unit_id, SUM(CASE WHEN stock_movements.direction = 'in' THEN stock_movements.quantity ELSE 0 END) as in_quantity, SUM(CASE WHEN stock_movements.direction = 'out' THEN stock_movements.quantity ELSE 0 END) as out_quantity, COUNT(*) as movement_count")
+            ->groupBy('report_products.unit_id')
+            ->orderBy('report_products.unit_id')
+            ->get()
+            ->map(fn ($row): array => [
+                'unit_id' => (int) $row->unit_id,
+                'in_quantity' => (string) $row->in_quantity,
+                'out_quantity' => (string) $row->out_quantity,
+                'movement_count' => (int) $row->movement_count,
+            ]);
 
         return response()->json(['data' => $data, 'meta' => [
             'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
