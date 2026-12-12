@@ -7,7 +7,9 @@ use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
 use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,7 +44,7 @@ class InventoryReportController extends Controller
                 ->whereRaw('COALESCE((SELECT SUM(pb.remaining_qty) FROM product_batches pb WHERE pb.shop_id = products.shop_id AND pb.product_id = products.id AND pb.remaining_qty > 0 AND (pb.expiry_date IS NULL OR pb.expiry_date >= ?)), 0) <= products.minimum_stock_qty', [$today]))
             ->orderBy('name')->orderBy('id');
 
-        $page = $query->paginate((int) ($filters['per_page'] ?? 20));
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
         $rows = $page->getCollection()->map(fn (Product $product): array => [
             'product_id' => (int) $product->id,
             'product_name' => $product->name,
@@ -96,7 +98,7 @@ class InventoryReportController extends Controller
             ->orderBy('product_id')->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('expiry_date')->orderBy('received_at')->orderBy('id');
 
-        $page = $query->paginate((int) ($filters['per_page'] ?? 20));
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
         $data = $page->getCollection()->map(fn (ProductBatch $batch): array => [
             'id' => (int) $batch->id,
             'product' => ['id' => (int) $batch->product->id, 'name' => $batch->product->name, 'product_code' => $batch->product->product_code,
@@ -166,7 +168,7 @@ class InventoryReportController extends Controller
                     ->orWhere('source_id', 'like', $term)->orWhere('source_type', 'like', $term);
             }))
             ->orderByDesc('effective_at')->orderByDesc('id');
-        $page = $query->paginate((int) ($filters['per_page'] ?? 20));
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
         $data = $page->getCollection()->map(fn (StockMovement $movement): array => [
             'id' => (int) $movement->id, 'effective_at' => $movement->effective_at?->toIso8601String(),
             'product' => ['id' => (int) $movement->product->id, 'name' => $movement->product->name, 'product_code' => $movement->product->product_code,
