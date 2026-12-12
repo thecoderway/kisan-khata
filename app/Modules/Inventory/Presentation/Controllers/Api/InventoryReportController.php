@@ -260,8 +260,8 @@ class InventoryReportController extends Controller
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
         ]);
         $query = InventorySupplierReturnDocument::query()->with(['supplier:id,name', 'creator:id,name', 'poster:id,name'])
-            ->withCount('items')->withSum('items', 'quantity')
-            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->withCount('items')
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', strtoupper($filters['status'] ?? 'posted')))
             ->when(isset($filters['supplier_id']), fn ($q) => $q->where('supplier_id', $filters['supplier_id']))
             ->when(isset($filters['from']), fn ($q) => $q->whereDate('return_date', '>=', $filters['from']))
             ->when(isset($filters['to']), fn ($q) => $q->whereDate('return_date', '<=', $filters['to']))
@@ -288,7 +288,7 @@ class InventoryReportController extends Controller
             'data' => $page->getCollection()->map(fn (InventorySupplierReturnDocument $document): array => [
                 'id' => (int) $document->id, 'document_number' => $document->document_number, 'return_date' => $document->return_date?->toDateString(),
                 'supplier' => ['id' => (int) $document->supplier_id, 'name' => $document->supplier_name_snapshot],
-                'status' => $document->status, 'items_count' => (int) $document->items_count, 'total_quantity' => (string) ($document->items_sum_quantity ?? '0.000'),
+                'status' => $document->status, 'items_count' => (int) $document->items_count,
                 'creator' => $document->creator ? ['id' => (int) $document->creator->id, 'name' => $document->creator->name] : null,
                 'posted_at' => $document->posted_at?->toIso8601String(),
                 'poster' => $document->poster ? ['id' => (int) $document->poster->id, 'name' => $document->poster->name] : null,
@@ -308,7 +308,7 @@ class InventoryReportController extends Controller
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
         ]);
         $query = CustomerReturn::query()->with(['sale:id,sale_number,sale_date', 'customer:id,name_original', 'items'])
-            ->withCount('items')->withSum('items', 'quantity')
+            ->withCount('items')
             ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
             ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
             ->when(isset($filters['sale_id']), fn ($q) => $q->where('sale_id', $filters['sale_id']))
@@ -330,7 +330,7 @@ class InventoryReportController extends Controller
                 'customer' => $return->customer ? ['id' => (int) $return->customer->id, 'name' => $return->customer->name_original] : null,
                 'return_amount' => (string) $return->return_amount, 'cash_refund_amount' => (string) $return->cash_refund_amount,
                 'credit_adjustment_amount' => (string) $return->credit_adjustment_amount, 'status' => $return->status,
-                'items_count' => (int) $return->items_count, 'total_quantity' => (string) ($return->items_sum_quantity ?? '0.000'),
+                'items_count' => (int) $return->items_count,
             ])->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
                 'summary' => ['document_count' => (int) $summary->document_count, 'return_amount' => (string) $summary->return_amount,
