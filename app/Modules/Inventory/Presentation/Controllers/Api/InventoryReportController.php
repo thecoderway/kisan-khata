@@ -261,7 +261,7 @@ class InventoryReportController extends Controller
         ]);
         $query = InventorySupplierReturnDocument::query()->with(['supplier:id,name', 'creator:id,name', 'poster:id,name'])
             ->withCount('items')
-            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', strtoupper($filters['status'] ?? 'posted')))
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
             ->when(isset($filters['supplier_id']), fn ($q) => $q->where('supplier_id', $filters['supplier_id']))
             ->when(isset($filters['from']), fn ($q) => $q->whereDate('return_date', '>=', $filters['from']))
             ->when(isset($filters['to']), fn ($q) => $q->whereDate('return_date', '<=', $filters['to']))
@@ -309,7 +309,7 @@ class InventoryReportController extends Controller
         ]);
         $query = CustomerReturn::query()->with(['sale:id,sale_number,sale_date', 'customer:id,name_original', 'items'])
             ->withCount('items')
-            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', strtoupper($filters['status'] ?? 'posted')))
             ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
             ->when(isset($filters['sale_id']), fn ($q) => $q->where('sale_id', $filters['sale_id']))
             ->when(isset($filters['from']), fn ($q) => $q->whereDate('return_date', '>=', $filters['from']))
