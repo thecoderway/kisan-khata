@@ -3,6 +3,11 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerReturn;
+use App\Modules\Inventory\Domain\Models\InventoryAdjustmentDocument;
+use App\Modules\Inventory\Domain\Models\InventorySupplierReturnDocument;
+use App\Modules\Inventory\Domain\Models\InventoryWriteOffDocument;
+use App\Modules\Inventory\Domain\Models\Purchase;
 use App\Modules\Inventory\Domain\Models\InventorySetting;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
@@ -202,6 +207,228 @@ class InventoryReportController extends Controller
             'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
             'summary' => ['movement_count' => $page->total(), 'quantity_by_unit' => $totals],
         ]]);
+    }
+
+    public function purchases(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'supplier_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in(['draft', 'posted', 'all'])],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $query = Purchase::query()->with(['supplier:id,name', 'creator:id,name', 'poster:id,name'])
+            ->withCount('items')
+            ->when(($filters['status'] ?? 'all') !== 'all', fn ($q) => $q->where('status', $filters['status']))
+            ->when(isset($filters['supplier_id']), fn ($q) => $q->where('supplier_id', $filters['supplier_id']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('purchase_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('purchase_date', '<=', $filters['to']))
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('document_number', 'like', $term)->orWhereHas('supplier', fn ($supplier) => $supplier->where('name', 'like', $term));
+            }))
+            ->orderByDesc('purchase_date')->orderByDesc('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = (clone $query)->selectRaw("COUNT(*) as document_count, SUM(status = 'posted') as posted_count, SUM(status = 'draft') as draft_count, COALESCE(SUM(invoice_total), 0) as invoice_total")->first();
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Purchase $purchase): array => [
+                'id' => (int) $purchase->id, 'document_number' => $purchase->document_number,
+                'purchase_date' => $purchase->purchase_date?->toDateString(), 'supplier' => $purchase->supplier ? ['id' => (int) $purchase->supplier->id, 'name' => $purchase->supplier->name] : null,
+                'status' => $purchase->status, 'items_count' => (int) $purchase->items_count,
+                'invoice_total' => (string) $purchase->invoice_total, 'itc_eligible' => (bool) $purchase->itc_eligible_snapshot,
+                'creator' => $purchase->creator ? ['id' => (int) $purchase->creator->id, 'name' => $purchase->creator->name] : null,
+                'posted_at' => $purchase->posted_at?->toIso8601String(),
+                'poster' => $purchase->poster ? ['id' => (int) $purchase->poster->id, 'name' => $purchase->poster->name] : null,
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['document_count' => (int) $summary->document_count, 'posted_count' => (int) $summary->posted_count, 'draft_count' => (int) $summary->draft_count, 'invoice_total' => (string) $summary->invoice_total]],
+        ]);
+    }
+
+    public function supplierReturns(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'], 'supplier_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in(['draft', 'posted', 'all'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $query = InventorySupplierReturnDocument::query()->with(['supplier:id,name', 'creator:id,name', 'poster:id,name'])
+            ->withCount('items')->withSum('items', 'quantity')
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->when(isset($filters['supplier_id']), fn ($q) => $q->where('supplier_id', $filters['supplier_id']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('return_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('return_date', '<=', $filters['to']))
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('document_number', 'like', $term)->orWhere('supplier_name_snapshot', 'like', $term);
+            }))
+            ->orderByDesc('return_date')->orderByDesc('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = (clone $query)->selectRaw('COUNT(*) as document_count')->first();
+        $quantityByUnit = DB::table('inventory_supplier_return_items as items')
+            ->join('inventory_supplier_return_documents as docs', function ($join): void {
+                $join->on('docs.id', '=', 'items.inventory_supplier_return_document_id')->on('docs.shop_id', '=', 'items.shop_id');
+            })
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')->on('products.shop_id', '=', 'items.shop_id');
+            })
+            ->whereIn('docs.id', (clone $query)->select('id'))
+            ->selectRaw('products.unit_id, SUM(items.quantity) as quantity')
+            ->groupBy('products.unit_id')->orderBy('products.unit_id')->get()
+            ->map(fn ($row): array => ['unit_id' => (int) $row->unit_id, 'quantity' => (string) $row->quantity]);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (InventorySupplierReturnDocument $document): array => [
+                'id' => (int) $document->id, 'document_number' => $document->document_number, 'return_date' => $document->return_date?->toDateString(),
+                'supplier' => ['id' => (int) $document->supplier_id, 'name' => $document->supplier_name_snapshot],
+                'status' => $document->status, 'items_count' => (int) $document->items_count, 'total_quantity' => (string) ($document->items_sum_quantity ?? '0.000'),
+                'creator' => $document->creator ? ['id' => (int) $document->creator->id, 'name' => $document->creator->name] : null,
+                'posted_at' => $document->posted_at?->toIso8601String(),
+                'poster' => $document->poster ? ['id' => (int) $document->poster->id, 'name' => $document->poster->name] : null,
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['document_count' => (int) $summary->document_count, 'quantity_by_unit' => $quantityByUnit]],
+        ]);
+    }
+
+    public function customerReturns(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', \App\Models\Sale::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'], 'customer_id' => ['nullable', 'integer', 'min:1'], 'sale_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in(['posted', 'all'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $query = CustomerReturn::query()->with(['sale:id,sale_number,sale_date', 'customer:id,name_original', 'items'])
+            ->withCount('items')->withSum('items', 'quantity')
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->when(isset($filters['customer_id']), fn ($q) => $q->where('customer_id', $filters['customer_id']))
+            ->when(isset($filters['sale_id']), fn ($q) => $q->where('sale_id', $filters['sale_id']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('return_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('return_date', '<=', $filters['to']))
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('return_number', 'like', $term)->orWhereHas('sale', fn ($sale) => $sale->where('sale_number', 'like', $term))
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name_original', 'like', $term));
+            }))
+            ->orderByDesc('return_date')->orderByDesc('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = (clone $query)->selectRaw('COUNT(*) as document_count, COALESCE(SUM(return_amount), 0) as return_amount, COALESCE(SUM(cash_refund_amount), 0) as cash_refund_amount, COALESCE(SUM(credit_adjustment_amount), 0) as credit_adjustment_amount')->first();
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (CustomerReturn $return): array => [
+                'id' => (int) $return->id, 'return_number' => $return->return_number, 'return_date' => $return->return_date?->toDateString(),
+                'sale' => $return->sale ? ['id' => (int) $return->sale->id, 'number' => $return->sale->sale_number, 'date' => $return->sale->sale_date?->toDateString()] : null,
+                'customer' => $return->customer ? ['id' => (int) $return->customer->id, 'name' => $return->customer->name_original] : null,
+                'return_amount' => (string) $return->return_amount, 'cash_refund_amount' => (string) $return->cash_refund_amount,
+                'credit_adjustment_amount' => (string) $return->credit_adjustment_amount, 'status' => $return->status,
+                'items_count' => (int) $return->items_count, 'total_quantity' => (string) ($return->items_sum_quantity ?? '0.000'),
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['document_count' => (int) $summary->document_count, 'return_amount' => (string) $summary->return_amount,
+                    'cash_refund_amount' => (string) $summary->cash_refund_amount, 'credit_adjustment_amount' => (string) $summary->credit_adjustment_amount]],
+        ]);
+    }
+
+    public function adjustments(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'], 'status' => ['nullable', Rule::in(['draft', 'posted', 'all'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $query = InventoryAdjustmentDocument::query()->with(['creator:id,name', 'poster:id,name'])
+            ->withCount('items')
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('adjustment_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('adjustment_date', '<=', $filters['to']))
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('document_number', 'like', $term)->orWhere('reason', 'like', $term)
+                    ->orWhereHas('items.product', fn ($product) => $product->where('name', 'like', $term)->orWhere('product_code', 'like', $term));
+            }))
+            ->orderByDesc('adjustment_date')->orderByDesc('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = (clone $query)->selectRaw('COUNT(*) as document_count')->first();
+        $quantities = DB::table('inventory_adjustment_items as items')
+            ->join('inventory_adjustment_documents as docs', function ($join): void {
+                $join->on('docs.id', '=', 'items.inventory_adjustment_document_id')->on('docs.shop_id', '=', 'items.shop_id');
+            })
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')->on('products.shop_id', '=', 'items.shop_id');
+            })
+            ->whereIn('docs.id', (clone $query)->select('id'))
+            ->selectRaw('products.unit_id, items.adjustment_type, SUM(items.quantity) as quantity')
+            ->groupBy('products.unit_id', 'items.adjustment_type')->orderBy('products.unit_id')->get()
+            ->map(fn ($row): array => ['unit_id' => (int) $row->unit_id, 'adjustment_type' => $row->adjustment_type, 'quantity' => (string) $row->quantity]);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (InventoryAdjustmentDocument $document): array => [
+                'id' => (int) $document->id, 'document_number' => $document->document_number,
+                'adjustment_date' => $document->adjustment_date?->toDateString(), 'status' => $document->status, 'reason' => $document->reason,
+                'items_count' => (int) $document->items_count, 'creator' => $document->creator ? ['id' => (int) $document->creator->id, 'name' => $document->creator->name] : null,
+                'posted_at' => $document->posted_at?->toIso8601String(), 'poster' => $document->poster ? ['id' => (int) $document->poster->id, 'name' => $document->poster->name] : null,
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['document_count' => (int) $summary->document_count, 'quantity_by_unit_and_type' => $quantities]],
+        ]);
+    }
+
+    public function writeOffs(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'], 'status' => ['nullable', Rule::in(['draft', 'posted', 'all'])],
+            'type' => ['nullable', Rule::in(['damage', 'expiry'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $query = InventoryWriteOffDocument::query()->with(['creator:id,name', 'poster:id,name'])
+            ->withCount('items')
+            ->when(($filters['status'] ?? 'posted') !== 'all', fn ($q) => $q->where('status', $filters['status'] ?? 'posted'))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('write_off_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('write_off_date', '<=', $filters['to']))
+            ->when(isset($filters['type']), fn ($q) => $q->whereHas('items', fn ($item) => $item->where('write_off_type', $filters['type']))
+            )
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('document_number', 'like', $term)
+                    ->orWhereHas('items', fn ($item) => $item->where('reason', 'like', $term)->orWhereHas('product', fn ($product) => $product->where('name', 'like', $term)->orWhere('product_code', 'like', $term)));
+            }))
+            ->orderByDesc('write_off_date')->orderByDesc('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = (clone $query)->selectRaw('COUNT(*) as document_count')->first();
+        $quantities = DB::table('inventory_write_off_items as items')
+            ->join('inventory_write_off_documents as docs', function ($join): void {
+                $join->on('docs.id', '=', 'items.inventory_write_off_document_id')->on('docs.shop_id', '=', 'items.shop_id');
+            })
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')->on('products.shop_id', '=', 'items.shop_id');
+            })
+            ->whereIn('docs.id', (clone $query)->select('id'))
+            ->selectRaw('products.unit_id, items.write_off_type, SUM(items.quantity) as quantity')
+            ->groupBy('products.unit_id', 'items.write_off_type')->orderBy('products.unit_id')->get()
+            ->map(fn ($row): array => ['unit_id' => (int) $row->unit_id, 'write_off_type' => $row->write_off_type, 'quantity' => (string) $row->quantity]);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (InventoryWriteOffDocument $document): array => [
+                'id' => (int) $document->id, 'document_number' => $document->document_number,
+                'write_off_date' => $document->write_off_date?->toDateString(), 'status' => $document->status,
+                'items_count' => (int) $document->items_count, 'creator' => $document->creator ? ['id' => (int) $document->creator->id, 'name' => $document->creator->name] : null,
+                'posted_at' => $document->posted_at?->toIso8601String(), 'poster' => $document->poster ? ['id' => (int) $document->poster->id, 'name' => $document->poster->name] : null,
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['document_count' => (int) $summary->document_count, 'quantity_by_unit_and_type' => $quantities]],
+        ]);
     }
 
     private function shopTimezone(): string
