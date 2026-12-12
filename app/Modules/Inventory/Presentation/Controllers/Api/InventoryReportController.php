@@ -279,10 +279,12 @@ class InventoryReportController extends Controller
             ->selectRaw("products.unit_id, CASE WHEN product_batches.expiry_date < ? THEN 'expired' ELSE 'expiring_soon' END as expiry_status, COUNT(*) as batch_count, SUM(product_batches.remaining_qty) as quantity", [$todayString])
             ->groupBy('products.unit_id', 'expiry_status')->orderBy('products.unit_id')->get()
             ->map(fn ($row): array => ['unit_id' => (int) $row->unit_id, 'status' => $row->expiry_status, 'batch_count' => (int) $row->batch_count, 'quantity' => (string) $row->quantity]);
+
         return response()->json([
             'data' => $page->getCollection()->map(function (ProductBatch $batch) use ($today, $defaultDays): array {
                 $effectiveDays = (int) ($batch->product->expiry_alert_days ?? $defaultDays);
                 $expiryDate = CarbonImmutable::parse($batch->expiry_date->toDateString(), $today->getTimezone())->startOfDay();
+
                 return [
                     'id' => (int) $batch->id, 'product' => ['id' => (int) $batch->product->id, 'name' => $batch->product->name, 'product_code' => $batch->product->product_code,
                         'unit' => $batch->product->unit ? ['id' => (int) $batch->product->unit->id, 'name' => $batch->product->unit->name, 'unit_code' => $batch->product->unit->unit_code] : null],
