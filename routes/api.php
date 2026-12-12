@@ -110,6 +110,11 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
             Route::get('/inventory/reports/product-stock', [InventoryReportController::class, 'productStock']);
             Route::get('/inventory/reports/batches', [InventoryReportController::class, 'batches']);
             Route::get('/inventory/reports/stock-movements', [InventoryReportController::class, 'movements']);
+            Route::get('/inventory/reports/purchases', [InventoryReportController::class, 'purchases']);
+            Route::get('/inventory/reports/customer-returns', [InventoryReportController::class, 'customerReturns']);
+            Route::get('/inventory/reports/supplier-returns', [InventoryReportController::class, 'supplierReturns']);
+            Route::get('/inventory/reports/adjustments', [InventoryReportController::class, 'adjustments']);
+            Route::get('/inventory/reports/write-offs', [InventoryReportController::class, 'writeOffs']);
             Route::get('/inventory/product-stock-summary', [InventoryStockController::class, 'productStockSummary']);
             Route::get('/inventory/batches', [InventoryStockController::class, 'batches']);
             Route::get('/inventory/stock-movements', [InventoryStockController::class, 'movements']);
