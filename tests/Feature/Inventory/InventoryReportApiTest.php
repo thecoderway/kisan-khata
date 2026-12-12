@@ -112,6 +112,6 @@ class InventoryReportApiTest extends TestCase
         Sanctum::actingAs($staff, ['app']);
 
         $this->getJson('/api/v1/inventory/reports/product-stock')->assertOk();
-        $this->postJson('/api/v1/inventory/reports/product-stock', [])->assertNotFound();
+        $this->postJson('/api/v1/inventory/reports/product-stock', [])->assertStatus(405);
     }
 }
