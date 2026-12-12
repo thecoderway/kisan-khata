@@ -447,7 +447,7 @@ class InventoryReportController extends Controller
             }))
             ->orderByDesc('adjustment_date')->orderByDesc('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $summary = (clone $query)->selectRaw('COUNT(*) as document_count')->first();
+        $summary = $query->toBase()->reorder()->select([])->selectRaw('COUNT(*) as document_count')->first();
         $quantities = DB::table('inventory_adjustment_items as items')
             ->join('inventory_adjustment_documents as docs', function ($join): void {
                 $join->on('docs.id', '=', 'items.inventory_adjustment_document_id')->on('docs.shop_id', '=', 'items.shop_id');
@@ -495,7 +495,7 @@ class InventoryReportController extends Controller
             }))
             ->orderByDesc('write_off_date')->orderByDesc('id');
         $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
-        $summary = (clone $query)->selectRaw('COUNT(*) as document_count')->first();
+        $summary = $query->toBase()->reorder()->select([])->selectRaw('COUNT(*) as document_count')->first();
         $quantities = DB::table('inventory_write_off_items as items')
             ->join('inventory_write_off_documents as docs', function ($join): void {
                 $join->on('docs.id', '=', 'items.inventory_write_off_document_id')->on('docs.shop_id', '=', 'items.shop_id');
