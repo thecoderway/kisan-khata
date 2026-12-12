@@ -209,6 +209,92 @@ class InventoryReportController extends Controller
         ]]);
     }
 
+    public function lowStock(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['active', 'inactive', 'all'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $today = CarbonImmutable::now($this->shopTimezone())->toDateString();
+        $availableSql = '(SELECT COALESCE(SUM(pb.remaining_qty), 0) FROM product_batches pb WHERE pb.shop_id = products.shop_id AND pb.product_id = products.id AND pb.remaining_qty > 0 AND (pb.expiry_date IS NULL OR pb.expiry_date >= ?))';
+        $query = Product::query()->with('unit:id,name,unit_code')
+            ->whereNotNull('minimum_stock_qty')
+            ->select('products.*')
+            ->selectRaw($availableSql.' as available_quantity', [$today])
+            ->whereRaw($availableSql.' <= products.minimum_stock_qty', [$today])
+            ->when(($filters['status'] ?? 'all') !== 'all', fn ($q) => $q->where('is_active', ($filters['status'] ?? 'all') === 'active'))
+            ->when(isset($filters['q']), fn ($q) => $q->where(fn ($search) => $search->where('name', 'like', '%'.trim($filters['q']).'%')->orWhere('product_code', 'like', '%'.trim($filters['q']).'%')))
+            ->orderBy('name')->orderBy('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $counts = (clone $query)->selectRaw('unit_id, COUNT(*) as product_count')->groupBy('unit_id')->orderBy('unit_id')->get()
+            ->map(fn ($row): array => ['unit_id' => $row->unit_id === null ? null : (int) $row->unit_id, 'product_count' => (int) $row->product_count]);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Product $product): array => [
+                'product_id' => (int) $product->id, 'product_name' => $product->name, 'product_code' => $product->product_code,
+                'unit' => $product->unit ? ['id' => (int) $product->unit->id, 'name' => $product->unit->name, 'unit_code' => $product->unit->unit_code] : null,
+                'available_quantity' => (string) $product->available_quantity, 'minimum_stock_qty' => (string) $product->minimum_stock_qty,
+                'shortage_quantity' => (string) BigDecimal::of((string) $product->minimum_stock_qty)->minus((string) $product->available_quantity)->max(BigDecimal::zero())->toScale(3),
+                'is_active' => (bool) $product->is_active,
+            ])->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['low_stock_product_count' => $page->total(), 'product_count_by_unit' => $counts]],
+        ]);
+    }
+
+    public function expiry(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'], 'product_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in(['expired', 'expiring_soon', 'all'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', Rule::in([10, 20, 50, 100])],
+        ]);
+        $today = CarbonImmutable::now($this->shopTimezone());
+        $todayString = $today->toDateString();
+        $defaultDays = (int) (InventorySetting::query()->value('default_expiry_alert_days') ?? 30);
+        $query = ProductBatch::query()->with(['product:id,name,product_code,unit_id,expiry_alert_days', 'product.unit:id,name,unit_code'])
+            ->where('remaining_qty', '>', 0)->whereNotNull('expiry_date')
+            ->whereRaw('expiry_date <= DATE_ADD(?, INTERVAL COALESCE((SELECT p.expiry_alert_days FROM products p WHERE p.id = product_batches.product_id AND p.shop_id = product_batches.shop_id), ?) DAY)', [$todayString, $defaultDays])
+            ->when(isset($filters['product_id']), fn ($q) => $q->where('product_id', $filters['product_id']))
+            ->when(isset($filters['from']), fn ($q) => $q->whereDate('expiry_date', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($q) => $q->whereDate('expiry_date', '<=', $filters['to']))
+            ->when(isset($filters['status']) && $filters['status'] !== 'all', fn ($q) => $filters['status'] === 'expired' ? $q->whereDate('expiry_date', '<', $todayString) : $q->whereDate('expiry_date', '>=', $todayString))
+            ->when(isset($filters['q']), fn ($q) => $q->where(function ($search) use ($filters): void {
+                $term = '%'.trim($filters['q']).'%';
+                $search->where('batch_code', 'like', $term)->orWhereHas('product', fn ($product) => $product->where('name', 'like', $term)->orWhere('product_code', 'like', $term));
+            }))
+            ->orderBy('expiry_date')->orderBy('product_id')->orderBy('id');
+        $page = (clone $query)->paginate((int) ($filters['per_page'] ?? 20));
+        $summary = DB::table('product_batches')
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'product_batches.product_id')->on('products.shop_id', '=', 'product_batches.shop_id');
+            })
+            ->whereIn('product_batches.id', (clone $query)->select('product_batches.id'))
+            ->selectRaw("products.unit_id, CASE WHEN product_batches.expiry_date < ? THEN 'expired' ELSE 'expiring_soon' END as expiry_status, COUNT(*) as batch_count, SUM(product_batches.remaining_qty) as quantity", [$todayString])
+            ->groupBy('products.unit_id', 'expiry_status')->orderBy('products.unit_id')->get()
+            ->map(fn ($row): array => ['unit_id' => (int) $row->unit_id, 'status' => $row->expiry_status, 'batch_count' => (int) $row->batch_count, 'quantity' => (string) $row->quantity]);
+        return response()->json([
+            'data' => $page->getCollection()->map(function (ProductBatch $batch) use ($today, $defaultDays): array {
+                $effectiveDays = (int) ($batch->product->expiry_alert_days ?? $defaultDays);
+                $expiryDate = CarbonImmutable::parse($batch->expiry_date->toDateString(), $today->getTimezone())->startOfDay();
+                return [
+                    'id' => (int) $batch->id, 'product' => ['id' => (int) $batch->product->id, 'name' => $batch->product->name, 'product_code' => $batch->product->product_code,
+                        'unit' => $batch->product->unit ? ['id' => (int) $batch->product->unit->id, 'name' => $batch->product->unit->name, 'unit_code' => $batch->product->unit->unit_code] : null],
+                    'batch_code' => $batch->batch_code, 'expiry_date' => $expiryDate->toDateString(), 'remaining_qty' => (string) $batch->remaining_qty,
+                    'status' => $expiryDate->lt($today->startOfDay()) ? 'expired' : 'expiring_soon',
+                    'days_until_expiry' => (int) $today->startOfDay()->diffInDays($expiryDate, false), 'effective_alert_days' => $effectiveDays,
+                ];
+            })->values(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(),
+                'summary' => ['batch_count' => $page->total(), 'quantity_by_unit_and_status' => $summary]],
+        ]);
+    }
+
     public function purchases(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
