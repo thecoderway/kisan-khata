@@ -36,6 +36,9 @@
             <a href="{{ route('inventory.stock') }}" class="{{ request()->routeIs('inventory.stock') ? 'active' : '' }}">
                 <i class="ti ti-box-seam"></i><span>स्टॉक प्रबंधन</span>
             </a>
+            <a href="{{ route('inventory.reports') }}" class="{{ request()->routeIs('inventory.reports') ? 'active' : '' }}">
+                <i class="ti ti-chart-bar"></i><span>इन्वेंटरी रिपोर्ट</span>
+            </a>
             <a href="{{ route('financial.workspace', ['section' => 'sales']) }}" class="{{ request()->route('section') === 'sales' ? 'active' : '' }}"><i class="ti ti-receipt"></i><span>बिक्री</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'payments']) }}" class="{{ request()->route('section') === 'payments' ? 'active' : '' }}"><i class="ti ti-cash"></i><span>जमा / भुगतान</span></a>
             <a href="{{ route('financial.workspace', ['section' => 'cash-movements']) }}" class="{{ request()->route('section') === 'cash-movements' ? 'active' : '' }}"><i class="ti ti-wallet"></i><span>नकद आवक-जावक</span></a>
