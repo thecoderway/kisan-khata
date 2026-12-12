@@ -37,7 +37,7 @@ if (root) {
         'product-stock': [['product_name','उत्पाद'],['product_code','कोड'],['unit.name','इकाई'],['available_quantity','उपलब्ध मात्रा','qty'],['minimum_stock_qty','न्यूनतम स्टॉक','qty'],['stock_status','स्टॉक स्थिति','status'],['is_active','स्थिति','active']],
         batches: [['product.name','उत्पाद'],['batch_code','बैच'],['received_at','प्राप्ति','date'],['expiry_date','एक्सपायरी','date'],['remaining_qty','शेष मात्रा','qty'],['product.unit.name','इकाई'],['unit_cost','प्रति इकाई लागत','money'],['expiry_status','एक्सपायरी स्थिति','status']],
         'low-stock': [['product_name','उत्पाद'],['product_code','कोड'],['unit.name','इकाई'],['available_quantity','उपलब्ध मात्रा','qty'],['minimum_stock_qty','न्यूनतम मात्रा','qty'],['shortage_quantity','कमी','qty']],
-        expiry: [['product.name','उत्पाद'],['batch_code','बैच'],['expiry_date','एक्सपायरी','date'],['remaining_qty','मात्रा','qty'],['product.unit.name','इकाई'],['expiry_status','स्थिति','status']],
+        expiry: [['product.name','उत्पाद'],['batch_code','बैच'],['expiry_date','एक्सपायरी','date'],['remaining_qty','मात्रा','qty'],['product.unit.name','इकाई'],['status','स्थिति','status']],
         purchases: [['document_number','दस्तावेज़'],['purchase_date','तारीख','date'],['supplier.name','सप्लायर'],['status','स्थिति','status'],['items_count','आइटम'],['invoice_total','बिल राशि','money'],['itc_eligible','ITC','boolean'],['creator.name','दर्ज किया','text']],
         'stock-movements': [['effective_at','तारीख / समय','date'],['product.name','उत्पाद'],['batch.batch_code','बैच'],['movement_type','मूवमेंट'],['direction','दिशा','direction'],['quantity','मात्रा','qty'],['source_type','स्रोत'],['source_id','स्रोत ID'],['actor.name','कर्मचारी']],
         'customer-returns': [['return_number','वापसी नंबर'],['return_date','तारीख','date'],['sale.number','बिक्री नंबर'],['customer.name','ग्राहक'],['return_amount','वापसी राशि','money'],['cash_refund_amount','नकद वापसी','money'],['credit_adjustment_amount','उधार समायोजन','money'],['status','स्थिति','status'],['items_count','आइटम']],
@@ -124,7 +124,14 @@ if (root) {
         });
         const dates = ['product-stock','batches','low-stock'].includes(report);
         root.querySelectorAll('[data-report-date-filter]').forEach((field) => field.classList.toggle('d-none', dates));
-        $('[data-report-status]').value = ['purchases','supplier-returns','adjustments','write-offs','customer-returns'].includes(report) ? 'posted' : 'all';
+        const statusSelect = $('[data-report-status]');
+        const statusOptions = ['product-stock', 'low-stock'].includes(report)
+            ? [['all', 'सभी'], ['active', 'सक्रिय'], ['inactive', 'निष्क्रिय']]
+            : report === 'expiry' || report === 'batches'
+                ? [['all', 'सभी'], ['expired', 'Expired'], ['expiring_soon', 'जल्द समाप्त'], ...(report === 'batches' ? [['active', 'सक्रिय']] : [])]
+                : [['all', 'सभी'], ['posted', 'Posted'], ['draft', 'Draft']];
+        statusSelect.innerHTML = statusOptions.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('');
+        statusSelect.value = ['purchases','supplier-returns','adjustments','write-offs','customer-returns'].includes(report) ? 'posted' : 'all';
         load();
     };
     root.addEventListener('click', (event) => {
