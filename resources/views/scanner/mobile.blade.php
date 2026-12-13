@@ -89,6 +89,8 @@
     let sentCount = 0;
     let lastBarcode = '';
     let lastBarcodeAt = 0;
+    let pairingInProgress = false;
+    let sendingBarcode = false;
 
     const setStatus = (message, kind = 'secondary') => {
         status.className = 'alert alert-' + kind;
@@ -129,7 +131,10 @@
     const pair = async (token) => {
         if (!/^[A-Za-z0-9]{64}$/.test(token)) throw new Error('Pairing token सही नहीं है।');
         if (sessionId) throw new Error('यह मोबाइल पहले से जुड़ा हुआ है।');
+        if (pairingInProgress) return;
+        pairingInProgress = true;
         setStatus('लैपटॉप से सुरक्षित कनेक्शन बनाया जा रहा है…');
+        try {
         const payload = await api('/api/v1/scanner/pair', {
             method: 'POST',
             body: JSON.stringify({ pairing_token: token, device_name: navigator.userAgent.slice(0, 100) }),
@@ -141,20 +146,29 @@
         pairInput.disabled = true;
         pairForm.querySelector('button').disabled = true;
         setStatus('लैपटॉप से कनेक्शन जुड़ गया है। अब उत्पाद के बारकोड स्कैन करें।', 'success');
+        } finally {
+            pairingInProgress = false;
+        }
     };
     const sendBarcode = async (raw) => {
         const barcode = String(raw || '').trim();
         if (!sessionId || !deviceSecret || !barcode || /[\\s\\x00-\\x1F\\x7F]/u.test(barcode)) return;
         const now = Date.now();
         if (barcode === lastBarcode && now - lastBarcodeAt < 1500) return;
+        if (sendingBarcode) return;
+        sendingBarcode = true;
         lastBarcode = barcode;
         lastBarcodeAt = now;
+        try {
         await api('/api/v1/scanner/' + encodeURIComponent(sessionId) + '/scans', {
             method: 'POST',
             headers: { 'X-Scanner-Device-Secret': deviceSecret },
             body: JSON.stringify({ barcode }),
         });
         addActivity(barcode);
+        } finally {
+            sendingBarcode = false;
+        }
     };
     const stopCamera = () => {
         scanning = false;
@@ -196,8 +210,8 @@
         if (scanning) animationFrame = requestAnimationFrame(detectFrame);
     };
     const startCamera = async () => {
-        if (!('BarcodeDetector' in window)) {
-            setStatus('इस ब्राउज़र में BarcodeDetector उपलब्ध नहीं है। फिलहाल मैन्युअल विकल्प उपयोग करें।', 'warning');
+        if (!('BarcodeDetector' in window) || typeof BarcodeDetector.getSupportedFormats !== 'function') {
+            setStatus('इस ब्राउज़र में कैमरा barcode decoding उपलब्ध नहीं है। pairing token और barcode मैन्युअल दर्ज करें।', 'warning');
             return;
         }
         try {
