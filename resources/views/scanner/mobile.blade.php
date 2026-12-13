@@ -205,18 +205,19 @@
             const formats = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'].filter((format) => supported.includes(format));
             if (!formats.includes('qr_code') || formats.length < 2) throw new Error('इस ब्राउज़र में आवश्यक QR और barcode formats उपलब्ध नहीं हैं।');
             detector = new BarcodeDetector({ formats });
-            devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
-            if (!selectedDeviceId) {
-                const preferred = devices.findIndex((device) => /back|rear|environment/i.test(device.label));
-                deviceIndex = preferred >= 0 ? preferred : Math.max(0, devices.length - 1);
-                selectedDeviceId = devices[deviceIndex]?.deviceId || null;
-            }
             stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
                 video: selectedDeviceId
                     ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
                     : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             });
+            devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
+            if (!selectedDeviceId) {
+                const activeId = stream.getVideoTracks()[0]?.getSettings?.().deviceId;
+                const activeIndex = devices.findIndex((device) => device.deviceId === activeId);
+                deviceIndex = activeIndex >= 0 ? activeIndex : 0;
+                selectedDeviceId = devices[deviceIndex]?.deviceId || activeId || null;
+            }
             video.srcObject = stream;
             await video.play();
             scanning = true;
