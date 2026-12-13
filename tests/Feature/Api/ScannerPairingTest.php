@@ -26,6 +26,8 @@ class ScannerPairingTest extends TestCase
 
         $mobileToken = $mobileUser->createToken('scanner-test', ['app'])->plainTextToken;
 
+        $this->app['auth']->forgetGuards();
+
         $paired = $this->withToken($mobileToken)
             ->postJson('/api/v1/scanner/pair', [
                 'pairing_token' => $pairing['pairing_token'],
@@ -33,7 +35,8 @@ class ScannerPairingTest extends TestCase
             ])->assertCreated()
             ->json('data');
 
-        $this->withToken($mobileToken)
+        $this->withHeader('X-Scanner-Device-Secret', $paired['device_secret'])
+            ->withToken($mobileToken)
             ->postJson('/api/v1/scanner/'.$paired['session_id'].'/scans', ['barcode' => '001234567890'])
             ->assertAccepted();
 
@@ -42,6 +45,8 @@ class ScannerPairingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.barcode', '001234567890')
             ->assertJsonPath('connected', true);
+
+        $this->app['auth']->forgetGuards();
 
         $this->withToken($mobileToken)
             ->postJson('/api/v1/scanner/pair', ['pairing_token' => $pairing['pairing_token']])
@@ -61,6 +66,8 @@ class ScannerPairingTest extends TestCase
             ->json('data');
 
         $token = $otherShopUser->createToken('scanner-test', ['app'])->plainTextToken;
+
+        $this->app['auth']->forgetGuards();
 
         $this->withToken($token)
             ->postJson('/api/v1/scanner/pair', ['pairing_token' => $pairing['pairing_token']])
