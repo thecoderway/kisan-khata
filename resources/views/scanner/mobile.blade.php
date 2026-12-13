@@ -152,20 +152,24 @@
     };
     const sendBarcode = async (raw) => {
         const barcode = String(raw || '').trim();
-        if (!sessionId || !deviceSecret || !barcode || /[\\s\\x00-\\x1F\\x7F]/u.test(barcode)) return;
+        if (!sessionId || !deviceSecret) throw new Error('मोबाइल स्कैनर लैपटॉप से कनेक्ट नहीं है। पहले pairing QR स्कैन करें।');
+        if (!barcode) throw new Error('बारकोड नंबर दर्ज करें।');
+        if (/[\s\x00-\x1F\x7F]/u.test(barcode)) throw new Error('बारकोड में खाली जगह या अमान्य अक्षर नहीं होने चाहिए।');
         const now = Date.now();
-        if (barcode === lastBarcode && now - lastBarcodeAt < 1500) return;
-        if (sendingBarcode) return;
+        if (barcode === lastBarcode && now - lastBarcodeAt < 1500) return false;
+        if (sendingBarcode) return false;
         sendingBarcode = true;
-        lastBarcode = barcode;
-        lastBarcodeAt = now;
         try {
-        await api('/api/v1/scanner/' + encodeURIComponent(sessionId) + '/scans', {
-            method: 'POST',
-            headers: { 'X-Scanner-Device-Secret': deviceSecret },
-            body: JSON.stringify({ barcode }),
-        });
-        addActivity(barcode);
+            const payload = await api('/api/v1/scanner/' + encodeURIComponent(sessionId) + '/scans', {
+                method: 'POST',
+                headers: { 'X-Scanner-Device-Secret': deviceSecret },
+                body: JSON.stringify({ barcode }),
+            });
+            if (payload.accepted !== true) throw new Error('सर्वर ने बारकोड स्वीकार नहीं किया।');
+            lastBarcode = barcode;
+            lastBarcodeAt = now;
+            addActivity(barcode);
+            return true;
         } finally {
             sendingBarcode = false;
         }
@@ -278,10 +282,11 @@
     manualForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
-            await sendBarcode(barcodeInput.value);
+            const sent = await sendBarcode(barcodeInput.value);
+            if (!sent) throw new Error('यह बारकोड अभी-अभी भेजा गया है या पिछला अनुरोध पूरा हो रहा है।');
             barcodeInput.value = '';
             barcodeInput.focus();
-            setStatus('बारकोड लैपटॉप पर भेज दिया गया।', 'success');
+            setStatus('बारकोड सर्वर ने स्वीकार कर लिया है। लैपटॉप पर प्राप्ति की पुष्टि करें।', 'success');
         } catch (error) { setStatus(error.message, 'danger'); }
     });
     window.addEventListener('pagehide', stopCamera);
