@@ -58,11 +58,12 @@ class ScannerPairingTest extends TestCase
         $shop = Shop::factory()->create();
         $owner = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
 
-        $pairing = $this->actingAs($owner)
-            ->get('/scanner/mobile')
+        $this->actingAs($owner);
+        $this->get('/scanner/mobile')
             ->assertOk()
-            ->assertSee('मोबाइल बारकोड स्कैनर')
-            ->postJson('/scanner/pairing')
+            ->assertSee('मोबाइल बारकोड स्कैनर');
+
+        $pairing = $this->postJson('/scanner/pairing')
             ->assertCreated()
             ->json('data');
 
