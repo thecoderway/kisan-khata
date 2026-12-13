@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ScannerPairingController;
+
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
 use App\Modules\Auth\Presentation\Controllers\DashboardController;
 use App\Modules\Auth\Presentation\Controllers\ForcePasswordChangeController;
