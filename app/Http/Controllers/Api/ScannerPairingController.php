@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ScannerPairingSession;
+use App\Tenancy\CurrentShop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class ScannerPairingController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $shopId = app(\App\Tenancy\CurrentShop::class)->require()->id;
+        $shopId = app(CurrentShop::class)->require()->id;
         $deviceSecret = bin2hex(random_bytes(32));
 
         $session = DB::transaction(function () use ($validated, $shopId, $deviceSecret): ScannerPairingSession {
@@ -56,11 +57,11 @@ class ScannerPairingController extends Controller
         ]);
         $barcode = trim($validated['barcode']);
 
-        if ($barcode === '' || preg_match('/[\s\x00-\x1F\x7F]/u', $barcode)) {
+        if ($barcode === '' || preg_match('/[\\s\\x00-\\x1F\\x7F]/u', $barcode)) {
             return response()->json(['message' => 'Invalid barcode.'], 422);
         }
 
-        $shopId = app(\App\Tenancy\CurrentShop::class)->require()->id;
+        $shopId = app(CurrentShop::class)->require()->id;
         $secret = (string) $request->header('X-Scanner-Device-Secret', '');
 
         $pairing = ScannerPairingSession::query()
