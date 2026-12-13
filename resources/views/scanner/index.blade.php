@@ -59,6 +59,7 @@
     let pollTimer = null;
     let afterId = 0;
     let connected = false;
+    const scannerChannel = 'BroadcastChannel' in window ? new BroadcastChannel('kk-scanner') : null;
 
     const setStatus = (message, kind = 'secondary') => {
         status.className = 'alert alert-' + kind;
@@ -110,6 +111,7 @@
         if (events.firstElementChild?.classList.contains('text-secondary')) events.replaceChildren();
         events.prepend(item);
         while (events.children.length > 20) events.lastElementChild.remove();
+        scannerChannel?.postMessage({ type: 'barcode', barcode: event.barcode });
         window.dispatchEvent(new CustomEvent('kk:scanner-barcode', { detail: { barcode: event.barcode } }));
     };
     const stopPolling = () => {
@@ -128,10 +130,12 @@
                     afterId = Math.max(afterId, Number(event.id) || 0);
                     addEvent(event);
                 }
-                pollTimer = window.setTimeout(poll, 900);
+            } else if (expiresAt && Date.now() < expiresAt.getTime()) {
+                setStatus('QR स्कैन होने की प्रतीक्षा है…', 'info');
             } else {
-                throw new Error('मोबाइल कनेक्शन उपलब्ध नहीं है।');
+                throw new Error('Pairing QR की समय-सीमा समाप्त हो गई।');
             }
+            pollTimer = window.setTimeout(poll, 900);
         } catch (error) {
             connected = false;
             disconnectButton.disabled = true;
@@ -177,7 +181,7 @@
             disconnectButton.disabled = false;
         }
     });
-    window.addEventListener('pagehide', stopPolling);
+    window.addEventListener('pagehide', () => { stopPolling(); scannerChannel?.close(); });
 })();
 </script>
 @endpush
