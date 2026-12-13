@@ -37,8 +37,16 @@ class ScannerPairingController extends Controller
         $validated = $request->validate(['after_id' => ['sometimes', 'integer', 'min:0']]);
         $pairing = $this->ownedSession($request, $session);
 
-        if (! $pairing->isActive() || $pairing->paired_at === null) {
-            return response()->json(['message' => 'Scanner session is not connected.'], 410);
+        if (! $pairing->isActive()) {
+            return response()->json(['message' => 'Scanner session expired.'], 410);
+        }
+
+        if ($pairing->paired_at === null) {
+            return response()->json([
+                'data' => [],
+                'connected' => false,
+                'next_after_id' => (int) ($validated['after_id'] ?? 0),
+            ]);
         }
 
         $events = $pairing->events()
