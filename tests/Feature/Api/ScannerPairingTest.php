@@ -98,6 +98,36 @@ class ScannerPairingTest extends TestCase
             ->assertGone();
     }
 
+    public function test_paired_session_expiry_is_extended_and_scans_keep_session_active(): void
+    {
+        $shop = Shop::factory()->create();
+        $laptopUser = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
+        $mobileUser = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_STAFF]);
+
+        $pairing = $this->actingAs($laptopUser)
+            ->postJson('/scanner/pairing')
+            ->assertCreated()
+            ->json('data');
+
+        $token = $mobileUser->createToken('scanner-test', ['app'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+
+        $paired = $this->withToken($token)
+            ->postJson('/api/v1/scanner/pair', ['pairing_token' => $pairing['pairing_token']])
+            ->assertCreated()
+            ->json('data');
+
+        $session = ScannerPairingSession::query()->where('session_uuid', $paired['session_id'])->firstOrFail();
+        $this->assertTrue($session->expires_at->greaterThan(now()->addMinutes(29)));
+
+        $this->withToken($token)
+            ->withHeader('X-Scanner-Device-Secret', $paired['device_secret'])
+            ->postJson('/api/v1/scanner/'.$paired['session_id'].'/scans', ['barcode' => '987654321012'])
+            ->assertAccepted();
+
+        $this->assertTrue($session->fresh()->expires_at->greaterThan(now()->addMinutes(29)));
+    }
+
     public function test_first_login_mobile_token_cannot_pair_a_scanner(): void
     {
         $shop = Shop::factory()->create();
