@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\ScannerPairingController;
 use App\Http\Controllers\Api\Auth\MobileOtpController;
+use App\Http\Controllers\Api\ScannerPairingController;
 use App\Http\Controllers\Api\Auth\TokenController;
 use App\Http\Controllers\Api\Users\ShopUserLifecycleController;
 use App\Http\Controllers\Api\Users\UserAuditHistoryController;
