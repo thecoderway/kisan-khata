@@ -71,7 +71,7 @@ class ScannerPairingController extends Controller
             ->firstOrFail();
 
         abort_unless($pairing->isActive(), 410, 'Scanner session expired.');
-        abort_unless($secret !== '' && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)), 403, 'Invalid scanner device credential.');
+        abort_unless($secret !== '' && $pairing->device_secret_hash !== null && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)), 403, 'Invalid scanner device credential.');
 
         $pairing->events()->create(['shop_id' => $shopId, 'barcode' => $barcode]);
         $pairing->forceFill(['last_seen_at' => now()])->save();
