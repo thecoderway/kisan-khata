@@ -36,6 +36,7 @@ class ScannerPairingController extends Controller
                 'device_name' => $validated['device_name'] ?? 'Mobile scanner',
                 'paired_at' => now(),
                 'last_seen_at' => now(),
+                'expires_at' => now()->addMinutes(30),
             ])->save();
 
             return $pairing;
@@ -75,7 +76,10 @@ class ScannerPairingController extends Controller
         abort_unless($secret !== '' && $pairing->device_secret_hash !== null && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)), 403, 'Invalid scanner device credential.');
 
         $pairing->events()->create(['shop_id' => $shopId, 'barcode' => $barcode]);
-        $pairing->forceFill(['last_seen_at' => now()])->save();
+        $pairing->forceFill([
+            'last_seen_at' => now(),
+            'expires_at' => now()->addMinutes(30),
+        ])->save();
 
         return response()->json(['accepted' => true], 202);
     }
