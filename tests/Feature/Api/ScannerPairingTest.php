@@ -53,6 +53,29 @@ class ScannerPairingTest extends TestCase
             ->assertGone();
     }
 
+    public function test_authenticated_laptop_can_open_scanner_pages_and_poll_before_mobile_pairing(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
+
+        $pairing = $this->actingAs($owner)
+            ->get('/scanner/mobile')
+            ->assertOk()
+            ->assertSee('मोबाइल बारकोड स्कैनर')
+            ->postJson('/scanner/pairing')
+            ->assertCreated()
+            ->json('data');
+
+        $this->get('/scanner')
+            ->assertOk()
+            ->assertSee('बारकोड स्कैनर जोड़ें');
+
+        $this->getJson('/scanner/'.$pairing['session_id'].'/events?after_id=0')
+            ->assertOk()
+            ->assertJsonPath('connected', false)
+            ->assertJsonPath('data', []);
+    }
+
     public function test_pairing_code_cannot_be_used_by_a_mobile_user_from_another_shop(): void
     {
         $shopA = Shop::factory()->create();
