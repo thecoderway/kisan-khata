@@ -82,7 +82,10 @@ if (page) {
         barcodeCameraStream = null;
         barcodeCameraDetector = null;
         const video = drawerContent?.querySelector('[data-barcode-camera-video]');
-        if (video) video.srcObject = null;
+        if (video) {
+            video.srcObject = null;
+            video.classList.add('d-none');
+        }
         const start = drawerContent?.querySelector('[data-barcode-camera-start]');
         if (start) start.disabled = false;
     }
@@ -109,6 +112,7 @@ if (page) {
                 audio: false,
                 video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             });
+            video.classList.remove('d-none');
             video.srcObject = barcodeCameraStream;
             await video.play();
             if (start) start.disabled = true;
