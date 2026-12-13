@@ -35,6 +35,12 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
+    Route::prefix('scanner')->name('scanner.')->middleware('throttle:120,1')->group(function (): void {
+        Route::post('/pairing', [ScannerPairingController::class, 'create'])->middleware('throttle:10,1')->name('pairing.create');
+        Route::get('/{session}/events', [ScannerPairingController::class, 'events'])->whereUuid('session')->name('events');
+        Route::post('/{session}/disconnect', [ScannerPairingController::class, 'disconnect'])->whereUuid('session')->name('disconnect');
+    });
+
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
