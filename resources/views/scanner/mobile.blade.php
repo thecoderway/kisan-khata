@@ -81,6 +81,7 @@
     let animationFrame = null;
     let devices = [];
     let deviceIndex = 0;
+    let selectedDeviceId = null;
     let sessionId = null;
     let deviceSecret = null;
     let torchOn = false;
@@ -200,14 +201,20 @@
             return;
         }
         try {
-            detector = new BarcodeDetector({ formats: ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'] });
+            const supported = await BarcodeDetector.getSupportedFormats();
+            const formats = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'].filter((format) => supported.includes(format));
+            if (!formats.includes('qr_code') || formats.length < 2) throw new Error('इस ब्राउज़र में आवश्यक QR और barcode formats उपलब्ध नहीं हैं।');
+            detector = new BarcodeDetector({ formats });
             devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
-            const preferred = devices.findIndex((device) => /back|rear|environment/i.test(device.label));
-            deviceIndex = preferred >= 0 ? preferred : Math.max(0, devices.length - 1);
+            if (!selectedDeviceId) {
+                const preferred = devices.findIndex((device) => /back|rear|environment/i.test(device.label));
+                deviceIndex = preferred >= 0 ? preferred : Math.max(0, devices.length - 1);
+                selectedDeviceId = devices[deviceIndex]?.deviceId || null;
+            }
             stream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
-                video: devices[deviceIndex]?.deviceId
-                    ? { deviceId: { exact: devices[deviceIndex].deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                video: selectedDeviceId
+                    ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
                     : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             });
             video.srcObject = stream;
@@ -232,6 +239,7 @@
     switchButton.addEventListener('click', async () => {
         if (devices.length < 2) return;
         deviceIndex = (deviceIndex + 1) % devices.length;
+        selectedDeviceId = devices[deviceIndex]?.deviceId || null;
         stopCamera();
         await startCamera();
     });
