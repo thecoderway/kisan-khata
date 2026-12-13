@@ -15,6 +15,13 @@ class ScannerPairingController extends Controller
         $shop = app(CurrentShop::class)->require();
         $plainToken = Str::random(64);
 
+        ScannerPairingSession::query()
+            ->where('shop_id', $shop->id)
+            ->where('created_by', $request->user()->id)
+            ->whereNull('disconnected_at')
+            ->where('expires_at', '>', now())
+            ->update(['disconnected_at' => now()]);
+
         $session = ScannerPairingSession::query()->create([
             'session_uuid' => (string) Str::uuid(),
             'shop_id' => $shop->id,
