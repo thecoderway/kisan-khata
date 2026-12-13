@@ -37,6 +37,7 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
+    Route::get('/scanner', fn () => view('scanner.index'))->name('scanner.index');
 
     Route::prefix('scanner')->name('scanner.')->middleware('throttle:120,1')->group(function (): void {
         Route::post('/pairing', [ScannerPairingController::class, 'create'])->middleware('throttle:10,1')->name('pairing.create');
