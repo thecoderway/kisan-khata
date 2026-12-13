@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\ScannerPairingSession;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -88,7 +89,7 @@ class ScannerPairingTest extends TestCase
             ->assertCreated()
             ->json('data');
 
-        \App\Models\ScannerPairingSession::query()
+        ScannerPairingSession::query()
             ->where('session_uuid', $pairing['session_id'])
             ->update(['expires_at' => now()->subSecond()]);
 
