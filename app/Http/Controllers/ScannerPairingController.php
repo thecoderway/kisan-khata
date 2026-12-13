@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ScannerPairingSession;
+use App\Tenancy\CurrentShop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -11,7 +12,7 @@ class ScannerPairingController extends Controller
 {
     public function create(Request $request): JsonResponse
     {
-        $shop = app(\App\Tenancy\CurrentShop::class)->require();
+        $shop = app(CurrentShop::class)->require();
         $plainToken = Str::random(64);
 
         $session = ScannerPairingSession::query()->create([
