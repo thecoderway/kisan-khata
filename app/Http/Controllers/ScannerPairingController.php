@@ -66,7 +66,7 @@ class ScannerPairingController extends Controller
     {
         return ScannerPairingSession::query()
             ->where('session_uuid', $session)
-            ->where('shop_id', app(\App\Tenancy\CurrentShop::class)->require()->id)
+            ->where('shop_id', app(CurrentShop::class)->require()->id)
             ->where('created_by', $request->user()->id)
             ->firstOrFail();
     }
