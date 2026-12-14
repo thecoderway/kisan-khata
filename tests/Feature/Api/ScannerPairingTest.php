@@ -37,13 +37,14 @@ class ScannerPairingTest extends TestCase
 
         $this->withHeader('X-Scanner-Device-Secret', $paired['device_secret'])
             ->withToken($mobileToken)
-            ->postJson('/api/v1/scanner/'.$paired['session_id'].'/scans', ['barcode' => '001234567890'])
+            ->postJson('/api/v1/scanner/'.$paired['session_id'].'/scans', ['barcode' => '001234567890', 'context' => 'product_search'])
             ->assertAccepted();
 
         $this->actingAs($laptopUser)
             ->getJson('/scanner/'.$pairing['session_id'].'/events?after_id=0')
             ->assertOk()
             ->assertJsonPath('data.0.barcode', '001234567890')
+            ->assertJsonPath('data.0.context', 'product_search')
             ->assertJsonPath('connected', true);
 
         $this->app['auth']->forgetGuards();
@@ -51,6 +52,78 @@ class ScannerPairingTest extends TestCase
         $this->withToken($mobileToken)
             ->postJson('/api/v1/scanner/pair', ['pairing_token' => $pairing['pairing_token']])
             ->assertGone();
+    }
+
+    public function test_laptop_camera_command_is_delivered_once_to_the_authenticated_paired_mobile(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
+        $mobile = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_STAFF]);
+
+        $pairing = $this->actingAs($owner)
+            ->postJson('/scanner/pairing')
+            ->assertCreated()
+            ->json('data');
+
+        $deviceSecret = bin2hex(random_bytes(32));
+        ScannerPairingSession::query()
+            ->where('session_uuid', $pairing['session_id'])
+            ->firstOrFail()
+            ->forceFill([
+                'device_secret_hash' => hash('sha256', $deviceSecret),
+                'paired_at' => now(),
+                'last_seen_at' => now(),
+                'expires_at' => now()->addMinutes(30),
+            ])->save();
+
+        $this->actingAs($owner)
+            ->postJson('/scanner/'.$pairing['session_id'].'/trigger', ['context' => 'barcode_management'])
+            ->assertAccepted();
+
+        $this->actingAs($mobile)
+            ->withHeader('X-Scanner-Device-Secret', $deviceSecret)
+            ->getJson('/scanner/'.$pairing['session_id'].'/commands')
+            ->assertOk()
+            ->assertJsonPath('command.type', 'start_camera')
+            ->assertJsonPath('command.context', 'barcode_management');
+
+        $this->getJson('/scanner/'.$pairing['session_id'].'/commands')
+            ->assertOk()
+            ->assertJsonPath('command', null);
+    }
+
+    public function test_camera_command_polling_rejects_an_invalid_device_secret(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
+        $mobile = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_STAFF]);
+
+        $pairing = $this->actingAs($owner)->postJson('/scanner/pairing')->assertCreated()->json('data');
+        ScannerPairingSession::query()
+            ->where('session_uuid', $pairing['session_id'])
+            ->firstOrFail()
+            ->forceFill([
+                'device_secret_hash' => hash('sha256', 'valid-device-secret'),
+                'paired_at' => now(),
+                'expires_at' => now()->addMinutes(30),
+            ])->save();
+
+        $this->actingAs($mobile)
+            ->withHeader('X-Scanner-Device-Secret', 'wrong-device-secret')
+            ->getJson('/scanner/'.$pairing['session_id'].'/commands')
+            ->assertForbidden();
+    }
+
+    public function test_camera_trigger_rejects_unpaired_sessions_and_unknown_contexts(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create(['shop_id' => $shop->id, 'role' => User::ROLE_OWNER]);
+        $pairing = $this->actingAs($owner)->postJson('/scanner/pairing')->assertCreated()->json('data');
+
+        $this->postJson('/scanner/'.$pairing['session_id'].'/trigger', ['context' => 'sale'])
+            ->assertStatus(409);
+        $this->postJson('/scanner/'.$pairing['session_id'].'/trigger', ['context' => 'other'])
+            ->assertUnprocessable();
     }
 
     public function test_authenticated_laptop_can_open_scanner_pages_and_poll_before_mobile_pairing(): void
