@@ -107,7 +107,7 @@ class ScannerPairingController extends Controller
 
         $command = DB::transaction(function () use ($pairing): ?array {
             $locked = ScannerPairingSession::query()->whereKey($pairing->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->isActive()) {
+            if ($locked->isActive() === false) {
                 abort(410, 'Scanner session expired.');
             }
             $pending = $locked->camera_command_id !== null
