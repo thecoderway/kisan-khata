@@ -74,6 +74,7 @@ class ScannerPairingController extends Controller
     {
         $validated = $request->validate(['context' => ['required', 'string', 'in:product_search,barcode_management,sale']]);
         $pairing = $this->ownedSession($request, $session);
+
         if ($pairing->isActive() === false || $pairing->paired_at === null) {
             abort(409, 'पहले मोबाइल स्कैनर कनेक्ट करें।');
         }
@@ -83,6 +84,7 @@ class ScannerPairingController extends Controller
             'camera_command_requested_at' => now(),
             'camera_command_consumed_at' => null,
         ])->save();
+
         return response()->json(['accepted' => true], 202);
     }
 
@@ -93,6 +95,7 @@ class ScannerPairingController extends Controller
         $pairing = ScannerPairingSession::query()
             ->where('session_uuid', $session)->where('shop_id', $shopId)
             ->whereNotNull('paired_at')->whereNull('disconnected_at')->firstOrFail();
+
         if ($pairing->isActive() === false) {
             abort(403, 'Invalid scanner device credential.');
         }
@@ -107,6 +110,7 @@ class ScannerPairingController extends Controller
 
         $command = DB::transaction(function () use ($pairing): ?array {
             $locked = ScannerPairingSession::query()->whereKey($pairing->id)->lockForUpdate()->firstOrFail();
+
             if ($locked->isActive() === false) {
                 abort(410, 'Scanner session expired.');
             }
@@ -118,12 +122,14 @@ class ScannerPairingController extends Controller
                 'expires_at' => now()->addMinutes(30),
                 ...($pending ? ['camera_command_consumed_at' => now()] : []),
             ])->save();
+
             return $pending ? [
                 'id' => $locked->camera_command_id,
                 'type' => 'start_camera',
                 'context' => $locked->camera_command_context,
             ] : null;
         });
+
         return response()->json(['command' => $command]);
     }
 
