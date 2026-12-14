@@ -45,7 +45,7 @@ class ScannerPairingController extends Controller
         $validated = $request->validate(['after_id' => ['sometimes', 'integer', 'min:0']]);
         $pairing = $this->ownedSession($request, $session);
 
-        if (! $pairing->isActive()) {
+        if ($pairing->isActive() === false) {
             return response()->json(['message' => 'Scanner session expired.'], 410);
         }
 
@@ -74,7 +74,9 @@ class ScannerPairingController extends Controller
     {
         $validated = $request->validate(['context' => ['required', 'string', 'in:product_search,barcode_management,sale']]);
         $pairing = $this->ownedSession($request, $session);
-        abort_unless($pairing->isActive() && $pairing->paired_at !== null, 409, 'पहले मोबाइल स्कैनर कनेक्ट करें।');
+        if ($pairing->isActive() === false || $pairing->paired_at === null) {
+            abort(409, 'पहले मोबाइल स्कैनर कनेक्ट करें।');
+        }
         $pairing->forceFill([
             'camera_command_id' => (string) Str::uuid(),
             'camera_command_context' => $validated['context'],
@@ -91,10 +93,17 @@ class ScannerPairingController extends Controller
         $pairing = ScannerPairingSession::query()
             ->where('session_uuid', $session)->where('shop_id', $shopId)
             ->whereNotNull('paired_at')->whereNull('disconnected_at')->firstOrFail();
-        abort_unless($pairing->isActive() && $secret !== ''
-            && $pairing->device_secret_hash !== null
-            && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)),
-            403, 'Invalid scanner device credential.');
+        if ($pairing->isActive() === false) {
+            abort(403, 'Invalid scanner device credential.');
+        }
+
+        if ($secret === '' || $pairing->device_secret_hash === null) {
+            abort(403, 'Invalid scanner device credential.');
+        }
+
+        if (hash_equals($pairing->device_secret_hash, hash('sha256', $secret)) === false) {
+            abort(403, 'Invalid scanner device credential.');
+        }
 
         $command = DB::transaction(function () use ($pairing): ?array {
             $locked = ScannerPairingSession::query()->whereKey($pairing->id)->lockForUpdate()->firstOrFail();
