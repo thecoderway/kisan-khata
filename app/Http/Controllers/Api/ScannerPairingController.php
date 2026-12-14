@@ -55,6 +55,7 @@ class ScannerPairingController extends Controller
     {
         $validated = $request->validate([
             'barcode' => ['required', 'string', 'max:255'],
+            'context' => ['nullable', 'string', 'in:product_search,barcode_management,sale'],
         ]);
         $barcode = trim($validated['barcode']);
 
@@ -75,7 +76,7 @@ class ScannerPairingController extends Controller
         abort_unless($pairing->isActive(), 410, 'Scanner session expired.');
         abort_unless($secret !== '' && $pairing->device_secret_hash !== null && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)), 403, 'Invalid scanner device credential.');
 
-        $pairing->events()->create(['shop_id' => $shopId, 'barcode' => $barcode]);
+        $pairing->events()->create(['shop_id' => $shopId, 'barcode' => $barcode, 'context' => $validated['context'] ?? 'sale']);
         $pairing->forceFill([
             'last_seen_at' => now(),
             'expires_at' => now()->addMinutes(30),

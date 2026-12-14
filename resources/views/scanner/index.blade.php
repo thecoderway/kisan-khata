@@ -27,6 +27,12 @@
                     <button class="btn btn-primary kk-primary" type="button" id="scanner-pairing-create"><i class="ti ti-qrcode me-1"></i> नया QR बनाएँ</button>
                     <button class="btn btn-outline-danger" type="button" id="scanner-pairing-disconnect" disabled>डिस्कनेक्ट करें</button>
                 </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                    <select class="form-select" id="scanner-pairing-context" aria-label="स्कैन का काम" style="max-width: 240px">
+                        <option value="sale">नई बिक्री</option><option value="product_search">उत्पाद खोज</option><option value="barcode_management">बारकोड प्रबंधन</option>
+                    </select>
+                    <button class="btn btn-outline-primary" type="button" id="scanner-pairing-trigger" disabled><i class="ti ti-camera me-1"></i> मोबाइल कैमरा से स्कैन करें</button>
+                </div>
                 <div class="border rounded p-3">
                     <div class="text-secondary small">मोबाइल स्कैनर पेज</div>
                     <a href="{{ route('scanner.mobile') }}" target="_blank" rel="noopener">{{ route('scanner.mobile') }}</a>
@@ -52,6 +58,8 @@
     const expiry = document.getElementById('scanner-pairing-expiry');
     const createButton = document.getElementById('scanner-pairing-create');
     const disconnectButton = document.getElementById('scanner-pairing-disconnect');
+    const triggerButton = document.getElementById('scanner-pairing-trigger');
+    const contextSelect = document.getElementById('scanner-pairing-context');
     const events = document.getElementById('scanner-pairing-events');
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     let sessionId = null;
@@ -111,8 +119,8 @@
         if (events.firstElementChild?.classList.contains('text-secondary')) events.replaceChildren();
         events.prepend(item);
         while (events.children.length > 20) events.lastElementChild.remove();
-        scannerChannel?.postMessage({ type: 'barcode', barcode: event.barcode });
-        window.dispatchEvent(new CustomEvent('kk:scanner-barcode', { detail: { barcode: event.barcode } }));
+        scannerChannel?.postMessage({ type: 'barcode', barcode: event.barcode, context: event.context || 'sale' });
+        window.dispatchEvent(new CustomEvent('kk:scanner-barcode', { detail: { barcode: event.barcode, context: event.context || 'sale' } }));
     };
     const stopPolling = () => {
         if (pollTimer) window.clearTimeout(pollTimer);
@@ -126,6 +134,7 @@
                 if (!connected) setStatus('मोबाइल कनेक्ट हो गया है। बारकोड स्कैन किए जा सकते हैं।', 'success');
                 connected = true;
                 disconnectButton.disabled = false;
+                triggerButton.disabled = false;
                 for (const event of payload.data || []) {
                     afterId = Math.max(afterId, Number(event.id) || 0);
                     addEvent(event);
@@ -139,6 +148,7 @@
         } catch (error) {
             connected = false;
             disconnectButton.disabled = true;
+            triggerButton.disabled = true;
             setStatus(error.message + ' नया QR बनाकर फिर से जोड़ें।', 'warning');
             stopPolling();
         }
@@ -156,6 +166,7 @@
             expiry.textContent = 'QR समाप्त होगा: ' + expiresAt.toLocaleTimeString();
             events.innerHTML = '<li class="list-group-item text-secondary small">मोबाइल कनेक्शन की प्रतीक्षा है…</li>';
             disconnectButton.disabled = true;
+            triggerButton.disabled = true;
             setStatus('QR तैयार है। मोबाइल से स्कैन करें।', 'info');
             pollTimer = window.setTimeout(poll, 900);
         } catch (error) {
@@ -165,6 +176,17 @@
         }
     };
     createButton.addEventListener('click', createPairing);
+    triggerButton.addEventListener('click', async () => {
+        if (!sessionId || !connected) return;
+        triggerButton.disabled = true;
+        try {
+            await request('/scanner/' + encodeURIComponent(sessionId) + '/trigger', {
+                method: 'POST', body: JSON.stringify({ context: contextSelect.value }),
+            });
+            setStatus('मोबाइल पर कैमरा अनुरोध भेज दिया गया है। मोबाइल स्कैनर पेज खुला रखें।', 'info');
+        } catch (error) { setStatus(error.message, 'danger'); }
+        finally { triggerButton.disabled = !connected; }
+    });
     disconnectButton.addEventListener('click', async () => {
         if (!sessionId) return;
         disconnectButton.disabled = true;

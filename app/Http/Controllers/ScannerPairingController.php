@@ -6,6 +6,7 @@ use App\Models\ScannerPairingSession;
 use App\Tenancy\CurrentShop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ScannerPairingController extends Controller
@@ -60,13 +61,59 @@ class ScannerPairingController extends Controller
             ->where('id', '>', (int) ($validated['after_id'] ?? 0))
             ->orderBy('id')
             ->limit(50)
-            ->get(['id', 'barcode', 'created_at']);
+            ->get(['id', 'barcode', 'context', 'created_at']);
 
         return response()->json([
             'data' => $events,
             'connected' => true,
             'next_after_id' => $events->last()?->id ?? (int) ($validated['after_id'] ?? 0),
         ]);
+    }
+
+    public function trigger(Request $request, string $session): JsonResponse
+    {
+        $validated = $request->validate(['context' => ['required', 'string', 'in:product_search,barcode_management,sale']]);
+        $pairing = $this->ownedSession($request, $session);
+        abort_unless($pairing->isActive() && $pairing->paired_at !== null, 409, 'पहले मोबाइल स्कैनर कनेक्ट करें।');
+        $pairing->forceFill([
+            'camera_command_id' => (string) Str::uuid(),
+            'camera_command_context' => $validated['context'],
+            'camera_command_requested_at' => now(),
+            'camera_command_consumed_at' => null,
+        ])->save();
+        return response()->json(['accepted' => true], 202);
+    }
+
+    public function command(Request $request, string $session): JsonResponse
+    {
+        $shopId = app(CurrentShop::class)->require()->id;
+        $secret = (string) $request->header('X-Scanner-Device-Secret', '');
+        $pairing = ScannerPairingSession::query()
+            ->where('session_uuid', $session)->where('shop_id', $shopId)
+            ->whereNotNull('paired_at')->whereNull('disconnected_at')->firstOrFail();
+        abort_unless($pairing->isActive() && $secret !== ''
+            && $pairing->device_secret_hash !== null
+            && hash_equals($pairing->device_secret_hash, hash('sha256', $secret)),
+            403, 'Invalid scanner device credential.');
+
+        $command = DB::transaction(function () use ($pairing): ?array {
+            $locked = ScannerPairingSession::query()->whereKey($pairing->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isActive()) abort(410, 'Scanner session expired.');
+            $pending = $locked->camera_command_id !== null
+                && $locked->camera_command_consumed_at === null
+                && $locked->camera_command_requested_at?->greaterThan(now()->subMinutes(2));
+            $locked->forceFill([
+                'last_seen_at' => now(),
+                'expires_at' => now()->addMinutes(30),
+                ...($pending ? ['camera_command_consumed_at' => now()] : []),
+            ])->save();
+            return $pending ? [
+                'id' => $locked->camera_command_id,
+                'type' => 'start_camera',
+                'context' => $locked->camera_command_context,
+            ] : null;
+        });
+        return response()->json(['command' => $command]);
     }
 
     public function disconnect(Request $request, string $session): JsonResponse

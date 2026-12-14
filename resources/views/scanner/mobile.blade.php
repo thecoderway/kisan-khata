@@ -91,6 +91,9 @@
     let lastBarcodeAt = 0;
     let pairingInProgress = false;
     let sendingBarcode = false;
+    let activeContext = 'sale';
+    let pendingCameraRequest = false;
+    let commandPollTimer = null;
 
     const setStatus = (message, kind = 'secondary') => {
         status.className = 'alert alert-' + kind;
@@ -128,6 +131,29 @@
         sentCount += 1;
         count.textContent = sentCount + ' भेजे गए';
     };
+    const pauseDetection = () => {
+        scanning = false;
+        if (animationFrame) cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+    };
+    const pollCommands = async () => {
+        if (!sessionId || !deviceSecret) return;
+        try {
+            const payload = await api('/scanner/' + encodeURIComponent(sessionId) + '/commands', {
+                headers: { 'X-Scanner-Device-Secret': deviceSecret },
+            });
+            if (payload.command?.type === 'start_camera') {
+                activeContext = payload.command.context || 'sale';
+                pendingCameraRequest = true;
+                startButton.disabled = false;
+                startButton.textContent = 'स्कैन शुरू करें';
+                setStatus('लैपटॉप से स्कैन अनुरोध मिला। कैमरा शुरू करने के लिए यह बटन दबाएँ।', 'info');
+            }
+        } catch (error) {
+            setStatus(error.message, 'warning');
+        }
+        commandPollTimer = window.setTimeout(pollCommands, 1200);
+    };
     const pair = async (token) => {
         if (!/^[A-Za-z0-9]{64}$/.test(token)) throw new Error('Pairing token सही नहीं है।');
         if (sessionId) throw new Error('यह मोबाइल पहले से जुड़ा हुआ है।');
@@ -145,12 +171,16 @@
         sendButton.disabled = false;
         pairInput.disabled = true;
         pairForm.querySelector('button').disabled = true;
-        setStatus('लैपटॉप से कनेक्शन जुड़ गया है। अब उत्पाद के बारकोड स्कैन करें।', 'success');
+        stopCamera();
+        startButton.disabled = false;
+        startButton.textContent = 'कैमरा शुरू करें';
+        setStatus('लैपटॉप से कनेक्शन जुड़ गया है। कैमरा बंद है; स्कैन का अनुरोध आने पर मोबाइल पर बटन दबाएँ।', 'success');
+        pollCommands();
         } finally {
             pairingInProgress = false;
         }
     };
-    const sendBarcode = async (raw) => {
+    const sendBarcode = async (raw, context = activeContext) => {
         const barcode = String(raw || '').trim();
         if (!sessionId || !deviceSecret) throw new Error('मोबाइल स्कैनर लैपटॉप से कनेक्ट नहीं है। पहले pairing QR स्कैन करें।');
         if (!barcode) throw new Error('बारकोड नंबर दर्ज करें।');
@@ -163,12 +193,15 @@
             const payload = await api('/api/v1/scanner/' + encodeURIComponent(sessionId) + '/scans', {
                 method: 'POST',
                 headers: { 'X-Scanner-Device-Secret': deviceSecret },
-                body: JSON.stringify({ barcode }),
+                body: JSON.stringify({ barcode, context }),
             });
             if (payload.accepted !== true) throw new Error('सर्वर ने बारकोड स्वीकार नहीं किया।');
             lastBarcode = barcode;
             lastBarcodeAt = now;
-            addActivity(barcode);
+            addActivity(barcode, 'लैपटॉप को भेजा गया');
+            pendingCameraRequest = false;
+            stopCamera();
+            startButton.textContent = 'कैमरा शुरू करें';
             return true;
         } finally {
             sendingBarcode = false;
@@ -205,7 +238,7 @@
                     } catch (_) {}
                     try { await pair(token); } catch (error) { setStatus(error.message, 'danger'); }
                 } else if (sessionId && result.format !== 'qr_code') {
-                    try { await sendBarcode(value); } catch (error) { setStatus(error.message, 'danger'); }
+                    try { await sendBarcode(value, activeContext); } catch (error) { setStatus(error.message, 'danger'); }
                 }
             }
         } catch (error) {
@@ -238,14 +271,14 @@
             }
             video.srcObject = stream;
             await video.play();
-            scanning = true;
-            startButton.disabled = true;
+            scanning = !sessionId || pendingCameraRequest;
+            startButton.disabled = Boolean(sessionId && !pendingCameraRequest);
             switchButton.disabled = devices.length < 2;
             const capabilities = stream.getVideoTracks()[0]?.getCapabilities?.() || {};
             torchButton.disabled = !capabilities.torch;
             stopButton.disabled = false;
-            setStatus('कैमरा चालू है। पहले pairing QR दिखाएँ।', 'success');
-            animationFrame = requestAnimationFrame(detectFrame);
+            setStatus(sessionId ? 'कैमरा चालू है। बारकोड कैमरे के सामने रखें।' : 'कैमरा चालू है। पहले pairing QR दिखाएँ।', 'success');
+            if (scanning) animationFrame = requestAnimationFrame(detectFrame);
         } catch (error) {
             stopCamera();
             setStatus(error.name === 'NotAllowedError'
@@ -289,7 +322,10 @@
             setStatus('बारकोड सर्वर ने स्वीकार कर लिया है। लैपटॉप पर प्राप्ति की पुष्टि करें।', 'success');
         } catch (error) { setStatus(error.message, 'danger'); }
     });
-    window.addEventListener('pagehide', stopCamera);
+    window.addEventListener('pagehide', () => {
+        stopCamera();
+        if (commandPollTimer) window.clearTimeout(commandPollTimer);
+    });
 })();
 </script>
 @endpush

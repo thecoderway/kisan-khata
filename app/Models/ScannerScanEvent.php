@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScannerScanEvent extends Model
 {
-    protected $fillable = ['shop_id', 'pairing_session_id', 'barcode'];
+    protected $fillable = ['shop_id', 'pairing_session_id', 'barcode', 'context'];
 
     public function pairingSession(): BelongsTo
     {

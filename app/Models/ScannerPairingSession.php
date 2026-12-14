@@ -27,6 +27,8 @@ class ScannerPairingSession extends Model
             'expires_at' => 'datetime',
             'paired_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'camera_command_requested_at' => 'datetime',
+            'camera_command_consumed_at' => 'datetime',
             'disconnected_at' => 'datetime',
         ];
     }
