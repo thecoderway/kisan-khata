@@ -102,8 +102,8 @@
             role: @json(auth()->user()->role),
             api: @json(url('/api/v1')),
             csrf: @json(csrf_token()),
-            shopName: @json(app(\\App\\Tenancy\\CurrentShop::class)->require()->name),
-            today: @json(now(app(\\App\\Tenancy\\CurrentShop::class)->require()->timezone)->toDateString()),
+            shopName: @json(app(\App\Tenancy\CurrentShop::class)->require()->name),
+            today: @json(now(app(\App\Tenancy\CurrentShop::class)->require()->timezone)->toDateString()),
         };
     </script>
     <script>
