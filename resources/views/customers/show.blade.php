@@ -16,6 +16,9 @@
             @endif
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary">
+                <i class="ti ti-arrow-left me-1" aria-hidden="true"></i> ग्राहक सूची
+            </a>
             @can('update', $customer)
                 <button type="button" class="btn btn-primary kk-primary"
                     data-customer-drawer
@@ -87,9 +90,25 @@
             <button type="submit" form="customer-form" class="btn btn-primary kk-primary">सेव करें <i class="ti ti-check ms-1"></i></button>
         </x-slot:footer>
     </x-ui.action-drawer>
+    <x-ui.action-drawer id="financial-action-drawer" title="वित्तीय कार्रवाई" width="wide">
+        <x-slot:footer>
+            <button type="button" class="btn btn-outline-secondary" data-drawer-close>रद्द करें</button>
+            <button type="submit" form="financial-drawer-form" class="btn btn-primary kk-primary" data-financial-drawer-submit>सेव करें <i class="ti ti-check ms-1" aria-hidden="true"></i></button>
+        </x-slot:footer>
+    </x-ui.action-drawer>
 @endpush
 
 @push('scripts')
+    <script>
+        window.KKFinancialWorkspace = {
+            section: 'customer-detail',
+            role: @json(auth()->user()->role),
+            api: @json(url('/api/v1')),
+            csrf: @json(csrf_token()),
+            shopName: @json(app(\App\Tenancy\CurrentShop::class)->require()->name),
+            today: @json(now(app(\App\Tenancy\CurrentShop::class)->require()->timezone)->toDateString()),
+        };
+    </script>
     <script>
         (() => {
             const root = document.querySelector('[data-customer-settlement-history]');
@@ -136,53 +155,44 @@
                 }
             };
 
-            const groupRows = (rows, openingBalance) => {
-                const sections = [];
-                let current = {
-                    openingBalance: String(openingBalance),
-                    closingBalance: String(openingBalance),
-                    rows: [],
-                    payment: null,
-                };
-                let awaitingSettlementAdjustments = false;
+            let currentSection = null;
+            let awaitingSettlementAdjustments = false;
+
+            const consumeRows = (rows, openingBalance) => {
+                const completed = [];
+                if (!currentSection) {
+                    currentSection = {
+                        openingBalance: String(openingBalance),
+                        closingBalance: String(openingBalance),
+                        rows: [],
+                        payment: null,
+                    };
+                }
 
                 rows.forEach((row) => {
                     const isSettlementAdjustment = ['INTEREST', 'CAPITALIZATION'].includes(row.entry_kind);
 
                     if (awaitingSettlementAdjustments && !isSettlementAdjustment) {
-                        sections.push(current);
-                        current = {
-                            openingBalance: current.closingBalance,
-                            closingBalance: current.closingBalance,
+                        completed.push(currentSection);
+                        currentSection = {
+                            openingBalance: currentSection.closingBalance,
+                            closingBalance: currentSection.closingBalance,
                             rows: [],
                             payment: null,
                         };
                         awaitingSettlementAdjustments = false;
                     }
 
-                    current.rows.push(row);
-                    current.closingBalance = String(row.total_balance ?? current.closingBalance);
+                    currentSection.rows.push(row);
+                    currentSection.closingBalance = String(row.total_balance ?? currentSection.closingBalance);
 
                     if (row.entry_kind === 'PAYMENT' && row.payment_type === 'NORMAL') {
-                        current.payment = row;
+                        currentSection.payment = row;
                         awaitingSettlementAdjustments = true;
                     }
                 });
 
-                if (current.rows.length || sections.length === 0) {
-                    sections.push(current);
-                }
-
-                if (awaitingSettlementAdjustments) {
-                    sections.push({
-                        openingBalance: current.closingBalance,
-                        closingBalance: current.closingBalance,
-                        rows: [],
-                        payment: null,
-                    });
-                }
-
-                return sections;
+                return completed;
             };
 
             const renderSection = (section, index) => {
@@ -200,7 +210,7 @@
                 if (!section.rows.length) {
                     card.append(makeElement('p', 'text-secondary mb-3', 'अभी इस खंड में कोई नई प्रविष्टि नहीं है।'));
                 } else {
-                    const responsive = makeElement('div', 'table-responsive');
+                    const responsive = makeElement('div', 'table-responsive d-none d-md-block');
                     const table = makeElement('table', 'table table-vcenter table-hover');
                     const thead = document.createElement('thead');
                     const header = document.createElement('tr');
@@ -224,6 +234,38 @@
                     table.append(thead, tbody);
                     responsive.append(table);
                     card.append(responsive);
+
+                    const mobileRows = makeElement('div', 'd-md-none');
+                    section.rows.forEach((row) => {
+                        const item = makeElement('article', 'border rounded-3 p-3 mb-2');
+                        const top = makeElement('div', 'd-flex justify-content-between align-items-start gap-2 mb-2');
+                        top.append(
+                            makeElement('span', 'text-secondary small', formatDate(row.effective_date)),
+                            makeElement('strong', 'text-nowrap', money(row.total_balance)),
+                        );
+                        item.append(top, makeElement('div', 'fw-semibold mb-2', describe(row)));
+                        const amounts = makeElement('div', 'd-flex flex-wrap gap-3 small');
+                        amounts.append(
+                            makeElement('span', 'text-danger', 'डेबिट: ' + (Number(row.debit || 0) ? money(row.debit) : '—')),
+                            makeElement('span', 'text-success', 'जमा: ' + (Number(row.credit || 0) ? money(row.credit) : '—')),
+                        );
+                        item.append(amounts);
+                        if (row.sale_id) {
+                            const detail = makeElement('button', 'btn btn-outline-primary btn-sm mt-3', 'बिक्री देखें');
+                            detail.type = 'button';
+                            detail.dataset.financialDetailAction = 'view-sale';
+                            detail.dataset.id = String(row.sale_id);
+                            item.append(detail);
+                        } else if (row.payment_id) {
+                            const detail = makeElement('button', 'btn btn-outline-primary btn-sm mt-3', 'भुगतान देखें');
+                            detail.type = 'button';
+                            detail.dataset.financialDetailAction = 'view-payment';
+                            detail.dataset.id = String(row.payment_id);
+                            item.append(detail);
+                        }
+                        mobileRows.append(item);
+                    });
+                    card.append(mobileRows);
                 }
 
                 const footer = makeElement('div', 'border-top pt-3 d-flex justify-content-between align-items-center gap-2');
@@ -235,51 +277,84 @@
                 target.append(card);
             };
 
+            let page = 1;
+            let lastPage = 1;
+            let totalRows = 0;
+            let sectionCount = 0;
+            let loading = false;
+            let loadMoreButton;
+
             const loadHistory = async () => {
-                status.textContent = 'ग्राहक का पूरा पुराना हिसाब लोड हो रहा है…';
+                if (loading || page > lastPage) return;
+                loading = true;
+                if (loadMoreButton) loadMoreButton.disabled = true;
+                status.textContent = page === 1 ? 'ग्राहक का हिसाब लोड हो रहा है…' : 'पुरानी प्रविष्टियाँ लोड हो रही हैं…';
 
                 try {
-                    const rows = [];
-                    let page = 1;
-                    let lastPage = 1;
-                    let openingBalance = '0.00';
+                    const url = new URL(endpoint, window.location.origin);
+                    url.searchParams.set('per_page', '100');
+                    url.searchParams.set('page', String(page));
+                    const response = await fetch(url, {
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || !Array.isArray(payload.data) || !payload.meta) {
+                        throw new Error(payload.message || 'ग्राहक का हिसाब लोड नहीं हो सका।');
+                    }
 
-                    do {
-                        const url = new URL(endpoint, window.location.origin);
-                        url.searchParams.set('per_page', '100');
-                        url.searchParams.set('page', String(page));
+                    const openingBalance = payload.meta.opening_balance?.total ?? '0.00';
+                    const sections = consumeRows(payload.data, openingBalance);
+                    totalRows += payload.data.length;
+                    lastPage = Number(payload.meta.last_page || 1);
+                    page += 1;
 
-                        const response = await fetch(url, {
-                            headers: {
-                                Accept: 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest',
-                            },
-                            credentials: 'same-origin',
-                        });
-                        const payload = await response.json().catch(() => ({}));
-
-                        if (!response.ok || !Array.isArray(payload.data) || !payload.meta) {
-                            throw new Error(payload.message || 'ग्राहक का हिसाब लोड नहीं हो सका।');
+                    if (page > lastPage) {
+                        if (currentSection?.rows.length) {
+                            sections.push(currentSection);
+                            if (awaitingSettlementAdjustments) {
+                                sections.push({
+                                    openingBalance: currentSection.closingBalance,
+                                    closingBalance: currentSection.closingBalance,
+                                    rows: [],
+                                    payment: null,
+                                });
+                            }
+                        } else if (totalRows === 0) {
+                            sections.push({
+                                openingBalance: String(openingBalance),
+                                closingBalance: String(openingBalance),
+                                rows: [],
+                                payment: null,
+                            });
                         }
+                        currentSection = null;
+                        loadMoreButton.hidden = true;
+                    } else {
+                        loadMoreButton.hidden = false;
+                        loadMoreButton.disabled = false;
+                    }
 
-                        if (page === 1) openingBalance = payload.meta.opening_balance?.total ?? '0.00';
-                        rows.push(...payload.data);
-                        lastPage = Number(payload.meta.last_page || 1);
-                        page += 1;
-                    } while (page <= lastPage);
-
-                    const sections = groupRows(rows, openingBalance);
-                    target.replaceChildren();
-                    sections.forEach(renderSection);
-                    status.textContent = rows.length
-                        ? 'कुल ' + rows.length + ' ledger प्रविष्टियाँ, भुगतान के अनुसार ' + sections.length + ' हिसाब-खंड।'
+                    sections.forEach((section) => renderSection(section, sectionCount++));
+                    status.textContent = totalRows
+                        ? (page <= lastPage
+                            ? 'अब तक ' + totalRows + ' प्रविष्टियाँ दिखाई गई हैं।'
+                            : 'कुल ' + totalRows + ' ledger प्रविष्टियाँ दिखाई गई हैं।')
                         : 'अभी इस ग्राहक का कोई बिक्री या भुगतान इतिहास उपलब्ध नहीं है।';
                 } catch (error) {
                     status.textContent = error.message || 'ग्राहक का हिसाब लोड नहीं हो सका। पेज रीफ़्रेश करके दोबारा प्रयास करें।';
                     status.classList.add('text-danger');
+                    if (loadMoreButton) loadMoreButton.disabled = false;
+                } finally {
+                    loading = false;
                 }
             };
 
+            loadMoreButton = makeElement('button', 'btn btn-outline-primary w-100 mb-4', 'और पुराना हिसाब देखें');
+            loadMoreButton.type = 'button';
+            loadMoreButton.hidden = true;
+            loadMoreButton.addEventListener('click', loadHistory);
+            root.append(loadMoreButton);
             loadHistory();
         })();
     </script>

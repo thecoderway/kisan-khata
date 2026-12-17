@@ -29,7 +29,7 @@ observeCustomerSelects(document);
 initialiseDatepickers(document);
 
 
-if (document.getElementById('financial-results')) import('./financial-workspace');
+if (document.getElementById('financial-results') || document.querySelector('[data-customer-detail]')) import('./financial-workspace');
 if (document.getElementById('report-type')) {
     import('./financial-report-print').then(({ initialiseFinancialReportPrint }) => initialiseFinancialReportPrint());
     import('./financial-report-export').then(({ initialiseFinancialReportExport }) => initialiseFinancialReportExport());

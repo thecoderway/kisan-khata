@@ -1651,6 +1651,16 @@ const openDrawer = (kind, data = {}) => {
 document.getElementById('financial-create')?.addEventListener('click', () => openDrawer(section === 'sales' ? 'sale' : 'payment'));
 document.getElementById('financial-ledger-print')?.addEventListener('click', printCustomerLedger);
 document.addEventListener('click', (event) => {
+    const trigger = event.target instanceof Element ? event.target.closest('[data-financial-detail-action]') : null;
+    if (!trigger) return;
+    const id = trigger.dataset.id;
+    if (!id) return;
+    event.preventDefault();
+    if (trigger.dataset.financialDetailAction === 'view-sale') openSaleDetails(id);
+    if (trigger.dataset.financialDetailAction === 'view-payment') openPaymentDetails(id);
+});
+
+document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     const action = target?.closest('#financial-results [data-financial-action]');
     if (action) {
@@ -1733,7 +1743,7 @@ document.addEventListener('input', (event) => {
         }
     }
 });
-root.addEventListener('click', (event) => {
+root?.addEventListener('click', (event) => {
     const feeToggle = event.target.closest('[data-ledger-fee-toggle]');
     if (feeToggle) {
         const details = root.querySelector('[data-ledger-fee-details="' + feeToggle.dataset.ledgerFeeToggle + '"]');
@@ -1748,7 +1758,7 @@ root.addEventListener('click', (event) => {
     }
     if (event.target.closest('[data-financial-retry]')) refresh();
 });
-root.addEventListener('change', (event) => {
+root?.addEventListener('change', (event) => {
     const size = event.target.closest('[data-financial-page-size]');
     if (!size) return;
     pageSize = Number(size.value);
@@ -1916,7 +1926,8 @@ document.getElementById('projection-repair-form')?.addEventListener('submit', as
     } catch (error) { showMessage(error.message, 'error'); }
 });
 
-(async () => {
+if (root) {
+    (async () => {
     try {
         readUrlState();
         if (['sales', 'payments', 'ledger', 'reconciliation', 'interest', 'interest-history'].includes(section)) await loadCustomers();
@@ -1924,4 +1935,5 @@ document.getElementById('projection-repair-form')?.addEventListener('submit', as
     } catch (error) {
         root.innerHTML = '<div class="empty-state"><h3>Workspace शुरू नहीं हो सका</h3><p>' + esc(error.message) + '</p></div>';
     }
-})();
+    })();
+}
