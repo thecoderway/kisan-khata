@@ -1022,3 +1022,33 @@ This update supersedes the earlier Section 43 statement that Supplier Return reg
 - Phase 6 remains **IN PROGRESS**, not complete.
 
 No production migration, production data mutation, deployment or release is claimed.
+
+
+---
+
+## 45. Inventory Phase 5 — Mobile Camera Barcode Scanner completion (2026-12-17)
+
+**Status: COMPLETE / Product Owner manually accepted.**
+
+**Merged baseline:** GitHub PR [#119](https://github.com/thecoderway/kisan-khata/pull/119) merged into `main` as merge commit `b78ec56caf47044a210bc355a3f03fcdc5e24bd9`. The feature implementation commit was `9829e12e33730e99d6e869ee2ef3ccf973f7b57a`. The Product Owner reported the PR's CI as green before merge.
+
+### Delivered behavior
+
+- Mobile users can open the camera scanner directly from the New Sale form; a successful barcode scan adds the matching product to the active Sale product list.
+- Re-scanning a product follows the existing Sale row behavior and increments its quantity rather than creating a duplicate product row.
+- The mobile camera uses the rear-facing camera where supported and the browser's native `BarcodeDetector`; when camera access or barcode detection is unavailable, the user can use manual product selection.
+- Laptop/Desktop scanner controls are disabled. Manual product search and selection remain available.
+- The separate laptop-mobile pairing / QR relay workflow is not part of the approved final behavior.
+- Existing Product Master barcode management remains available; this phase adds direct camera scanning to the Sale workflow.
+
+### Product Owner acceptance and verification boundary
+
+- Product Owner manually tested the barcode management screen and confirmed it works.
+- Product Owner manually tested direct barcode scanning from New Sale and confirmed the behavior is correct.
+- Product Owner explicitly selected mobile-only camera scanning; laptop-mobile pairing was removed from the intended workflow.
+- CI was reported green by the Product Owner before PR merge. No separate CI run identifier is recorded in this closeout.
+- Local `main` was fast-forwarded to `b78ec56`; terminal output confirmed `git rev-list --left-right --count main...origin/main` returned `0 0`.
+- Local Docker/proxy configuration changes in `bootstrap/app.php`, `docker-compose.yml` and `vite.config.js` were restored from `stash@{0}` after synchronization and remain uncommitted local configuration.
+- No production deployment, production migration or release is claimed.
+
+**Phase 5 is closed.** Subsequent work may proceed to the separately tracked Mobile-First UX initiative; it is not included in this scanner completion.
