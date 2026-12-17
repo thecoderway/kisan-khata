@@ -1147,3 +1147,15 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-sale-card__actions .btn { flex-basis:100%; }
     .page-heading>div:last-child { grid-template-columns:minmax(0,1fr) !important; }
 }
+
+@media(max-width:767px) {
+    #financial-action-drawer .kk-drawer-body:has(#financial-drawer-form) { padding:16px 14px 24px; }
+    #financial-drawer-form.financial-form-grid { gap:18px; }
+    #financial-drawer-form .form-label { margin-bottom:7px; font-size:13px; font-weight:700; }
+    #financial-drawer-form .form-control,#financial-drawer-form .form-select { min-height:48px; font-size:16px; }
+    #financial-drawer-form textarea.form-control { min-height:96px; }
+    #financial-drawer-form [data-sale-camera-start],#financial-drawer-form [data-sale-add-item] { min-height:48px; flex:1 1 100%; justify-content:center; }
+    #financial-drawer-form [data-sale-item-row] { padding:12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; }
+    #financial-action-drawer [data-financial-drawer-submit] { min-height:50px; width:100%; font-size:15px; font-weight:750; }
+    #financial-action-drawer .kk-drawer-footer { display:grid; grid-template-columns:1fr; gap:8px; }
+}
