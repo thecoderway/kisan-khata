@@ -56,7 +56,7 @@
                             @endcan
                             @if ($customer->trashed())
                                 @can('restore', $customer)
-                                    <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'restore', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक वापस लाएँ">ग्राहक वापस लाएँ</button>
+                                    <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'restore', 'drawer_customer_id' => $customer->id]) }}" data-title="पुनः बहाल करें">पुनः बहाल करें</button>
                                 @endcan
                             @else
                                 @if ($customer->status === 'active')
@@ -117,7 +117,7 @@
                                     @endcan
                                     @if ($customer->trashed())
                                         @can('restore', $customer)
-                                            <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'restore', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक वापस लाएँ">ग्राहक वापस लाएँ</button>
+                                            <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'restore', 'drawer_customer_id' => $customer->id]) }}" data-title="पुनः बहाल करें">पुनः बहाल करें</button>
                                         @endcan
                                     @else
                                         @if ($customer->status === 'active')
