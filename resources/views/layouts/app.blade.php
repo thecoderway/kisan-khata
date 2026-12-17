@@ -43,19 +43,19 @@
                 <i class="ti ti-chart-bar"></i><span>इन्वेंटरी रिपोर्ट</span>
             </a>
             <a href="{{ route('financial.workspace', ['section' => 'cash-movements']) }}" class="{{ request()->route('section') === 'cash-movements' ? 'active' : '' }}"><i class="ti ti-wallet"></i><span>नकद आवक-जावक</span></a>
-            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('financial.workspace', ['section' => 'interest-history']) }}" class="{{ request()->route('section') === 'interest-history' ? 'active' : '' }}"><i class="ti ti-history"></i><span>लेट फीस इतिहास</span></a>
             @endif
-            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('financial.workspace', ['section' => 'reconciliation']) }}" class="{{ request()->route('section') === 'reconciliation' ? 'active' : '' }}"><i class="ti ti-scale"></i><span>लेखा मिलान</span></a>
                 <a href="{{ route('financial.workspace', ['section' => 'audit']) }}" class="{{ request()->route('section') === 'audit' ? 'active' : '' }}"><i class="ti ti-history"></i><span>वित्तीय ऑडिट</span></a>
             @endif
-            @if (in_array(auth()->user()->role, [\\App\\Models\\User::ROLE_OWNER, \\App\\Models\\User::ROLE_MANAGER], true))
+            @if (in_array(auth()->user()->role, [\App\Models\User::ROLE_OWNER, \App\Models\User::ROLE_MANAGER], true))
                 <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.index', 'users.create') ? 'active' : '' }}">
-                    <i class="ti ti-users"></i><span>{{ auth()->user()->role === \\App\\Models\\User::ROLE_MANAGER ? 'कर्मचारी सूची' : 'स्टाफ प्रबंधन' }}</span>
+                    <i class="ti ti-users"></i><span>{{ auth()->user()->role === \App\Models\User::ROLE_MANAGER ? 'कर्मचारी सूची' : 'स्टाफ प्रबंधन' }}</span>
                 </a>
             @endif
-            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('users.audit') }}" class="{{ request()->routeIs('users.audit') ? 'active' : '' }}">
                     <i class="ti ti-history"></i><span>स्टाफ गतिविधि इतिहास</span>
                 </a>
