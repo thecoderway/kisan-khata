@@ -76,7 +76,12 @@
         </div>
     @endif
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
-        <form id="financial-filters" class="financial-toolbar" role="search">
+        <details id="financial-filter-details" class="financial-filter-details" open>
+            <summary>
+                <span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> फ़िल्टर खोलें / बंद करें</span>
+                <i class="ti ti-chevron-down financial-filter-chevron" aria-hidden="true"></i>
+            </summary>
+            <form id="financial-filters" class="financial-toolbar" role="search">
             <div class="financial-filter-grid">
                 <div class="financial-search-field">
                     <label class="form-label" for="financial-search">खोजें</label>
@@ -121,7 +126,8 @@
                 <div><label class="form-label" for="financial-sort">क्रम</label><select class="form-select" id="financial-sort" name="sort"><option value="date_desc">नई तारीख पहले</option><option value="date_asc">पुरानी तारीख पहले</option><option value="amount_desc">बड़ी राशि पहले</option><option value="amount_asc">छोटी राशि पहले</option></select></div>
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" type="button" data-financial-reset><i class="ti ti-x me-1"></i> साफ़ करें</button></div>
             </div>
-        </form>
+            </form>
+        </details>
     @else
         <div class="financial-toolbar">
             <div class="financial-filter-grid">
@@ -161,9 +167,21 @@
         </div>
     @endif
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
-        <div id="financial-summary" class="p-3 border-bottom" aria-live="polite">
-            <div class="text-secondary small">सारांश लोड हो रहा है…</div>
-        </div>
+        @if ($section === 'sales')
+            <div class="financial-summary-toggle px-3 pt-3">
+                <button type="button" id="financial-summary-toggle" class="btn btn-link p-0" aria-controls="financial-summary" aria-expanded="false">
+                    <i class="ti ti-chart-bar me-1" aria-hidden="true"></i>
+                    <span>रिपोर्ट देखें</span>
+                </button>
+            </div>
+            <div id="financial-summary" class="p-3 border-bottom" aria-live="polite" hidden>
+                <div class="text-secondary small">सारांश लोड हो रहा है…</div>
+            </div>
+        @else
+            <div id="financial-summary" class="p-3 border-bottom" aria-live="polite">
+                <div class="text-secondary small">सारांश लोड हो रहा है…</div>
+            </div>
+        @endif
     @endif
     <div id="financial-feedback" class="px-3 pt-3" aria-live="polite"></div>
     <div id="financial-results" aria-live="polite" aria-busy="true">
