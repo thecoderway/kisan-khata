@@ -28,7 +28,7 @@
                     <i class="ti ti-edit me-1"></i> संपादित करें
                 </button>
             @endcan
-            @if (in_array(auth()->user()->role, [\\App\\Models\\User::ROLE_OWNER, \\App\\Models\\User::ROLE_MANAGER], true))
+            @if (in_array(auth()->user()->role, [\App\\Models\\User::ROLE_OWNER, \App\\Models\\User::ROLE_MANAGER], true))
                 @if ($customer->status === 'active')
                     @can('deactivate', $customer)
                         <button type="button" class="btn btn-outline-warning"
@@ -105,8 +105,8 @@
             role: @json(auth()->user()->role),
             api: @json(url('/api/v1')),
             csrf: @json(csrf_token()),
-            shopName: @json(app(\\App\\Tenancy\\CurrentShop::class)->require()->name),
-            today: @json(now(app(\\App\\Tenancy\\CurrentShop::class)->require()->timezone)->toDateString()),
+            shopName: @json(app(\App\\Tenancy\\CurrentShop::class)->require()->name),
+            today: @json(now(app(\App\\Tenancy\\CurrentShop::class)->require()->timezone)->toDateString()),
         };
     </script>
     <script>
