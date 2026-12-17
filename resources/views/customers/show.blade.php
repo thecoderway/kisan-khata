@@ -87,9 +87,25 @@
             <button type="submit" form="customer-form" class="btn btn-primary kk-primary">सेव करें <i class="ti ti-check ms-1"></i></button>
         </x-slot:footer>
     </x-ui.action-drawer>
+    <x-ui.action-drawer id="financial-action-drawer" title="वित्तीय कार्रवाई" width="wide">
+        <x-slot:footer>
+            <button type="button" class="btn btn-outline-secondary" data-drawer-close>रद्द करें</button>
+            <button type="submit" form="financial-drawer-form" class="btn btn-primary kk-primary" data-financial-drawer-submit>सेव करें <i class="ti ti-check ms-1" aria-hidden="true"></i></button>
+        </x-slot:footer>
+    </x-ui.action-drawer>
 @endpush
 
 @push('scripts')
+    <script>
+        window.KKFinancialWorkspace = {
+            section: 'customer-detail',
+            role: @json(auth()->user()->role),
+            api: @json(url('/api/v1')),
+            csrf: @json(csrf_token()),
+            shopName: @json(app(\\App\\Tenancy\\CurrentShop::class)->require()->name),
+            today: @json(now(app(\\App\\Tenancy\\CurrentShop::class)->require()->timezone)->toDateString()),
+        };
+    </script>
     <script>
         (() => {
             const root = document.querySelector('[data-customer-settlement-history]');
@@ -241,12 +257,16 @@
                         );
                         item.append(amounts);
                         if (row.sale_id) {
-                            const detail = makeElement('a', 'btn btn-outline-primary btn-sm mt-3', 'बिक्री देखें');
-                            detail.href = '/sales/' + encodeURIComponent(row.sale_id);
+                            const detail = makeElement('button', 'btn btn-outline-primary btn-sm mt-3', 'बिक्री देखें');
+                            detail.type = 'button';
+                            detail.dataset.financialDetailAction = 'view-sale';
+                            detail.dataset.id = String(row.sale_id);
                             item.append(detail);
                         } else if (row.payment_id) {
-                            const detail = makeElement('a', 'btn btn-outline-primary btn-sm mt-3', 'भुगतान देखें');
-                            detail.href = '/payments/' + encodeURIComponent(row.payment_id);
+                            const detail = makeElement('button', 'btn btn-outline-primary btn-sm mt-3', 'भुगतान देखें');
+                            detail.type = 'button';
+                            detail.dataset.financialDetailAction = 'view-payment';
+                            detail.dataset.id = String(row.payment_id);
                             item.append(detail);
                         }
                         mobileRows.append(item);
