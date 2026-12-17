@@ -1159,3 +1159,19 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     #financial-action-drawer [data-financial-drawer-submit] { min-height:50px; width:100%; font-size:15px; font-weight:750; }
     #financial-action-drawer .kk-drawer-footer { display:grid; grid-template-columns:1fr; gap:8px; }
 }
+
+
+/* Sales register: collapsible report and compact mobile filter disclosure. */
+.financial-summary-toggle { padding-bottom: 12px; }
+.financial-summary-toggle .btn-link { min-height: 40px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: none; }
+.financial-filter-details > summary { display: none; }
+.financial-filter-details > summary::-webkit-details-marker { display: none; }
+.financial-filter-details > summary:focus-visible { outline: 2px solid var(--kk-green-strong); outline-offset: 3px; border-radius: 6px; }
+.financial-filter-details[open] > summary .financial-filter-chevron { transform: rotate(180deg); }
+@media(max-width:767px) {
+    .financial-filter-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; color: var(--kk-green); font-size: 14px; font-weight: 750; cursor: pointer; list-style: none; border-bottom: 1px solid #edf1f5; }
+    .financial-filter-details > summary .financial-filter-chevron { transition: transform .15s ease; }
+    .financial-filter-details > .financial-toolbar { margin: 0; border-top: 0; }
+    #financial-summary[hidden] { display: none !important; }
+    .financial-summary-toggle { padding: 12px 14px 8px; }
+}
