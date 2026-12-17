@@ -65,7 +65,7 @@
                                     @endcan
                                 @else
                                     @can('reactivate', $customer)
-                                        <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'reactivate', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक फिर से चालू करें">फिर से चालू करें</button>
+                                        <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'reactivate', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक पुनः सक्रिय करें">पुनः सक्रिय करें</button>
                                     @endcan
                                 @endif
                                 @can('softDelete', $customer)
@@ -126,7 +126,7 @@
                                             @endcan
                                         @else
                                             @can('reactivate', $customer)
-                                                <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'reactivate', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक फिर से चालू करें">फिर से चालू करें</button>
+                                                <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.index', ['drawer_action' => 'reactivate', 'drawer_customer_id' => $customer->id]) }}" data-title="ग्राहक पुनः सक्रिय करें">पुनः सक्रिय करें</button>
                                             @endcan
                                         @endif
                                         @can('softDelete', $customer)
