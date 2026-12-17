@@ -137,7 +137,13 @@ class CustomerLedgerController extends Controller
                 ->orderByDesc('first_entry_id')
                 ->first();
 
-            $openingBalance = $this->balanceThroughDate($customer, $lastGroup->effective_date);
+            $openingBalance = $this->balanceThroughGroup(
+                $customer,
+                $lastGroup->effective_date,
+                (int) $lastGroup->financial_transaction_id,
+                (int) $lastGroup->sequence_number,
+                (int) $lastGroup->first_entry_id,
+            );
         } else {
             $openingBalance = isset($filters['from'])
                 ? $this->balanceBeforeDate($customer, $filters['from'])
@@ -273,6 +279,29 @@ class CustomerLedgerController extends Controller
             ->where('customer_id', $customer->getKey())
             ->whereRaw(
                 '(effective_date, financial_transaction_id, sequence_number, id) < (?, ?, ?, ?)',
+                [$date, $transactionId, $sequenceNumber, $entryId],
+            )
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN component = 'PRINCIPAL' THEN debit_amount - credit_amount ELSE 0 END), 0) AS principal,
+                COALESCE(SUM(CASE WHEN component = 'INTEREST' THEN debit_amount - credit_amount ELSE 0 END), 0) AS interest
+            ")
+            ->first();
+
+        return $this->formatBalance($totals?->principal ?? 0, $totals?->interest ?? 0);
+    }
+
+    private function balanceThroughGroup(
+        Customer $customer,
+        string $date,
+        int $transactionId,
+        int $sequenceNumber,
+        int $entryId,
+    ): array {
+        $totals = DB::table('ledger_entries')
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
+            ->whereRaw(
+                '(effective_date, financial_transaction_id, sequence_number, id) <= (?, ?, ?, ?)',
                 [$date, $transactionId, $sequenceNumber, $entryId],
             )
             ->selectRaw("
