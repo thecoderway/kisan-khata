@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ScannerPairingController;
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
 use App\Modules\Auth\Presentation\Controllers\DashboardController;
 use App\Modules\Auth\Presentation\Controllers\ForcePasswordChangeController;
@@ -37,15 +36,6 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
-    Route::get('/scanner', fn () => view('scanner.index'))->name('scanner.index');
-
-    Route::prefix('scanner')->name('scanner.')->middleware('throttle:120,1')->group(function (): void {
-        Route::post('/pairing', [ScannerPairingController::class, 'create'])->middleware('throttle:10,1')->name('pairing.create');
-        Route::get('/{session}/events', [ScannerPairingController::class, 'events'])->whereUuid('session')->name('events');
-        Route::post('/{session}/trigger', [ScannerPairingController::class, 'trigger'])->whereUuid('session')->middleware('throttle:30,1')->name('trigger');
-        Route::get('/{session}/commands', [ScannerPairingController::class, 'command'])->whereUuid('session')->middleware('throttle:90,1')->name('commands');
-        Route::post('/{session}/disconnect', [ScannerPairingController::class, 'disconnect'])->whereUuid('session')->name('disconnect');
-    });
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
