@@ -312,6 +312,14 @@
                     if (page > lastPage) {
                         if (currentSection?.rows.length) {
                             sections.push(currentSection);
+                            if (awaitingSettlementAdjustments) {
+                                sections.push({
+                                    openingBalance: currentSection.closingBalance,
+                                    closingBalance: currentSection.closingBalance,
+                                    rows: [],
+                                    payment: null,
+                                });
+                            }
                         } else if (totalRows === 0) {
                             sections.push({
                                 openingBalance: String(openingBalance),
