@@ -26,7 +26,7 @@
     @if (in_array($action, ['deactivate', 'soft-delete'], true))
         <div class="mb-3">
             <label for="lifecycle-reason" class="form-label">
-                {{ $action === 'deactivate' ? 'निष्क्रिय करने का कारण' : 'Soft Delete करने का कारण' }}
+                {{ $action === 'deactivate' ? 'निष्क्रिय करने का कारण' : 'ग्राहक हटाने का कारण' }}
                 <span class="text-danger">*</span>
             </label>
             <textarea id="lifecycle-reason" name="reason" class="form-control" rows="3" maxlength="500" required>{{ old('reason') }}</textarea>
@@ -37,10 +37,7 @@
             <textarea id="lifecycle-reason" name="reason" class="form-control" rows="3" maxlength="500">{{ old('reason') }}</textarea>
         </div>
     @elseif ($action === 'restore')
-        <p class="mb-3">यह ग्राहक फिर से सक्रिय ग्राहक सूची में उपलब्ध होगा। क्या आप इसे Restore करना चाहते हैं?</p>
+        <p class="mb-3">यह ग्राहक फिर से सक्रिय ग्राहक सूची में उपलब्ध होगा। क्या आप इस ग्राहक को वापस लाना चाहते हैं?</p>
     @endif
 
-    <div class="alert alert-warning py-2 mb-0" role="note">
-        इस कार्रवाई की अनुमति और रिकॉर्ड सर्वर पर मौजूदा Customer Policy तथा lifecycle service द्वारा नियंत्रित होंगे।
-    </div>
 </form>
