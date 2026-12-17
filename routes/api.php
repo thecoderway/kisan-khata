@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\Auth\MobileOtpController;
 use App\Http\Controllers\Api\Auth\TokenController;
-use App\Http\Controllers\Api\ScannerPairingController;
 use App\Http\Controllers\Api\Users\ShopUserLifecycleController;
 use App\Http\Controllers\Api\Users\UserAuditHistoryController;
 use App\Modules\Customers\Presentation\Controllers\Api\CustomerController;
@@ -59,8 +58,6 @@ Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
         });
 
         Route::prefix('v1')->group(function (): void {
-            Route::post('/scanner/pair', [ScannerPairingController::class, 'pair'])->middleware('throttle:10,1');
-            Route::post('/scanner/{session}/scans', [ScannerPairingController::class, 'scan'])->whereUuid('session')->middleware('throttle:120,1');
             Route::get('/units', [UnitController::class, 'index']);
             Route::post('/units', [UnitController::class, 'store']);
             Route::patch('/units/{unit}', [UnitController::class, 'update']);
