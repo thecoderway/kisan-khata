@@ -10,7 +10,6 @@ use App\Models\Sale;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,7 +18,7 @@ class CustomerLedgerController extends Controller
     public function show(Request $request, int $customer): JsonResponse
     {
         $customer = Customer::withTrashed()->findOrFail($customer);
-        abort_unless(! $customer->trashed() || $customer->hasFinancialHistory(), 404);
+        abort_unless(!$customer->trashed() || $customer->hasFinancialHistory(), 404);
         Gate::authorize('viewCustomerLedger', $customer);
 
         $filters = $request->validate([
