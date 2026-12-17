@@ -177,7 +177,16 @@
                 : 'कैमरा शुरू नहीं हो सका: ' + error.message, 'danger');
         }
     };
-    startButton.addEventListener('click', startCamera);
+    const isMobileDevice = navigator.userAgentData?.mobile === true
+        || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (!isMobileDevice) {
+        startButton.disabled = true;
+        setStatus('कैमरा स्कैन केवल मोबाइल पर उपलब्ध है। Laptop पर मैन्युअल barcode search/entry का उपयोग करें।', 'warning');
+    }
+    startButton.addEventListener('click', () => {
+        if (!isMobileDevice) return;
+        startCamera();
+    });
     stopButton.addEventListener('click', stopCamera);
     switchButton.addEventListener('click', async () => {
         if (devices.length < 2) return;
