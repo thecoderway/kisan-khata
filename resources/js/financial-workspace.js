@@ -429,8 +429,8 @@ const addSaleItemRow = (form) => {
         '<div class="col-4 col-md-3"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div>';
     container.append(row);
 };
-const addScannedProductToSale = async (barcode) => {
-    const form = document.querySelector('#financial-drawer-form[data-idempotency]');
+const addScannedProductToSale = async (barcode, saleForm = null) => {
+    const form = saleForm || document.querySelector('#financial-drawer-form[data-idempotency]');
     if (!form || !form.querySelector('[data-sale-items]')) return;
     const feedback = form.querySelector('[data-scanner-sale-feedback]');
     const say = (message, kind = 'secondary') => {
@@ -477,6 +477,121 @@ if ('BroadcastChannel' in window) {
         if (barcode) addScannedProductToSale(barcode);
     });
 }
+
+const initializeSaleCameraScanner = (form) => {
+    const startButton = form.querySelector('[data-sale-camera-start]');
+    const stopButton = form.querySelector('[data-sale-camera-stop]');
+    const panel = form.querySelector('[data-sale-camera-panel]');
+    const video = form.querySelector('[data-sale-camera-video]');
+    const hint = form.querySelector('[data-sale-camera-hint]');
+    const feedback = form.querySelector('[data-scanner-sale-feedback]');
+    if (!startButton || !panel || !video) return;
+
+    const isMobile = navigator.userAgentData?.mobile === true
+        || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    let stream = null;
+    let detector = null;
+    let frame = null;
+    let detecting = false;
+    let active = false;
+
+    const say = (message, kind = 'secondary') => {
+        if (feedback) {
+            feedback.className = 'small mb-2 text-' + kind;
+            feedback.textContent = message;
+        }
+    };
+    const stop = () => {
+        active = false;
+        if (frame) cancelAnimationFrame(frame);
+        frame = null;
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
+        video.srcObject = null;
+        panel.hidden = true;
+        startButton.disabled = !isMobile;
+        if (stopButton) stopButton.disabled = true;
+    };
+    const detect = async () => {
+        if (!active || detecting || !detector || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+            if (active) frame = requestAnimationFrame(detect);
+            return;
+        }
+        detecting = true;
+        try {
+            const results = await detector.detect(video);
+            const result = results.find((item) => item.rawValue);
+            if (result?.rawValue) {
+                const barcode = String(result.rawValue).trim();
+                stop();
+                say('बारकोड मिल गया। सामान बिक्री में जोड़ा जा रहा है…', 'success');
+                await addScannedProductToSale(barcode, form);
+                startButton.textContent = 'अगला सामान स्कैन करें';
+                return;
+            }
+        } catch (error) {
+            stop();
+            say('बारकोड पढ़ने में समस्या हुई। दोबारा कोशिश करें या सामान चुनें।', 'danger');
+        } finally {
+            detecting = false;
+        }
+        if (active) frame = requestAnimationFrame(detect);
+    };
+    const start = async () => {
+        if (!isMobile) return;
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+            say('इस मोबाइल पर कैमरा उपलब्ध नहीं है। सामान चुनकर जोड़ें।', 'warning');
+            return;
+        }
+        if (!('BarcodeDetector' in window) || typeof BarcodeDetector.getSupportedFormats !== 'function') {
+            say('इस browser में camera barcode scan उपलब्ध नहीं है। सामान चुनकर जोड़ें।', 'warning');
+            return;
+        }
+        startButton.disabled = true;
+        try {
+            const supported = await BarcodeDetector.getSupportedFormats();
+            const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar']
+                .filter((format) => supported.includes(format));
+            if (!formats.length) throw new Error('समर्थित barcode format उपलब्ध नहीं है।');
+            detector = new BarcodeDetector({ formats });
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            });
+            video.srcObject = stream;
+            await video.play();
+            panel.hidden = false;
+            active = true;
+            if (stopButton) stopButton.disabled = false;
+            say('कैमरा चालू है। सामान का barcode कैमरे के सामने रखें।', 'success');
+            frame = requestAnimationFrame(detect);
+        } catch (error) {
+            stop();
+            say(error.name === 'NotAllowedError'
+                ? 'कैमरा अनुमति नहीं मिली। Browser में camera permission दें।'
+                : 'कैमरा शुरू नहीं हो सका। सामान चुनकर जोड़ें।', 'warning');
+        }
+    };
+
+    if (!isMobile) {
+        startButton.disabled = true;
+        startButton.title = 'कैमरा स्कैन केवल मोबाइल पर उपलब्ध है।';
+        if (hint) hint.textContent = 'Laptop पर सामान खोजकर या सूची से चुनकर जोड़ें।';
+    }
+    startButton.addEventListener('click', start);
+    stopButton?.addEventListener('click', () => {
+        stop();
+        say('स्कैन रोक दिया गया।', 'secondary');
+    });
+    form.addEventListener('submit', stop, { once: true });
+    const observer = new MutationObserver(() => {
+        if (!form.isConnected) {
+            stop();
+            observer.disconnect();
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+};
 
 const initializeSaleProductPicker = async (form) => {
     const container = form.querySelector('[data-sale-items]');
@@ -998,7 +1113,7 @@ const formMarkup = (kind, data = {}) => {
         return formStart + esc(api + '/sales') + '" data-confirm="क्या आप इस बिक्री को पोस्ट करना चाहते हैं?">' + token +
             formField('ग्राहक', 'customer_id', '<select id="FIELD_ID" class="form-select" name="customer_id" required data-customer-searchable><option value="">ग्राहक चुनें</option>' + customerOptions() + '</select>') +
             formField('बिक्री तारीख', 'sale_date', '<input id="FIELD_ID" class="form-control" type="date" name="sale_date" value="' + new Date().toLocaleDateString('en-CA') + '" required>') +
-            '<div class="financial-form-wide"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">उत्पाद (वैकल्पिक)</label><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-success" href="/scanner/mobile" target="_blank" rel="noopener"><i class="ti ti-device-mobile me-1"></i> मोबाइल स्कैनर</a><button type="button" class="btn btn-sm btn-outline-primary" data-sale-add-item><i class="ti ti-plus me-1"></i> उत्पाद जोड़ें</button></div></div><div class="text-secondary small mb-2">उत्पाद चुनने पर उपलब्ध स्टॉक के अनुसार मात्रा दर्ज करें। मोबाइल स्कैनर से बारकोड भेजने पर उत्पाद यहाँ जुड़ जाएगा।</div><div data-scanner-sale-feedback class="small mb-2" role="status" aria-live="polite"></div><div data-sale-items><div class="text-secondary small">उत्पाद सूची लोड हो रही है…</div></div><div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2"><span class="text-secondary">उत्पादों का कुल मूल्य</span><strong data-sale-product-total>₹0.00</strong></div></div>' +
+            '<div class="financial-form-wide"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">सामान जोड़ें</label><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-success" data-sale-camera-start><i class="ti ti-scan me-1"></i> बारकोड स्कैन करें</button><button type="button" class="btn btn-outline-primary" data-sale-add-item><i class="ti ti-plus me-1"></i> सामान चुनें</button></div></div><div class="text-secondary small mb-2" data-sale-camera-hint>मोबाइल से बारकोड स्कैन करें या सामान चुनें।</div><div class="mb-2" data-sale-camera-panel hidden><video class="w-100 rounded border" data-sale-camera-video autoplay muted playsinline style="max-height:240px;object-fit:cover"></video><button type="button" class="btn btn-outline-danger btn-sm mt-2" data-sale-camera-stop>स्कैन रोकें</button></div><div data-scanner-sale-feedback class="small mb-2" role="status" aria-live="polite"></div><div data-sale-items><div class="text-secondary small">सामान लोड हो रहा है…</div></div><div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2"><span class="text-secondary">सामान की कुल रकम</span><strong data-sale-product-total>₹0.00</strong></div></div>' +
             formField('कीमत (डिस्काउंट के बाद) (₹)', 'amount', '<input id="FIELD_ID" class="form-control" type="number" name="amount" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" required><div class="form-hint" data-sale-amount-hint>बिना उत्पाद चुने सामान्य बिक्री राशि दर्ज करें।</div>') +
             formField('भुगतान स्थिति', 'payment_choice', '<select id="FIELD_ID" class="form-select" name="payment_choice" required><option value="UNPAID">उधार</option><option value="PAID">नकद</option></select>') +
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
@@ -1506,7 +1621,10 @@ const openDrawer = (kind, data = {}) => {
     if (kind === 'sale') {
         saleItemRowIndex = 0;
         const saleForm = body.querySelector('#financial-drawer-form');
-        if (saleForm) initializeSaleProductPicker(saleForm);
+        if (saleForm) {
+            initializeSaleProductPicker(saleForm);
+            initializeSaleCameraScanner(saleForm);
+        }
     }
     if (kind === 'revise-sale') {
         const revisionForm = body.querySelector('#financial-drawer-form');
