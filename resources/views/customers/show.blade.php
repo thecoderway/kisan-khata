@@ -155,53 +155,44 @@
                 }
             };
 
-            const groupRows = (rows, openingBalance) => {
-                const sections = [];
-                let current = {
-                    openingBalance: String(openingBalance),
-                    closingBalance: String(openingBalance),
-                    rows: [],
-                    payment: null,
-                };
-                let awaitingSettlementAdjustments = false;
+            let currentSection = null;
+            let awaitingSettlementAdjustments = false;
+
+            const consumeRows = (rows, openingBalance) => {
+                const completed = [];
+                if (!currentSection) {
+                    currentSection = {
+                        openingBalance: String(openingBalance),
+                        closingBalance: String(openingBalance),
+                        rows: [],
+                        payment: null,
+                    };
+                }
 
                 rows.forEach((row) => {
                     const isSettlementAdjustment = ['INTEREST', 'CAPITALIZATION'].includes(row.entry_kind);
 
                     if (awaitingSettlementAdjustments && !isSettlementAdjustment) {
-                        sections.push(current);
-                        current = {
-                            openingBalance: current.closingBalance,
-                            closingBalance: current.closingBalance,
+                        completed.push(currentSection);
+                        currentSection = {
+                            openingBalance: currentSection.closingBalance,
+                            closingBalance: currentSection.closingBalance,
                             rows: [],
                             payment: null,
                         };
                         awaitingSettlementAdjustments = false;
                     }
 
-                    current.rows.push(row);
-                    current.closingBalance = String(row.total_balance ?? current.closingBalance);
+                    currentSection.rows.push(row);
+                    currentSection.closingBalance = String(row.total_balance ?? currentSection.closingBalance);
 
                     if (row.entry_kind === 'PAYMENT' && row.payment_type === 'NORMAL') {
-                        current.payment = row;
+                        currentSection.payment = row;
                         awaitingSettlementAdjustments = true;
                     }
                 });
 
-                if (current.rows.length || sections.length === 0) {
-                    sections.push(current);
-                }
-
-                if (awaitingSettlementAdjustments) {
-                    sections.push({
-                        openingBalance: current.closingBalance,
-                        closingBalance: current.closingBalance,
-                        rows: [],
-                        payment: null,
-                    });
-                }
-
-                return sections;
+                return completed;
             };
 
             const renderSection = (section, index) => {
@@ -313,22 +304,35 @@
                     }
 
                     const openingBalance = payload.meta.opening_balance?.total ?? '0.00';
-                    const sections = groupRows(payload.data, openingBalance);
-                    sections.forEach((section) => renderSection(section, sectionCount++));
+                    const sections = consumeRows(payload.data, openingBalance);
                     totalRows += payload.data.length;
                     lastPage = Number(payload.meta.last_page || 1);
                     page += 1;
 
-                    if (page <= lastPage) {
+                    if (page > lastPage) {
+                        if (currentSection?.rows.length) {
+                            sections.push(currentSection);
+                        } else if (totalRows === 0) {
+                            sections.push({
+                                openingBalance: String(openingBalance),
+                                closingBalance: String(openingBalance),
+                                rows: [],
+                                payment: null,
+                            });
+                        }
+                        currentSection = null;
+                        loadMoreButton.hidden = true;
+                    } else {
                         loadMoreButton.hidden = false;
                         loadMoreButton.disabled = false;
-                        status.textContent = 'अब तक ' + totalRows + ' प्रविष्टियाँ दिखाई गई हैं।';
-                    } else {
-                        loadMoreButton.hidden = true;
-                        status.textContent = totalRows
-                            ? 'कुल ' + totalRows + ' ledger प्रविष्टियाँ दिखाई गई हैं।'
-                            : 'अभी इस ग्राहक का कोई बिक्री या भुगतान इतिहास उपलब्ध नहीं है।';
                     }
+
+                    sections.forEach((section) => renderSection(section, sectionCount++));
+                    status.textContent = totalRows
+                        ? (page <= lastPage
+                            ? 'अब तक ' + totalRows + ' प्रविष्टियाँ दिखाई गई हैं।'
+                            : 'कुल ' + totalRows + ' ledger प्रविष्टियाँ दिखाई गई हैं।')
+                        : 'अभी इस ग्राहक का कोई बिक्री या भुगतान इतिहास उपलब्ध नहीं है।';
                 } catch (error) {
                     status.textContent = error.message || 'ग्राहक का हिसाब लोड नहीं हो सका। पेज रीफ़्रेश करके दोबारा प्रयास करें।';
                     status.classList.add('text-danger');
