@@ -1074,7 +1074,7 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 | Phase 2 | Product Master and Barcode Management | **COMPLETE / accepted for delivered scope** — see `docs/inventory/02-phase-2-implementation-specification.md` |
 | Phase 3 | Stock Ledger, Purchase and Batch Management | **COMPLETE / accepted for delivered scope on 2026-12-10** — see `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md` and Project Status §42 |
 | Phase 4 | Existing Sale Form Integration | **COMPLETE / Product Owner accepted on 2026-12-10** — optional Product Sale lines, totals/discount cap, FEFO stock-out, controlled Product-line revisions and compensating stock movements; see Project Status §42 |
-| Phase 5 | Mobile/Laptop Barcode Scanner | **NOT STARTED / NOT AUTHORIZED** — explicit Product Owner permission required before any implementation |
+| Phase 5 | Mobile Camera Barcode Scanner | **COMPLETE / Product Owner manually accepted on 2026-12-17** — mobile direct camera scan adds products to the active New Sale; scanner controls are disabled on laptop/desktop; no laptop-mobile pairing or QR relay. See Project Status §45. |
 | Phase 6 | Returns, Adjustments and Old Sale Revision | **IN PROGRESS (2026-12-11)** — Adjustment and Damage/Expiry Write-off APIs + workspace UI delivered; Supplier Return backend/API delivered; Sale Revision regression tests expanded. Supplier Return UI, consolidated regression review and Product Owner browser acceptance remain. See `docs/inventory/04-phase-6-implementation-specification.md`. |
 | Phase 7 | Inventory Reports and UI | Not started |
 | Phase 8 | Regression Testing and Final Release | Not started |
@@ -1091,11 +1091,9 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 **Official roadmap numbering remains unchanged.** The official roadmap's Phase 2 continues to mean Multi-Tenancy Foundation; “Inventory Phase 2” is a distinct workstream label.
 
 
-### Inventory Phase 4 closeout and Phase 5 approval gate (2026-12-10)
+### Inventory Phase 4 closeout and Phase 5 approval gate (historical — 2026-12-10)
 
-Inventory Phases 3 and 4 are recorded as complete for their delivered scopes in `docs/PROJECT-STATUS.md` §42. Phase 4 manual acceptance was confirmed by the Product Owner; exact-head CI passed on `9b9de2549309aca2a22e46ed973d3d34a339defc` (run [48517677564](https://github.com/thecoderway/kisan-khata/actions/runs/48517677564)).
-
-**Phase 5 — Mobile/Laptop Barcode Scanner is not authorized.** No scanner implementation, camera permission flow, scanning dependency, migration or implementation branch may be started until the Product Owner explicitly authorizes Phase 5.
+Inventory Phases 3 and 4 were recorded as complete for their delivered scopes in `docs/PROJECT-STATUS.md` §42. The Phase 5 restriction below was the approval state on 2026-12-10 and was subsequently superseded by explicit Product Owner authorization, implementation, merge and manual acceptance recorded in Project Status §45.
 
 
 ### Inventory Phase 6 implementation progress (2026-12-11)
