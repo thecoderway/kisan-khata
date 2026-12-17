@@ -1045,3 +1045,60 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         flex: 1 1 calc(50% - 8px);
     }
 }
+
+
+/* Customer directory: mobile-first layout, using existing Tabler/theme components. */
+.customer-filters{padding:16px 20px;border-bottom:1px solid #edf1f5}
+.customer-search-row{display:flex;align-items:center;gap:10px}
+.customer-search-box{position:relative;flex:1 1 auto;min-width:0}
+.customer-search-box>i{position:absolute;z-index:1;top:50%;left:14px;transform:translateY(-50%);color:#64748b;font-size:18px;pointer-events:none}
+.customer-search-box .form-control{min-height:48px;padding-left:42px;font-size:15px}
+.customer-filter-reset{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.customer-filter-details{margin-top:12px}
+.customer-filter-details>summary{display:flex;align-items:center;justify-content:space-between;min-height:42px;color:var(--kk-green);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.customer-filter-details>summary::-webkit-details-marker{display:none}
+.customer-filter-chevron{transition:transform .15s ease}
+.customer-filter-details[open] .customer-filter-chevron{transform:rotate(180deg)}
+.customer-filter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 0 2px}
+.customer-filter-field{min-width:0}
+.customer-filter-field .form-label{margin-bottom:6px;color:#334155;font-size:12px;font-weight:700}
+.customer-filter-field .form-control,.customer-filter-field .form-select{min-height:44px}
+.customer-mobile-list{display:none}
+.customer-mobile-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid #edf1f5;background:#fff}
+.customer-mobile-card-main{flex:1 1 auto;min-width:0}
+.customer-mobile-card-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+.customer-mobile-card-heading h2{margin:0;color:#172033;font-size:15px;font-weight:750;overflow-wrap:anywhere}
+.customer-mobile-detail{display:flex;align-items:center;gap:8px;min-width:0;margin-top:6px;color:#475569;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
+.customer-mobile-detail i{flex:0 0 auto;color:#64748b;font-size:16px}
+.customer-mobile-card-actions{display:flex;flex:0 0 auto;align-items:center;gap:7px}
+.customer-view-button{min-height:40px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.customer-more-button{display:grid;place-items:center;width:40px;height:40px;padding:0}
+.customer-empty-state{padding:42px 18px}
+.customer-pagination-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:15px 20px;border-top:1px solid #edf1f5}
+.customer-pagination-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.customer-page-size select{min-height:36px;width:72px}
+@media(max-width:767px){
+.customer-page-heading{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-bottom:18px}
+.customer-page-heading h1{font-size:23px}
+.customer-add-button{width:100%;min-height:48px;font-size:14px}
+.customer-filters{padding:13px 14px}
+.customer-search-row{align-items:stretch;flex-direction:column}
+.customer-search-box .form-control{min-height:50px;font-size:14px}
+.customer-filter-reset{width:100%}
+.customer-filter-options{grid-template-columns:minmax(0,1fr);gap:12px}
+.customer-mobile-list{display:block}
+.customer-desktop-table{display:none}
+.customer-mobile-card{align-items:flex-start;padding:15px 13px}
+.customer-mobile-card-heading h2{font-size:14px}
+.customer-view-button{min-height:42px;padding:0 10px;font-size:12px}
+.customer-pagination-wrap{align-items:flex-start;flex-direction:column;padding:14px}
+.customer-pagination-controls{width:100%;justify-content:space-between}
+.customer-pagination-controls .pagination{flex-wrap:wrap}
+.customer-empty-state{padding:34px 16px}
+}
+@media(max-width:360px){
+.customer-mobile-card{gap:7px;padding-right:10px;padding-left:10px}
+.customer-mobile-card-actions{gap:4px}
+.customer-view-button{padding:0 8px;font-size:11px}
+.customer-more-button{width:36px;height:40px}
+}
