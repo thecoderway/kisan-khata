@@ -17,12 +17,12 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label for="name_original" class="form-label">ग्राहक का नाम <span class="text-danger">*</span></label>
-                    <input id="name_original" name="name_original" value="{{ old('name_original', $customer?->name_original) }}" class="form-control" maxlength="255" required>
+                    <input id="name_original" name="name_original" value="{{ old('name_original', $customer?->name_original) }}" class="form-control" maxlength="255" autocomplete="name" placeholder="जैसे: रामलाल" required>
                 </div>
                 <input type="hidden" name="name_original_language" value="{{ old('name_original_language', $customer?->name_original_language ?? 'hi') }}">
                 <div class="col-md-6">
                     <label for="mobile" class="form-label">मोबाइल नंबर</label>
-                    <input id="mobile" name="mobile" value="{{ old('mobile', $customer?->mobile) }}" class="form-control" maxlength="20" inputmode="tel">
+                    <input id="mobile" name="mobile" value="{{ old('mobile', $customer?->mobile) }}" class="form-control" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="मोबाइल नंबर लिखें">
                 </div>
             </div>
         </section>
@@ -34,7 +34,7 @@
             <div class="form-section-heading"><i class="ti ti-map-pin"></i><div><h2>गाँव</h2><p>ग्राहक का गाँव खोजकर चुनें।</p></div></div>
             <div>
                 <label for="customer-village-search" class="form-label">गाँव का नाम</label>
-                <input id="customer-village-search" type="search" class="form-control" placeholder="गाँव खोजें…" autocomplete="off"
+                <input id="customer-village-search" type="search" class="form-control" placeholder="गाँव का नाम लिखें" autocomplete="off"
                     role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false"
                     aria-controls="customer-village-options" x-ref="villageInput" x-model="villageSearch"
                     @focus="openVillageMenuIfReady()" @keydown.escape.prevent="closeVillageMenu()"
@@ -52,7 +52,7 @@
                 </template>
             </div>
             <p class="text-danger small mt-2" role="alert" x-show="error" x-text="error"></p>
-            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="clearLocation()">गाँव साफ़ करें</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="clearLocation()">चुना हुआ गाँव हटाएँ</button>
         </section>
 
 
