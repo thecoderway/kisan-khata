@@ -1283,6 +1283,76 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
         $this->assertSame('100.00', $firstPage->json('data.9.principal_balance'));
     }
 
+    public function test_customer_ledger_database_pagination_keeps_multi_allocation_payments_as_one_row(): void
+    {
+        [$shop, $owner, $customer] = $this->context();
+        $this->createPolicy($shop, $owner);
+
+        for ($day = 1; $day <= 9; $day++) {
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                'UNPAID',
+                CarbonImmutable::parse('2026-11-'.str_pad((string) $day, 2, '0', STR_PAD_LEFT)),
+                '10.00',
+                'Grouped pagination sale '.$day,
+                'batch-8b-grouped-pagination-sale-'.$day,
+            );
+        }
+
+        $payment = app(PaymentPostingService::class)->post(
+            $owner,
+            $customer,
+            '15.00',
+            CarbonImmutable::parse('2026-11-10'),
+            'CASH',
+            null,
+            'Payment spanning multiple sale allocations',
+            'batch-8b-grouped-pagination-payment',
+        );
+        $lastSale = app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            'UNPAID',
+            CarbonImmutable::parse('2026-11-11'),
+            '10.00',
+            'Sale after page boundary',
+            'batch-8b-grouped-pagination-last-sale',
+        );
+
+        Sanctum::actingAs($owner, ['app']);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        $firstPage = $this->getJson('/api/v1/customers/'.$customer->getKey().'/ledger?per_page=10&page=1')
+            ->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.total', 11)
+            ->assertJsonPath('meta.last_page', 2);
+
+        $groupPaginationQuery = collect(DB::getQueryLog())->first(function (array $query): bool {
+            $sql = strtolower($query['query']);
+
+            return str_contains($sql, 'group by') && str_contains($sql, 'limit 10 offset 0');
+        });
+
+        $this->assertNotNull($groupPaginationQuery, 'The grouped ledger query must apply LIMIT/OFFSET in MySQL.');
+
+        $paymentRows = collect($firstPage->json('data'))->where('payment_id', $payment->getKey())->values();
+        $this->assertCount(1, $paymentRows);
+        $this->assertCount(2, $paymentRows->first()['ledger_entry_ids']);
+        $this->assertSame('15.00', $paymentRows->first()['credit']);
+
+        $secondPage = $this->getJson('/api/v1/customers/'.$customer->getKey().'/ledger?per_page=10&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.sale_id', $lastSale->getKey())
+            ->assertJsonPath('meta.opening_balance.principal', '75.00')
+            ->assertJsonPath('data.0.principal_balance', '85.00');
+
+        DB::disableQueryLog();
+    }
+
     public function test_customer_ledger_same_day_entries_use_sequence_then_ledger_id_order(): void
     {
         [$shop, $owner, $customer] = $this->context();
