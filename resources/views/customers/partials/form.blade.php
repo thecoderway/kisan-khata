@@ -34,7 +34,7 @@
             <div class="form-section-heading"><i class="ti ti-map-pin"></i><div><h2>गाँव</h2><p>ग्राहक का गाँव खोजकर चुनें।</p></div></div>
             <div>
                 <label for="customer-village-search" class="form-label">गाँव का नाम</label>
-                <input id="customer-village-search" type="search" class="form-control" placeholder="गाँव का नाम लिखें" autocomplete="off"
+                <input id="customer-village-search" type="search" class="form-control" placeholder="गाँव खोजें" autocomplete="off"
                     role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false"
                     aria-controls="customer-village-options" x-ref="villageInput" x-model="villageSearch"
                     @focus="openVillageMenuIfReady()" @keydown.escape.prevent="closeVillageMenu()"
