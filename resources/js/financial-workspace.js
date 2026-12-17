@@ -284,7 +284,7 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
         root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
         return;
     }
-    root.innerHTML = '<div class="kk-data-table-wrap" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map((item) => {
             const row = Array.isArray(item) ? item : item.cells;
@@ -632,6 +632,22 @@ const renderPaymentsSummary = (summary) => {
         summaryCard('बिक्री के साथ स्वतः जमा', money(summary.auto_settlements), 'अलग से दर्ज बिक्री-जमा') +
         '</div>';
 };
+const renderSalesMobileCards = (sales = []) => {
+    const cards = sales.map((sale) => {
+        const customer = sale.customer?.name_hi || sale.customer?.name_original || 'ग्राहक उपलब्ध नहीं';
+        const status = saleStatusLabel(sale.payment_status);
+        const statusClass = sale.payment_status === 'PAID' ? 'success' : sale.payment_status === 'PARTIALLY_PAID' ? 'info' : 'warning';
+        const actions = '<button type="button" class="btn btn-primary btn-sm" data-financial-action="view-sale" data-id="' + esc(sale.id) + '">विवरण देखें</button>' +
+            (['owner', 'manager'].includes(config.role) ? '<button type="button" class="btn btn-outline-success btn-sm" data-customer-return-open="' + esc(sale.id) + '">वापसी</button>' : '') +
+            (config.role === 'owner' ? '<button type="button" class="btn btn-outline-secondary btn-sm" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '">संशोधन</button>' : '');
+        return '<article class="financial-sale-card">' +
+            '<div class="financial-sale-card__top"><div><div class="financial-sale-card__number">बिक्री #' + esc(sale.sale_number) + '</div><div class="financial-sale-card__customer">' + esc(customer) + customerLifecycleLabel(sale.customer) + '</div></div><span class="badge bg-' + statusClass + '-lt">' + esc(status) + '</span></div>' +
+            '<div class="financial-sale-card__amount"><span>बिक्री राशि</span><strong>' + money(sale.amount) + '</strong></div>' +
+            '<div class="financial-sale-card__balances"><div><span>जमा</span><strong>' + money(sale.collected_amount) + '</strong></div><div><span>बाकी</span><strong>' + money(sale.remaining_amount) + '</strong></div></div>' +
+            '<div class="financial-sale-card__date">' + date(sale.sale_date) + '</div><div class="financial-sale-card__actions">' + actions + '</div></article>';
+    }).join('');
+    root.insertAdjacentHTML('afterbegin', '<div class="financial-sales-mobile" aria-label="बिक्री सूची">' + (cards || '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>कोई बिक्री नहीं मिली</h3><p>खोज या फ़िल्टर बदलकर देखें।</p></div>') + '</div>');
+};
 const loadSales = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/sales?' + buildQuery(), { signal }),
@@ -649,6 +665,7 @@ const loadSales = async (signal) => {
             (config.role === 'owner' ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-financial-action="revise-sale" data-id="' + esc(sale.id) + '" data-description="' + esc(sale.description || '') + '"><i class="ti ti-edit me-1" aria-hidden="true"></i>विवरण संशोधन</button>' : '') + '</div>',
     ]; 
     }));
+    if (section === 'sales') renderSalesMobileCards(payload.data || []);
     renderPagination(payload.meta);
 };
 const loadPayments = async (signal) => {
