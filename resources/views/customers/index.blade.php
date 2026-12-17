@@ -85,7 +85,7 @@
         @endif
         <x-slot:footer>
             <button type="button" class="btn btn-outline-secondary" data-drawer-close>बंद करें</button>
-            <button type="submit" form="customer-form" class="btn btn-primary kk-primary">{{ match($drawerAction) { 'deactivate' => 'निष्क्रिय करें', 'reactivate' => 'फिर से चालू करें', 'soft-delete' => 'ग्राहक हटाएँ', 'restore' => 'ग्राहक वापस लाएँ', default => 'सेव करें' } }} <i class="ti ti-check ms-1" aria-hidden="true"></i></button>
+            <button type="submit" form="customer-form" class="btn btn-primary kk-primary">{{ match($drawerAction) { 'deactivate' => 'निष्क्रिय करें', 'reactivate' => 'पुनः सक्रिय करें', 'soft-delete' => 'ग्राहक हटाएँ', 'restore' => 'ग्राहक वापस लाएँ', default => 'सेव करें' } }} <i class="ti ti-check ms-1" aria-hidden="true"></i></button>
         </x-slot:footer>
     </x-ui.action-drawer>
 @endpush
