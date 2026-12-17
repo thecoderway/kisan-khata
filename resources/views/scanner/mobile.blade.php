@@ -91,6 +91,10 @@
             setStatus('अमान्य बारकोड।', 'warning');
             return false;
         }
+        if (!channel) {
+            setStatus('इस browser में सुरक्षित tab-to-tab संदेश सुविधा उपलब्ध नहीं है।', 'warning');
+            return false;
+        }
         const now = Date.now();
         if (barcode === lastBarcode && now - lastBarcodeAt < 1500) return false;
         lastBarcode = barcode;
