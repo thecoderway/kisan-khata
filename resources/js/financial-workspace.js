@@ -633,6 +633,7 @@ const renderPaymentsSummary = (summary) => {
         '</div>';
 };
 const renderSalesMobileCards = (sales = []) => {
+    if (!sales.length) return;
     const cards = sales.map((sale) => {
         const customer = sale.customer?.name_hi || sale.customer?.name_original || 'ग्राहक उपलब्ध नहीं';
         const status = saleStatusLabel(sale.payment_status);
