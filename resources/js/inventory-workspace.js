@@ -90,11 +90,17 @@ if (page) {
         if (start) start.disabled = false;
     }
     async function startBarcodeCamera() {
+        const isMobileDevice = navigator.userAgentData?.mobile === true
+            || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
         const start = drawerContent?.querySelector('[data-barcode-camera-start]');
         const video = drawerContent?.querySelector('[data-barcode-camera-video]');
         const status = drawerContent?.querySelector('[data-barcode-camera-status]');
         const input = drawerContent?.querySelector('[name="barcode_value"]');
         if (!video || !input) return;
+        if (!isMobileDevice) {
+            if (status) status.textContent = 'कैमरा स्कैन केवल मोबाइल पर उपलब्ध है। Laptop पर बारकोड मैन्युअल दर्ज करें।';
+            return;
+        }
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             if (status) status.textContent = 'कैमरा उपयोग करने के लिए HTTPS कनेक्शन आवश्यक है।';
             return;
