@@ -1787,6 +1787,25 @@ const applyFilters = () => {
     currentPage = 1;
     refresh({ history: 'replace', skipUnchanged: true });
 };
+const financialFilterDetails = document.getElementById('financial-filter-details');
+if (financialFilterDetails) {
+    const mobileFilters = window.matchMedia('(max-width: 767px)');
+    const syncFilterDisclosure = () => {
+        financialFilterDetails.open = !mobileFilters.matches;
+    };
+    syncFilterDisclosure();
+    mobileFilters.addEventListener?.('change', syncFilterDisclosure);
+}
+const summaryToggle = document.getElementById('financial-summary-toggle');
+const salesSummary = document.getElementById('financial-summary');
+if (summaryToggle && salesSummary) {
+    summaryToggle.addEventListener('click', () => {
+        const isExpanded = summaryToggle.getAttribute('aria-expanded') === 'true';
+        salesSummary.hidden = isExpanded;
+        summaryToggle.setAttribute('aria-expanded', String(!isExpanded));
+        summaryToggle.querySelector('span').textContent = isExpanded ? 'रिपोर्ट देखें' : 'रिपोर्ट छिपाएँ';
+    });
+}
 if (filtersForm) {
     const search = filtersForm.elements.namedItem('q');
     search?.addEventListener('compositionstart', () => { composing = true; window.clearTimeout(debounceTimer); });
