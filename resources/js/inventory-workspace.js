@@ -74,10 +74,90 @@ if (page) {
             : '<div class="p-4 text-secondary">कोई उत्पाद नहीं मिला।</div>';
         root.insertAdjacentHTML('beforeend', paginationMarkup(currentPage, lastPage, productTotal, pageSize, 'page', 'inventory-page-size', 'उत्पादों के पृष्ठ'));
     }
+    let barcodeCameraStream = null, barcodeCameraDetector = null, barcodeCameraFrame = null;
+    function stopBarcodeCamera() {
+        if (barcodeCameraFrame) cancelAnimationFrame(barcodeCameraFrame);
+        barcodeCameraFrame = null;
+        barcodeCameraStream?.getTracks().forEach(track => track.stop());
+        barcodeCameraStream = null;
+        barcodeCameraDetector = null;
+        const video = drawerContent?.querySelector('[data-barcode-camera-video]');
+        if (video) {
+            video.srcObject = null;
+            video.classList.add('d-none');
+        }
+        const start = drawerContent?.querySelector('[data-barcode-camera-start]');
+        if (start) start.disabled = false;
+    }
+    async function startBarcodeCamera() {
+        const isMobileDevice = navigator.userAgentData?.mobile === true
+            || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+        const start = drawerContent?.querySelector('[data-barcode-camera-start]');
+        const video = drawerContent?.querySelector('[data-barcode-camera-video]');
+        const status = drawerContent?.querySelector('[data-barcode-camera-status]');
+        const input = drawerContent?.querySelector('[name="barcode_value"]');
+        if (!video || !input) return;
+        if (!isMobileDevice) {
+            if (status) status.textContent = 'कैमरा स्कैन केवल मोबाइल पर उपलब्ध है। Laptop पर बारकोड मैन्युअल दर्ज करें।';
+            return;
+        }
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+            if (status) status.textContent = 'कैमरा उपयोग करने के लिए HTTPS कनेक्शन आवश्यक है।';
+            return;
+        }
+        if (!('BarcodeDetector' in window) || typeof BarcodeDetector.getSupportedFormats !== 'function') {
+            if (status) status.textContent = 'इस ब्राउज़र में कैमरा बारकोड decoding उपलब्ध नहीं है। कृपया नंबर मैन्युअल दर्ज करें।';
+            return;
+        }
+        try {
+            const supported = await BarcodeDetector.getSupportedFormats();
+            const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'].filter(format => supported.includes(format));
+            if (!formats.length) throw new Error('इस ब्राउज़र में समर्थित बारकोड format उपलब्ध नहीं है।');
+            barcodeCameraDetector = new BarcodeDetector({ formats });
+            barcodeCameraStream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            });
+            video.classList.remove('d-none');
+            video.srcObject = barcodeCameraStream;
+            await video.play();
+            if (start) start.disabled = true;
+            if (status) status.textContent = 'बारकोड को कैमरे के सामने रखें। पढ़ने पर नंबर नीचे भर जाएगा; सेव करने के लिए “बारकोड जोड़ें” दबाएँ।';
+            const detect = async () => {
+                if (!barcodeCameraStream || !barcodeCameraDetector) return;
+                if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                    try {
+                        const results = await barcodeCameraDetector.detect(video);
+                        const result = results.find(item => item.rawValue);
+                        if (result) {
+                            input.value = String(result.rawValue).trim();
+                            const symbology = drawerContent.querySelector('[name="symbology"]');
+                            const mapped = { ean_8: 'EAN_8', ean_13: 'EAN_13', upc_a: 'UPC_A', code_128: 'CODE_128' };
+                            if (symbology && mapped[result.format]) symbology.value = mapped[result.format];
+                            if (status) status.textContent = 'बारकोड पढ़ लिया गया है। नंबर जाँचकर “बारकोड जोड़ें” दबाएँ।';
+                            stopBarcodeCamera();
+                            input.focus();
+                            return;
+                        }
+                    } catch (error) {
+                        if (status) status.textContent = 'बारकोड पढ़ने में समस्या: ' + error.message;
+                    }
+                }
+                barcodeCameraFrame = requestAnimationFrame(detect);
+            };
+            barcodeCameraFrame = requestAnimationFrame(detect);
+        } catch (error) {
+            stopBarcodeCamera();
+            if (status) status.textContent = error.name === 'NotAllowedError'
+                ? 'कैमरा अनुमति नहीं मिली। ब्राउज़र सेटिंग में कैमरा अनुमति दें।'
+                : 'कैमरा शुरू नहीं हो सका: ' + error.message;
+        }
+    }
     function barcodeForm(p) {
+        stopBarcodeCamera();
         editing = p;
         const assigned = (p.barcodes || []).map(b => '<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2"><span><code>' + esc(b.barcode_value) + '</code> <small class="text-secondary">' + esc(b.symbology || '—') + '</small></span><button type="button" class="btn btn-sm btn-outline-danger" data-remove-barcode="' + b.id + '">हटाएँ</button></div>').join('');
-        drawerContent.innerHTML = '<div class="mb-3"><strong>' + esc(p.name) + '</strong><div class="small text-secondary">बारकोड (' + (p.barcodes || []).length + '/100)</div></div><div class="mb-3">' + (assigned || '<p class="text-secondary">अभी कोई बारकोड नहीं है।</p>') + '</div><form id="inventory-barcode-form" class="d-grid gap-3"><div><label class="form-label">बारकोड *</label><input class="form-control" name="barcode_value" maxlength="255" required autocomplete="off"></div><div><label class="form-label">बारकोड प्रकार</label><select class="form-select" name="symbology"><option value="">निर्धारित नहीं</option><option value="EAN_8">EAN-8</option><option value="EAN_13">EAN-13</option><option value="UPC_A">UPC-A</option><option value="CODE_128">Code 128</option><option value="OTHER">अन्य</option></select></div><button class="btn btn-primary" type="submit">बारकोड जोड़ें</button></form>';
+        drawerContent.innerHTML = '<div class="mb-3"><strong>' + esc(p.name) + '</strong><div class="small text-secondary">बारकोड (' + (p.barcodes || []).length + '/100)</div></div><div class="mb-3">' + (assigned || '<p class="text-secondary">अभी कोई बारकोड नहीं है।</p>') + '</div><form id="inventory-barcode-form" class="d-grid gap-3"><div><div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"><label class="form-label mb-0" for="inventory-barcode-value">बारकोड *</label><button class="btn btn-sm btn-outline-primary" type="button" data-barcode-camera-start><i class="ti ti-camera me-1"></i> कैमरे से स्कैन करें</button></div><video class="w-100 rounded d-none" data-barcode-camera-video autoplay muted playsinline></video><div class="form-hint mb-2" data-barcode-camera-status role="status" aria-live="polite">कैमरे से स्कैन करें या नंबर मैन्युअल दर्ज करें।</div><input class="form-control" id="inventory-barcode-value" name="barcode_value" maxlength="255" required autocomplete="off"></div><div><label class="form-label">बारकोड प्रकार</label><select class="form-select" name="symbology"><option value="">निर्धारित नहीं</option><option value="EAN_8">EAN-8</option><option value="EAN_13">EAN-13</option><option value="UPC_A">UPC-A</option><option value="CODE_128">Code 128</option><option value="OTHER">अन्य</option></select></div><button class="btn btn-primary" type="submit">बारकोड जोड़ें</button></form>';
         open('बारकोड प्रबंधन');
     }
     function productForm(p=null) {
@@ -176,6 +256,14 @@ if (page) {
         }
         finally{if(button)button.disabled=false;}
     });
+    drawer?.addEventListener('click', e => {
+        if (e.target.closest('[data-barcode-camera-start]')) {
+            e.preventDefault();
+            startBarcodeCamera();
+        }
+    });
+    drawer?.addEventListener('kk-drawer:close', stopBarcodeCamera);
+    window.addEventListener('pagehide', stopBarcodeCamera);
     drawer?.addEventListener('click',async e=>{
         const button=e.target.closest('[data-remove-barcode]');
         if(!button || !editing)return;

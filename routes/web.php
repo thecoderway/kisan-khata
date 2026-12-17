@@ -35,6 +35,8 @@ Route::middleware(['auth', 'password.changed'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
+    Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
+
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
