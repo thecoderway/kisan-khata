@@ -1602,7 +1602,7 @@ const openCustomerReturn = async (saleId) => {
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
     if (submit) {
         submit.hidden = false;
-        submit.disabled = false;
+        submit.disabled = true;
         submit.setAttribute('form', 'customer-return-form');
         submit.innerHTML = 'वापसी पोस्ट करें <i class="ti ti-arrow-back-up ms-1" aria-hidden="true"></i>';
     }
@@ -1611,6 +1611,7 @@ const openCustomerReturn = async (saleId) => {
     try {
         const eligibility = (await request('/sales/' + encodeURIComponent(saleId) + '/return-eligibility')).data || {};
         if (!eligibility.return_enabled) {
+            if (submit) submit.hidden = true;
             body.innerHTML = '<div class="alert alert-warning" role="status">' + esc(eligibility.disabled_reason || 'इस बिक्री में वापसी योग्य उत्पाद उपलब्ध नहीं हैं।') + '</div>';
             return;
         }
@@ -1636,7 +1637,9 @@ const openCustomerReturn = async (saleId) => {
             '<div class="financial-form-wide"><label class="form-label" for="return-reason">वापसी का कारण (वैकल्पिक)</label><textarea class="form-control" id="return-reason" name="reason" maxlength="500" rows="2"></textarea></div>' +
             '<div class="financial-form-wide text-secondary small">कुल वापसी राशि = नकद रिफंड + उधारी समायोजन। केवल Inventory Return के लिए राशि ₹0 भी रख सकते हैं।</div>' +
             '</form>';
+        if (submit) submit.disabled = false;
     } catch (error) {
+        if (submit) submit.hidden = true;
         body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी विवरण लोड नहीं हो सका।') + '</div>';
     }
 };
@@ -1766,8 +1769,10 @@ const openDrawer = (kind, data = {}) => {
             initializeSaleCameraScanner(revisionForm, (barcode) => addScannedProductToRevision(barcode, revisionForm));
         }
     }
-    if (submit) submit.hidden = false;
     if (submit) {
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.setAttribute('form', 'financial-drawer-form');
         submit.textContent = kind === 'correct-payment' ? 'भुगतान reverse करें' : kind === 'revise-sale' ? 'संशोधन सेव करें' : kind === 'sale' ? 'बिक्री पोस्ट करें' : 'भुगतान पोस्ट करें';
         submit.classList.toggle('btn-outline-danger', kind === 'correct-payment');
         submit.classList.toggle('btn-primary', kind !== 'correct-payment');
