@@ -284,7 +284,7 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
         root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
         return;
     }
-    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map((item) => {
             const row = Array.isArray(item) ? item : item.cells;
@@ -712,6 +712,25 @@ const loadSales = async (signal) => {
     if (section === 'sales') renderSalesMobileCards(payload.data || []);
     renderPagination(payload.meta);
 };
+const renderPaymentsMobileCards = (payments = []) => {
+    if (!payments.length) return;
+    const cards = payments.map((payment) => {
+        const customer = payment.customer?.name_hi || payment.customer?.name_original || 'ग्राहक उपलब्ध नहीं';
+        const isReversed = Number(payment.revisions_count || 0) > 0;
+        const status = isReversed ? 'रिवर्स किया गया' : payment.replacement_for_payment_id ? 'बदली गई जमा' : paymentTypeLabel(payment.payment_type);
+        const statusClass = isReversed ? 'danger' : payment.replacement_for_payment_id ? 'info' : paymentTypeBadgeClass(payment.payment_type);
+        const actions = '<button type="button" class="btn btn-primary btn-sm" data-financial-action="view-payment" data-id="' + esc(payment.id) + '">विवरण देखें</button>' +
+            (config.role === 'owner' && payment.payment_type === 'NORMAL' && !isReversed
+                ? '<button type="button" class="btn btn-outline-danger btn-sm" data-financial-action="correct-payment" data-id="' + esc(payment.id) + '" data-customer-id="' + esc(payment.customer_id) + '" data-payment-number="' + esc(payment.payment_number) + '" data-payment-amount="' + esc(payment.amount) + '" data-customer-name="' + esc(customer) + '">रिवर्स / बदलें</button>'
+                : '');
+        return '<article class="financial-payment-card">' +
+            '<div class="financial-payment-card__top"><div><div class="financial-payment-card__number">जमा #' + esc(payment.payment_number) + '</div><div class="financial-payment-card__customer">' + esc(customer) + customerLifecycleLabel(payment.customer) + '</div></div><span class="badge bg-' + statusClass + '-lt">' + esc(status) + '</span></div>' +
+            '<div class="financial-payment-card__amount"><span>जमा राशि</span><strong>' + money(payment.amount) + '</strong></div>' +
+            '<div class="financial-payment-card__meta"><span><i class="ti ti-calendar me-1" aria-hidden="true"></i>' + date(payment.payment_date) + '</span><span><i class="ti ti-wallet me-1" aria-hidden="true"></i>' + esc(paymentMethodLabel(payment.payment_method)) + '</span></div>' +
+            '<div class="financial-payment-card__actions">' + actions + '</div></article>';
+    }).join('');
+    root.insertAdjacentHTML('afterbegin', '<div class="financial-payments-mobile" aria-label="जमा सूची">' + cards + '</div>');
+};
 const loadPayments = async (signal) => {
     const [payload, report] = await Promise.all([
         request('/payments?' + buildQuery(), { signal }),
@@ -739,6 +758,7 @@ const loadPayments = async (signal) => {
                     : (isReversed ? '<span class="badge bg-danger-lt align-self-center">रिवर्स किया गया</span>' : '')) + '</div>',
         ];
     }));
+    if (section === 'payments') renderPaymentsMobileCards(payload.data || []);
     renderPagination(payload.meta);
 };
 
@@ -1180,13 +1200,18 @@ const formMarkup = (kind, data = {}) => {
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
     if (kind === 'payment') {
-        return formStart + esc(api + '/payments') + '" data-confirm="क्या आप यह भुगतान पोस्ट करना चाहते हैं?">' + token +
-            formField('ग्राहक', 'customer_id', '<select id="FIELD_ID" class="form-select" name="customer_id" required data-customer-searchable><option value="">ग्राहक चुनें</option>' + customerOptions() + '</select>') +
-            formField('भुगतान तारीख', 'payment_date', '<input id="FIELD_ID" class="form-control" type="date" name="payment_date" value="' + new Date().toLocaleDateString('en-CA') + '" required>') +
-            formField('राशि (₹)', 'amount', '<input id="FIELD_ID" class="form-control" type="number" name="amount" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" required>') +
-            formField('माध्यम', 'payment_method', '<select id="FIELD_ID" class="form-select" name="payment_method"><option value="">चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>') +
-            formField('संदर्भ क्रमांक', 'reference_number', '<input id="FIELD_ID" class="form-control" name="reference_number" maxlength="128">') +
-            formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
+        return formStart + esc(api + '/payments') + '" class="financial-payment-form" data-confirm="क्या आप यह जमा पोस्ट करना चाहते हैं?">' + token +
+            '<div class="financial-payment-form__intro financial-form-wide"><span class="financial-payment-form__step">1</span><div><strong>किस ग्राहक ने जमा किया?</strong><p>पहले ग्राहक चुनें, फिर जमा की रकम भरें।</p></div></div>' +
+            formField('ग्राहक', 'customer_id', '<select id="FIELD_ID" class="form-select" name="customer_id" required data-customer-searchable><option value="">ग्राहक चुनें</option>' + customerOptions() + '</select>', true) +
+            '<div class="financial-payment-form__amount-wrap financial-form-wide">' +
+            formField('जमा राशि (₹)', 'amount', '<input id="FIELD_ID" class="form-control financial-payment-amount" type="number" name="amount" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" placeholder="जैसे 500" required>', true) +
+            '</div>' +
+            formField('जमा की तारीख', 'payment_date', '<input id="FIELD_ID" class="form-control" type="date" name="payment_date" value="' + new Date().toLocaleDateString('en-CA') + '" required>') +
+            formField('जमा का माध्यम', 'payment_method', '<select id="FIELD_ID" class="form-select" name="payment_method"><option value="">माध्यम चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>') +
+            '<details class="financial-payment-optional financial-form-wide"><summary>अन्य जानकारी (वैकल्पिक)</summary><div class="financial-payment-optional__fields">' +
+            formField('संदर्भ क्रमांक', 'reference_number', '<input id="FIELD_ID" class="form-control" name="reference_number" maxlength="128" placeholder="UPI / बैंक संदर्भ क्रमांक">') +
+            formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000" placeholder="कोई अतिरिक्त जानकारी"></textarea>', true) +
+            '</div></details></form>';
     }
     if (kind === 'revise-sale') {
         const revisionFormStart = formStart.replace('class="financial-form-grid"', 'class="financial-form-grid financial-revision-form"');
@@ -1207,11 +1232,14 @@ const formMarkup = (kind, data = {}) => {
             '<div class="financial-form-wide"><strong>बिक्री की मूल राशि: ' + money(data.amount) + '</strong><div class="text-secondary small">उत्पादों का संशोधित कुल मूल्य इस राशि से कम नहीं हो सकता।</div></div>' +
             formField('संशोधन का कारण', 'reason', '<input id="FIELD_ID" class="form-control" name="reason" minlength="1" maxlength="500" required>', true) + '</form>';
     }
-    return formStart + esc(api + '/customers/' + data.customerId + '/payments/' + data.id + '/correction') + '" data-confirm="मूल भुगतान #' + esc(data.paymentNumber || data.id) + ' (₹' + esc(data.paymentAmount || '') + ') वापस किया जाएगा। क्या आप आगे बढ़ना चाहते हैं?" data-optional-nested-amount="replacement[amount]">' + token +
-        '<div class="alert alert-warning financial-form-wide" role="note">मूल भुगतान <strong>#' + esc(data.paymentNumber || data.id) + '</strong> · ग्राहक <strong>' + esc(data.customerName || '—') + '</strong> · राशि <strong>' + money(data.paymentAmount || 0) + '</strong></div>' +
-        formField('कारण', 'reason', '<textarea id="FIELD_ID" class="form-control" name="reason" rows="2" minlength="1" maxlength="500" required></textarea>', true) +
-        formField('वैकल्पिक नई जमा राशि (₹)', 'replacement.amount', '<input id="FIELD_ID" class="form-control" type="number" name="replacement[amount]" min="0.01" step="0.01">') +
-        formField('नई जमा का माध्यम', 'replacement.payment_method', '<select id="FIELD_ID" class="form-select" name="replacement[payment_method]"><option value="">चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>') + '</form>';
+    return formStart + esc(api + '/customers/' + data.customerId + '/payments/' + data.id + '/correction') + '" class="financial-payment-correction" data-confirm="मूल जमा #' + esc(data.paymentNumber || data.id) + ' वापस होगी। क्या आप आगे बढ़ना चाहते हैं?" data-optional-nested-amount="replacement[amount]">' + token +
+        '<section class="financial-correction-original financial-form-wide"><div class="financial-correction-original__eyebrow">जिस जमा में सुधार करना है</div><strong class="financial-correction-original__amount">' + money(data.paymentAmount || 0) + '</strong><div class="fw-semibold">' + esc(data.customerName || '—') + '</div><div class="text-secondary small">जमा क्रमांक #' + esc(data.paymentNumber || data.id) + '</div></section>' +
+        '<div class="financial-correction-step financial-form-wide"><span class="financial-payment-form__step">1</span><div><strong>वापसी का कारण</strong><p>यह जमा क्यों वापस की जा रही है? कारण लिखना ज़रूरी है।</p></div></div>' +
+        formField('कारण', 'reason', '<textarea id="FIELD_ID" class="form-control" name="reason" rows="3" minlength="1" maxlength="500" placeholder="जैसे गलत राशि दर्ज हो गई थी" required></textarea>', true) +
+        '<details class="financial-payment-optional financial-payment-replacement financial-form-wide"><summary><span><strong>नई जमा से बदलना है?</strong><small>यदि ग्राहक की सही जमा दोबारा दर्ज करनी है, तो यहाँ भरें।</small></span></summary><div class="financial-payment-optional__fields">' +
+        formField('नई जमा राशि (₹)', 'replacement.amount', '<input id="FIELD_ID" class="form-control" type="number" name="replacement[amount]" min="0.01" step="0.01" inputmode="decimal" placeholder="नई सही राशि">') +
+        formField('नई जमा का माध्यम', 'replacement.payment_method', '<select id="FIELD_ID" class="form-select" name="replacement[payment_method]"><option value="">माध्यम चुनें</option><option value="CASH">नकद</option><option value="UPI">यूपीआई</option><option value="BANK">बैंक</option><option value="CHEQUE">चेक</option></select>') +
+        '<p class="form-hint mb-0">इसे खाली छोड़ने पर केवल मूल जमा वापस होगी।</p></div></details></form>';
 };
 const detailValue = (value) => value === null || value === undefined || value === '' ? '—' : esc(value);
 const detailRow = (label, value) => '<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-secondary">' + esc(label) + '</span><strong class="text-end">' + detailValue(value) + '</strong></div>';
@@ -1458,7 +1486,7 @@ const renderPaymentDetails = (payment) => {
         const snapshotLabel = (snapshot) => snapshot.payment_number
             ? snapshot.payment_number + ' · ' + money(snapshot.amount) + ' · ' + paymentMethodLabel(snapshot.payment_method)
             : '—';
-        return '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + detailValue(revision.revision_type) + '</td><td>' + (revision.changed_at ? new Date(revision.changed_at).toLocaleString('en-IN') : '—') + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(snapshotLabel(oldSnapshot)) + '</td><td>' + detailValue(snapshotLabel(newSnapshot)) + '</td><td>' + detailValue(reversal.payment_number) + (reversal.payment_number ? ' · ' + money(reversal.amount) : '') + '</td><td>' + detailValue(replacement.payment_number) + (replacement.payment_number ? ' · ' + money(replacement.amount) : '') + '</td></tr>';
+        return '<tr><td data-label="संस्करण">' + detailValue(revision.revision_number) + '</td><td data-label="सुधार का प्रकार">' + detailValue(revision.revision_type) + '</td><td data-label="तारीख">' + (revision.changed_at ? new Date(revision.changed_at).toLocaleString('en-IN') : '—') + '</td><td data-label="किसने किया">' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td data-label="कारण">' + detailValue(revision.correction_reason) + '</td><td data-label="पहले">' + detailValue(snapshotLabel(oldSnapshot)) + '</td><td data-label="बाद में">' + detailValue(snapshotLabel(newSnapshot)) + '</td><td data-label="रिवर्सल">' + detailValue(reversal.payment_number) + (reversal.payment_number ? ' · ' + money(reversal.amount) : '') + '</td><td data-label="नई जमा">' + detailValue(replacement.payment_number) + (replacement.payment_number ? ' · ' + money(replacement.amount) : '') + '</td></tr>';
     }).join('');
     const paymentSummary = renderFinancialSummaryCard({
         tone: 'payment',
@@ -1481,7 +1509,7 @@ const renderPaymentDetails = (payment) => {
         '<p class="text-secondary small">इस भुगतान से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (ledgerRows ? '<div class="payment-lifecycle-timeline">' + ledgerRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
         '<section class="mb-4"><h3 class="h4 mb-2">सुधार का इतिहास</h3>' +
-        (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>Type</th><th>तारीख</th><th>किसने किया</th><th>कारण</th><th>पहले</th><th>बाद में</th><th>Reversal</th><th>Replacement</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई correction दर्ज नहीं है।</p>') + '</section>' +
+        (revisionRows ? '<div class="kk-data-table-wrap financial-payment-revisions"><table class="table table-sm financial-table"><thead><tr><th>संस्करण</th><th>सुधार का प्रकार</th><th>तारीख</th><th>किसने किया</th><th>कारण</th><th>पहले</th><th>बाद में</th><th>रिवर्सल</th><th>नई जमा</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई correction दर्ज नहीं है।</p>') + '</section>' +
         (relatedPayment ? '<section><h3 class="h4 mb-2">संबंधित मूल भुगतान</h3>' + detailRow('जमा क्रमांक', relatedPayment.payment_number) + detailRow('प्रकार', paymentTypeLabel(relatedPayment.payment_type)) + detailRow('तारीख / राशि', date(relatedPayment.payment_date) + ' · ' + money(relatedPayment.amount)) + '</section>' : '') +
         '</div>';
 };
