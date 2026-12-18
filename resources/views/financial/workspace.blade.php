@@ -23,9 +23,9 @@
         <p>{{ $labels[$section][1] }}</p>
     </div>
     @if (in_array($section, ['sales', 'payments'], true))
-        <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-success" type="button" id="financial-export"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i> CSV डाउनलोड</button>
-            <button class="btn btn-outline-secondary" type="button" id="financial-print"><i class="ti ti-printer me-1" aria-hidden="true"></i> प्रिंट / PDF</button>
+        <div class="d-flex flex-wrap align-items-center gap-2 financial-register-actions">
+            <button class="btn btn-sm btn-outline-success" type="button" id="financial-export" title="CSV डाउनलोड करें" aria-label="CSV डाउनलोड करें"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i><span>CSV</span></button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" id="financial-print" title="प्रिंट या PDF बनाएँ" aria-label="प्रिंट या PDF बनाएँ"><i class="ti ti-printer me-1" aria-hidden="true"></i><span>PDF</span></button>
             <button class="btn btn-primary kk-primary" type="button" id="financial-create"><i class="ti ti-plus me-1"></i> नया {{ $section === 'sales' ? 'बिक्री रिकॉर्ड' : 'भुगतान' }}</button>
         </div>
     @endif

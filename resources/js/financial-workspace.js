@@ -478,7 +478,50 @@ if ('BroadcastChannel' in window) {
     });
 }
 
-const initializeSaleCameraScanner = (form) => {
+const addScannedProductToRevision = async (barcode, form) => {
+    const feedback = form.querySelector('[data-scanner-sale-feedback]');
+    const say = (message, kind = 'secondary') => {
+        if (!feedback) return;
+        feedback.className = 'small mb-2 text-' + kind;
+        feedback.textContent = message;
+    };
+    try {
+        await loadSaleProductCatalog();
+        const payload = await request('/products/lookup?barcode=' + encodeURIComponent(barcode));
+        const product = payload.data;
+        const available = saleProductCatalog.find((item) => Number(item.id) === Number(product.id));
+        if (!available) {
+            say('बारकोड मिला, लेकिन उत्पाद सक्रिय बिक्री स्टॉक में उपलब्ध नहीं है: ' + (product.name || barcode), 'danger');
+            return;
+        }
+        let row = [...form.querySelectorAll('[data-sale-item-row]')].find((item) =>
+            Number(item.querySelector('[data-revision-product]')?.value || item.querySelector('input[name$="[product_id]"]')?.value) === Number(product.id)
+        );
+        if (row) {
+            const quantity = row.querySelector('[data-revision-quantity]');
+            if (quantity) quantity.value = (Number(quantity.value || 0) + 1).toString();
+        } else {
+            const container = form.querySelector('[data-revision-items]');
+            const index = Number(form.dataset.revisionNextIndex || container.querySelectorAll('[data-sale-item-row]').length);
+            form.dataset.revisionNextIndex = String(index + 1);
+            row = document.createElement('div');
+            row.className = 'row g-2 align-items-end mb-2';
+            row.dataset.saleItemRow = '';
+            row.innerHTML = '<div class="col-12 col-md-6"><label class="form-label">नया उत्पाद</label><select class="form-select" name="items[' + index + '][product_id]" required data-revision-product>' + saleProductOptions() + '</select></div>' +
+                '<div class="col-6 col-md-3"><label class="form-label">मात्रा</label><input class="form-control" type="number" min="0.001" step="0.001" name="items[' + index + '][quantity]" value="1" required data-revision-quantity></div>' +
+                '<div class="col-6 col-md-3"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div>';
+            container.append(row);
+            const select = row.querySelector('[data-revision-product]');
+            select.value = String(product.id);
+            if (select.value !== String(product.id)) throw new Error('यह उत्पाद संशोधन सूची में उपलब्ध नहीं है।');
+        }
+        say('उत्पाद जोड़ा गया: ' + (product.name || barcode), 'success');
+    } catch (error) {
+        say(error.message || 'बारकोड से उत्पाद नहीं जोड़ा जा सका।', 'danger');
+    }
+};
+
+const initializeSaleCameraScanner = (form, onBarcode = (barcode) => addScannedProductToSale(barcode, form)) => {
     const startButton = form.querySelector('[data-sale-camera-start]');
     const stopButton = form.querySelector('[data-sale-camera-stop]');
     const panel = form.querySelector('[data-sale-camera-panel]');
@@ -524,8 +567,8 @@ const initializeSaleCameraScanner = (form) => {
             if (result?.rawValue) {
                 const barcode = String(result.rawValue).trim();
                 stop();
-                say('बारकोड मिल गया। सामान बिक्री में जोड़ा जा रहा है…', 'success');
-                await addScannedProductToSale(barcode, form);
+                say('बारकोड मिल गया। उत्पाद जोड़ा जा रहा है…', 'success');
+                await onBarcode(barcode);
                 startButton.textContent = 'अगला सामान स्कैन करें';
                 return;
             }
@@ -1160,7 +1203,7 @@ const formMarkup = (kind, data = {}) => {
         return revisionFormStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
             '<input type="hidden" name="items_present" value="1">' +
             formField('नया विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000">' + esc(data.description || '') + '</textarea>', true) +
-            '<div class="financial-form-wide"><div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">बिक्री के उत्पाद</label><button type="button" class="btn btn-sm btn-outline-primary" data-revision-add-item>उत्पाद जोड़ें</button></div><div data-revision-items>' + rows + '</div><div class="text-secondary small mt-2">पुरानी कीमत और बिक्री की वित्तीय राशि नहीं बदलेगी। कम मात्रा पर मूल बैच में Stock Return और बढ़ी मात्रा पर FEFO Stock Out दर्ज होगा।</div></div>' +
+            '<div class="financial-form-wide"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">बिक्री के उत्पाद</label><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-outline-primary" data-revision-add-item><i class="ti ti-plus me-1" aria-hidden="true"></i> उत्पाद जोड़ें</button><button type="button" class="btn btn-sm btn-outline-success" data-sale-camera-start><i class="ti ti-scan me-1" aria-hidden="true"></i> बारकोड स्कैन करें</button></div></div><div class="small text-secondary mb-2" data-sale-camera-hint>मोबाइल कैमरे से उत्पाद का barcode स्कैन करें।</div><div class="small mb-2" data-scanner-sale-feedback aria-live="polite"></div><div class="border rounded p-2 mb-2" data-sale-camera-panel hidden><video class="w-100 rounded" data-sale-camera-video autoplay muted playsinline></video><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-sale-camera-stop disabled>स्कैन रोकें</button></div><div data-revision-items>' + rows + '</div><div class="text-secondary small mt-2">पुरानी कीमत और बिक्री की वित्तीय राशि नहीं बदलेगी। कम मात्रा पर मूल बैच में Stock Return और बढ़ी मात्रा पर FEFO Stock Out दर्ज होगा।</div></div>' +
             '<div class="financial-form-wide"><strong>बिक्री की मूल राशि: ' + money(data.amount) + '</strong><div class="text-secondary small">उत्पादों का संशोधित कुल मूल्य इस राशि से कम नहीं हो सकता।</div></div>' +
             formField('संशोधन का कारण', 'reason', '<input id="FIELD_ID" class="form-control" name="reason" minlength="1" maxlength="500" required>', true) + '</form>';
     }
@@ -1307,19 +1350,19 @@ const renderSaleDetails = (sale, returnEligibility = null) => {
         '<span class="text-primary mt-1" aria-hidden="true"><i class="ti ti-circle-check"></i></span>' +
         '<p class="mb-0">' + event.sentence + '</p></div>'
     ).join('');
-    const returnRows = (sale.customer_returns || []).map((customerReturn) => '<tr><td><button type="button" class="btn btn-link p-0 fw-semibold" data-customer-return-detail="' + esc(customerReturn.id) + '">' + detailValue(customerReturn.return_number) + '</button></td><td>' + date(customerReturn.return_date) + '</td><td class="text-end">' + money(customerReturn.return_amount) + '</td><td class="text-end">' + money(customerReturn.cash_refund_amount) + '</td><td class="text-end">' + money(customerReturn.credit_adjustment_amount) + '</td><td>' + (customerReturn.items || []).map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>') + '</td></tr>').join('');
+    const returnRows = (sale.customer_returns || []).map((customerReturn) => '<tr><td data-label="वापसी नंबर"><button type="button" class="btn btn-link p-0 fw-semibold" data-customer-return-detail="' + esc(customerReturn.id) + '">' + detailValue(customerReturn.return_number) + '</button></td><td data-label="तारीख">' + date(customerReturn.return_date) + '</td><td data-label="कुल राशि" class="text-end">' + money(customerReturn.return_amount) + '</td><td data-label="नकद रिफंड" class="text-end">' + money(customerReturn.cash_refund_amount) + '</td><td data-label="उधारी समायोजन" class="text-end">' + money(customerReturn.credit_adjustment_amount) + '</td><td data-label="उत्पाद">' + (customerReturn.items || []).map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>') + '</td></tr>').join('');
 
     const latestItemRevision = (sale.items || []).reduce((max, item) => Math.max(max, Number(item.revision_number || 0)), 0);
     const currentItems = (sale.items || []).filter((item) => Number(item.revision_number || 0) === latestItemRevision);
     const itemRows = currentItems.map((item) =>
-        '<tr><td>' + detailValue(item.product_name) + '</td><td>' + detailValue(item.unit_name) + '</td><td class="text-end">' + detailValue(item.quantity) + '</td><td class="text-end">' + money(item.unit_price) + '</td><td class="text-end">' + money(item.line_total) + '</td></tr>'
+        '<tr><td data-label="उत्पाद">' + detailValue(item.product_name) + '</td><td data-label="इकाई">' + detailValue(item.unit_name) + '</td><td data-label="मात्रा" class="text-end">' + detailValue(item.quantity) + '</td><td data-label="दर" class="text-end">' + money(item.unit_price) + '</td><td data-label="कुल" class="text-end">' + money(item.line_total) + '</td></tr>'
     ).join('');
     const revisionRows = revisions.map((revision) => {
         const revisedItems = revision.new_values?.items || [];
         const itemSummary = revisedItems.length
             ? revisedItems.map((item) => esc(item.product_name) + ' · ' + esc(item.quantity) + ' ' + esc(item.unit_name)).join('<br>')
             : '—';
-        return '<tr><td>' + detailValue(revision.revision_number) + '</td><td>' + date(revision.changed_at) + '</td><td>' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td>' + detailValue(revision.correction_reason) + '</td><td>' + detailValue(revision.new_values?.description) + '</td><td>' + itemSummary + '</td></tr>';
+        return '<tr><td data-label="Version">' + detailValue(revision.revision_number) + '</td><td data-label="तारीख">' + date(revision.changed_at) + '</td><td data-label="किसने बदला">' + detailValue(revision.actor?.name || revision.changed_by) + '</td><td data-label="कारण">' + detailValue(revision.correction_reason) + '</td><td data-label="नया विवरण">' + detailValue(revision.new_values?.description) + '</td><td data-label="संशोधित उत्पाद">' + itemSummary + '</td></tr>';
     }).join('');
     const autoPayment = sale.sale_day_payment || null;
     const isCashSale = Boolean(autoPayment);
@@ -1653,6 +1696,7 @@ const openDrawer = (kind, data = {}) => {
                 const add = revisionForm.querySelector('[data-revision-add-item]');
                 if (add) add.disabled = true;
             });
+            initializeSaleCameraScanner(revisionForm, (barcode) => addScannedProductToRevision(barcode, revisionForm));
         }
     }
     if (submit) submit.hidden = false;
