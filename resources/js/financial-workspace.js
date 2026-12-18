@@ -1200,7 +1200,7 @@ const formMarkup = (kind, data = {}) => {
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
     if (kind === 'payment') {
-        return formStart + esc(api + '/payments') + '" class="financial-payment-form" data-confirm="क्या आप यह जमा पोस्ट करना चाहते हैं?">' + token +
+        return formStart.replace('class="financial-form-grid"', 'class="financial-form-grid financial-payment-form"') + esc(api + '/payments') + '" data-confirm="क्या आप यह जमा पोस्ट करना चाहते हैं?">' + token +
             '<div class="financial-payment-form__intro financial-form-wide"><span class="financial-payment-form__step">1</span><div><strong>किस ग्राहक ने जमा किया?</strong><p>पहले ग्राहक चुनें, फिर जमा की रकम भरें।</p></div></div>' +
             formField('ग्राहक', 'customer_id', '<select id="FIELD_ID" class="form-select" name="customer_id" required data-customer-searchable><option value="">ग्राहक चुनें</option>' + customerOptions() + '</select>', true) +
             '<div class="financial-payment-form__amount-wrap financial-form-wide">' +
@@ -1232,7 +1232,7 @@ const formMarkup = (kind, data = {}) => {
             '<div class="financial-form-wide"><strong>बिक्री की मूल राशि: ' + money(data.amount) + '</strong><div class="text-secondary small">उत्पादों का संशोधित कुल मूल्य इस राशि से कम नहीं हो सकता।</div></div>' +
             formField('संशोधन का कारण', 'reason', '<input id="FIELD_ID" class="form-control" name="reason" minlength="1" maxlength="500" required>', true) + '</form>';
     }
-    return formStart + esc(api + '/customers/' + data.customerId + '/payments/' + data.id + '/correction') + '" class="financial-payment-correction" data-confirm="मूल जमा #' + esc(data.paymentNumber || data.id) + ' वापस होगी। क्या आप आगे बढ़ना चाहते हैं?" data-optional-nested-amount="replacement[amount]">' + token +
+    return formStart.replace('class="financial-form-grid"', 'class="financial-form-grid financial-payment-correction"') + esc(api + '/customers/' + data.customerId + '/payments/' + data.id + '/correction') + '" data-confirm="मूल जमा #' + esc(data.paymentNumber || data.id) + ' वापस होगी। क्या आप आगे बढ़ना चाहते हैं?" data-optional-nested-amount="replacement[amount]">' + token +
         '<section class="financial-correction-original financial-form-wide"><div class="financial-correction-original__eyebrow">जिस जमा में सुधार करना है</div><strong class="financial-correction-original__amount">' + money(data.paymentAmount || 0) + '</strong><div class="fw-semibold">' + esc(data.customerName || '—') + '</div><div class="text-secondary small">जमा क्रमांक #' + esc(data.paymentNumber || data.id) + '</div></section>' +
         '<div class="financial-correction-step financial-form-wide"><span class="financial-payment-form__step">1</span><div><strong>वापसी का कारण</strong><p>यह जमा क्यों वापस की जा रही है? कारण लिखना ज़रूरी है।</p></div></div>' +
         formField('कारण', 'reason', '<textarea id="FIELD_ID" class="form-control" name="reason" rows="3" minlength="1" maxlength="500" placeholder="जैसे गलत राशि दर्ज हो गई थी" required></textarea>', true) +
@@ -1876,7 +1876,7 @@ if (summaryToggle && salesSummary) {
         const isExpanded = summaryToggle.getAttribute('aria-expanded') === 'true';
         salesSummary.hidden = isExpanded;
         summaryToggle.setAttribute('aria-expanded', String(!isExpanded));
-        summaryToggle.querySelector('span').textContent = isExpanded ? 'रिपोर्ट देखें' : 'रिपोर्ट छिपाएँ';
+        summaryToggle.querySelector('span').textContent = isExpanded ? (section === 'payments' ? 'जमा रिपोर्ट देखें' : 'रिपोर्ट देखें') : (section === 'payments' ? 'जमा रिपोर्ट छिपाएँ' : 'रिपोर्ट छिपाएँ');
     });
 }
 if (filtersForm) {
