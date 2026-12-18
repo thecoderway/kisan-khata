@@ -1405,3 +1405,35 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     #financial-action-drawer .financial-payment-revisions .financial-table tbody td::before { content:attr(data-label); color:#64748b; font-size:11px; font-weight:700; text-align:left; }
     #financial-action-drawer .financial-payment-revisions .financial-table tbody td + td { border-top:1px solid #f1f5f9; }
 }
+
+/* Customer ledger: preserve the desktop register and use readable transaction cards on phones. */
+.financial-ledger-mobile { display:none; }
+.financial-ledger-card { min-width:0; padding:15px 16px; border-bottom:1px solid #e8edf2; background:var(--tblr-bg-surface,#fff); }
+.financial-ledger-card__top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; color:#64748b; font-size:12px; }
+.financial-ledger-card__label { margin-top:8px; color:#172033; font-size:15px; font-weight:750; line-height:1.45; overflow-wrap:anywhere; }
+.financial-ledger-card__label .btn { min-height:36px; padding:0; color:var(--kk-green-strong,#166534); font-size:15px; font-weight:750; text-align:left; white-space:normal; }
+.financial-ledger-card__amounts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.financial-ledger-card__amounts>div { min-width:0; padding:10px 11px; border:1px solid #e8edf2; border-radius:9px; }
+.financial-ledger-card__amounts span,.financial-ledger-card__balance span { display:block; color:#64748b; font-size:11px; font-weight:650; }
+.financial-ledger-card__amounts strong { display:block; margin-top:3px; color:#172033; font-size:15px; overflow-wrap:anywhere; }
+.financial-ledger-card__balance { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; padding:11px 12px; border-radius:9px; background:#f1f8f3; }
+.financial-ledger-card__balance strong { color:#166534; font-size:19px; font-weight:850; overflow-wrap:anywhere; text-align:right; }
+.financial-ledger-card__fee-details { margin-top:12px; padding:12px; border:1px solid #e8edf2; border-radius:10px; background:#fbfcfd; }
+.financial-ledger-card__fee-details>strong { display:block; margin-bottom:8px; color:#334155; font-size:13px; }
+.financial-ledger-card__fee-list { display:grid; gap:8px; }
+.financial-ledger-card__fee-list>div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; padding-top:8px; border-top:1px solid #e8edf2; }
+.financial-ledger-card__fee-list>div:first-child { padding-top:0; border-top:0; }
+.financial-ledger-card__fee-list span,.financial-ledger-card__fee-list small { color:#64748b; font-size:11px; }
+.financial-ledger-card__fee-list strong { color:#166534; font-size:13px; }
+.financial-ledger-card__fee-list small { grid-column:1/-1; }
+@media(max-width:767px) {
+    .financial-ledger-desktop { display:none; }
+    .financial-ledger-mobile { display:block; }
+}
+@media(max-width:380px) {
+    .financial-ledger-card { padding:13px 11px; }
+    .financial-ledger-card__amounts { gap:7px; }
+    .financial-ledger-card__amounts>div { padding:9px 8px; }
+    .financial-ledger-card__amounts strong { font-size:13px; }
+    .financial-ledger-card__balance strong { font-size:17px; }
+}

@@ -284,7 +284,7 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
         root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
         return;
     }
-    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : section === 'ledger' ? ' financial-ledger-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map((item) => {
             const row = Array.isArray(item) ? item : item.cells;
@@ -340,29 +340,78 @@ const renderPagination = (meta = {}) => {
         '<li class="page-item' + (page >= lastPage ? ' disabled' : '') + '"><a class="page-link" href="' + (page >= lastPage ? '#' : pageHref(page + 1)) + '" data-financial-page="' + (page + 1) + '"' + (page >= lastPage ? ' aria-disabled="true" tabindex="-1"' : '') + ' aria-label="अगला पृष्ठ"><i class="ti ti-chevron-right" aria-hidden="true"></i></a></li>' +
         '</ul></nav></div></div>');
 };
+const customerDirectoryMode = () => ['ledger', 'reconciliation', 'interest-history'].includes(section)
+    ? 'history'
+    : section === 'interest' ? 'policy' : 'transaction';
+const customerSelectIds = () => ['ledger', 'reconciliation'].includes(section)
+    ? ['financial-customer']
+    : section === 'interest' ? ['interest-customer']
+        : section === 'interest-history' ? ['interest-history-customer'] : [];
+const customerOptionMarkup = (records, mode) => {
+    const labels = customerDisplayLabels(records, { includeStatus: mode !== 'transaction' });
+    return records.map((customer, index) =>
+        '<option value="' + esc(customer.id) + '" data-search="' +
+        esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' +
+        esc(labels[index]) + '</option>'
+    ).join('');
+};
 const loadCustomers = async () => {
-    const mode = ['ledger', 'reconciliation', 'interest-history'].includes(section)
-        ? 'history'
-        : section === 'interest' ? 'policy' : 'transaction';
-    customers = await fetchFinancialCustomers(request, mode);
-    const labels = customerDisplayLabels(customers, { includeStatus: mode !== 'transaction' });
-    const selectIds = ['ledger', 'reconciliation'].includes(section)
-        ? ['financial-customer']
-        : section === 'interest' ? ['interest-customer']
-            : section === 'interest-history' ? ['interest-history-customer'] : [];
-    selectIds.forEach((selectId) => {
+    const mode = customerDirectoryMode();
+    customers = await fetchFinancialCustomers(request, mode, {
+        pageSize: 100,
+        allPages: !['ledger', 'reconciliation'].includes(section),
+    });
+    customerSelectIds().forEach((selectId) => {
         const select = document.getElementById(selectId);
         if (select) {
-            select.innerHTML = '<option value="">ग्राहक चुनें</option>' + customers.map((customer, index) =>
-                '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>'
-            ).join('');
+            select.innerHTML = '<option value="">ग्राहक चुनें</option>' + customerOptionMarkup(customers, mode);
         }
     });
 };
-const customerOptions = () => {
-    const labels = customerDisplayLabels(customers);
-    return customers.map((customer, index) => '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>').join('');
-};
+const customerOptions = () => customerOptionMarkup(customers, 'transaction');
+
+const customerSearchControllers = new WeakMap();
+const customerSearchTimers = new WeakMap();
+document.addEventListener('input', (event) => {
+    const input = event.target.closest?.('[data-customer-filter-search]');
+    if (!input || !root) return;
+    const select = document.getElementById(input.dataset.customerSelect || '');
+    if (!select) return;
+
+    const previousTimer = customerSearchTimers.get(input);
+    if (previousTimer) window.clearTimeout(previousTimer);
+    customerSearchControllers.get(input)?.abort();
+
+    const query = input.value.trim();
+    const mode = customerDirectoryMode();
+    customerSearchTimers.set(input, window.setTimeout(async () => {
+        const controller = new AbortController();
+        customerSearchControllers.set(input, controller);
+        try {
+            const results = await fetchFinancialCustomers(request, mode, {
+                query,
+                pageSize: 20,
+                signal: controller.signal,
+            });
+            if (controller.signal.aborted || !input.isConnected || !select.isConnected) return;
+
+            const selectedValue = select.value;
+            const selected = select.selectedOptions?.[0];
+            const selectedMarkup = selected?.value && !results.some((customer) => String(customer.id) === selected.value)
+                ? '<option value="' + esc(selected.value) + '" data-search="' + esc(selected.dataset.search || '') + '">' + esc(selected.textContent) + '</option>'
+                : '';
+            select.innerHTML = '<option value="">ग्राहक चुनें</option>' +
+                customerOptionMarkup(results, mode) + selectedMarkup;
+            select.value = selectedValue;
+            input.dataset.customerRemoteResults = 'true';
+            input.dispatchEvent(new Event('customer-options-updated'));
+        } catch (error) {
+            if (error.name !== 'AbortError' && !controller.signal.aborted) {
+                showMessage('ग्राहक खोज नहीं हो सकी। कृपया दोबारा प्रयास करें।', 'error');
+            }
+        }
+    }, query ? 250 : 0));
+});
 
 let saleProductCatalog = [];
 let saleItemRowIndex = 0;
@@ -791,6 +840,7 @@ const loadLedger = async (signal) => {
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
     const displayEntries = ledgerDisplayRows(payload.data || []);
     let feeRowIndex = 0;
+    const mobileCards = [];
     const rows = displayEntries.flatMap((entry) => {
         const groupedBreakdown = entry.entry_kind === 'INTEREST'
             ? groupSaleBreakdown(entry.sale_breakdown || [])
@@ -832,9 +882,42 @@ const loadLedger = async (signal) => {
                 '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
             : '';
         const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
+        const mobileFeeDetailsId = feeDetailsId + '-mobile';
+        const mobileTransactionLabel = hasFeeDetails
+            ? transactionLabel.replaceAll(feeDetailsId, mobileFeeDetailsId)
+            : transactionLabel;
+        const mobileFeeDetails = hasFeeDetails
+            ? '<div id="' + mobileFeeDetailsId + '" data-ledger-fee-details="' + mobileFeeDetailsId + '" class="financial-ledger-card__fee-details" hidden>' +
+                '<strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong>' +
+                '<div class="financial-ledger-card__fee-list">' + groupedBreakdown.map((item) =>
+                    '<div><span>' + date(item.interval_start_date) + ' – ' + date(item.interval_end_date_exclusive) +
+                    ' · ' + esc(item.actual_days) + ' दिन</span><strong>' + money(item.posted_interest) + '</strong>' +
+                    '<small>योग्य मूलधन: ' + money(item.eligible_principal_basis) + '</small></div>'
+                ).join('') + '</div></div>'
+            : '';
+        mobileCards.push(
+            '<article class="financial-ledger-card">' +
+                '<div class="financial-ledger-card__top"><span>' + row[0] + '</span><span>' + componentLabel + '</span></div>' +
+                '<div class="financial-ledger-card__label">' + mobileTransactionLabel + '</div>' +
+                '<div class="financial-ledger-card__amounts"><div><span>जमा (डेबिट)</span><strong>' + row[3] +
+                '</strong></div><div><span>प्राप्ति (क्रेडिट)</span><strong>' + row[4] + '</strong></div></div>' +
+                '<div class="financial-ledger-card__balance"><span>बाकी</span><strong>' + row[5] + '</strong></div>' +
+                mobileFeeDetails + '</article>'
+        );
         return [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
+    if (mobileCards.length) {
+        root.insertAdjacentHTML('afterbegin', '<div class="financial-ledger-mobile" aria-label="ग्राहक खाता-बही">' + mobileCards.join('') + '</div>');
+    }
+    const current = payload.meta?.current_balance;
+    if (current) {
+        root.insertAdjacentHTML('afterbegin', '<section class="alert alert-primary mx-3 mt-3 mb-0" aria-label="वर्तमान बकाया">' +
+            '<div class="small text-secondary">वर्तमान कुल बकाया</div>' +
+            '<div class="h2 mb-2">' + money(current.total) + '</div>' +
+            '<div class="d-flex flex-wrap gap-3 small"><span>मूलधन: <strong>' + money(current.principal) + '</strong></span>' +
+            '<span>लेट फीस: <strong>' + money(current.interest) + '</strong></span></div></section>');
+    }
     const opening = payload.meta?.opening_balance;
     if (opening) {
         root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
@@ -1543,19 +1626,29 @@ const openCustomerReturnDetails = async (returnId) => {
             request('/customer-returns/' + encodeURIComponent(returnId) + '/history'),
         ]);
         const itemRows = (detailPayload.data?.items || []).map((item) => {
-            const dispositions = (item.dispositions || []).map((entry) =>
+            const dispositions = (item.dispositions || []);
+            const dispositionCards = dispositions.map((entry) =>
+                '<div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between gap-2"><strong>बैच ' + detailValue(entry.batch_code || entry.batch_id) + '</strong><span class="fw-semibold">' + detailValue(entry.quantity) + ' ' + detailValue(item.unit_name) + '</span></div><div class="text-secondary small mt-1">' + detailValue(entry.disposition) + ' · समाप्ति: ' + date(entry.expiry_date) + '</div></div>'
+            ).join('');
+            const dispositionRows = dispositions.map((entry) =>
                 '<tr><td>' + detailValue(entry.batch_code || entry.batch_id) + '</td><td>' + detailValue(entry.disposition) + '</td><td class="text-end">' + detailValue(entry.quantity) + ' ' + detailValue(item.unit_name) + '</td><td>' + date(entry.expiry_date) + '</td></tr>'
             ).join('');
-            return '<section class="border rounded p-3 mb-3"><div class="fw-semibold">' + detailValue(item.product_name) + '</div><div class="text-secondary small mb-2">वापसी मात्रा: ' + detailValue(item.quantity) + ' ' + detailValue(item.unit_name) + ' · दर: ' + money(item.unit_price) + '</div><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>बैच</th><th>स्थिति</th><th class="text-end">मात्रा</th><th>समाप्ति</th></tr></thead><tbody>' + dispositions + '</tbody></table></div></section>';
+            return '<section class="border rounded p-3 mb-3"><div class="fw-semibold">' + detailValue(item.product_name) + '</div><div class="text-secondary small mb-2">वापसी मात्रा: ' + detailValue(item.quantity) + ' ' + detailValue(item.unit_name) + ' · दर: ' + money(item.unit_price) + '</div>' +
+                '<div class="d-md-none">' + (dispositionCards || '<p class="text-secondary small mb-0">बैच विवरण उपलब्ध नहीं है।</p>') + '</div>' +
+                '<div class="kk-data-table-wrap d-none d-md-block"><table class="table table-sm financial-table"><thead><tr><th>बैच</th><th>स्थिति</th><th class="text-end">मात्रा</th><th>समाप्ति</th></tr></thead><tbody>' + dispositionRows + '</tbody></table></div></section>';
         }).join('');
-        const settlements = (detailPayload.data?.settlements || []).map((entry) => '<tr><td>' + detailValue(entry.type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
-        const refunds = (detailPayload.data?.refund_allocations || []).map((entry) => '<tr><td>' + detailValue(entry.payment_number) + '</td><td>' + date(entry.payment_date) + '</td><td>' + detailValue(entry.payment_type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
+        const settlementEntries = detailPayload.data?.settlements || [];
+        const settlements = settlementEntries.map((entry) => '<tr><td>' + detailValue(entry.type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
+        const settlementCards = settlementEntries.map((entry) => '<div class="d-flex justify-content-between align-items-center gap-3 border rounded p-3 mb-2"><span>' + detailValue(entry.type) + '</span><strong>' + money(entry.amount) + '</strong></div>').join('');
+        const refundEntries = detailPayload.data?.refund_allocations || [];
+        const refunds = refundEntries.map((entry) => '<tr><td>' + detailValue(entry.payment_number) + '</td><td>' + date(entry.payment_date) + '</td><td>' + detailValue(entry.payment_type) + '</td><td class="text-end">' + money(entry.amount) + '</td></tr>').join('');
+        const refundCards = refundEntries.map((entry) => '<div class="border rounded p-3 mb-2"><div class="d-flex justify-content-between gap-2"><strong>' + detailValue(entry.payment_number) + '</strong><strong>' + money(entry.amount) + '</strong></div><div class="text-secondary small mt-1">' + date(entry.payment_date) + ' · ' + detailValue(entry.payment_type) + '</div></div>').join('');
         const events = (historyPayload.data?.events || []).map((entry) => '<div class="border-bottom py-2"><div class="fw-semibold">वापसी पोस्ट की गई</div><div class="text-secondary small">' + date(entry.return_date) + ' · ' + detailValue(entry.actor?.name || entry.created_by?.name || '—') + '</div><div class="small">' + detailValue(entry.reason || 'कारण दर्ज नहीं है') + '</div></div>').join('');
         body.innerHTML = '<div class="financial-sale-details">' +
             '<section class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="text-secondary small">वापसी क्रमांक</div><h3 class="h4 mb-1">' + detailValue(detailPayload.data?.return_number) + '</h3><div class="text-secondary small">बिक्री ' + detailValue(detailPayload.data?.sale?.number) + ' · ' + date(detailPayload.data?.return_date) + '</div></div><span class="badge bg-success-subtle text-success align-self-start">' + detailValue(detailPayload.data?.status) + '</span></div><div class="row g-3 mt-2"><div class="col-4"><div class="text-secondary small">कुल वापसी</div><strong>' + money(detailPayload.data?.return_amount) + '</strong></div><div class="col-4"><div class="text-secondary small">नकद रिफंड</div><strong>' + money(detailPayload.data?.cash_refund_amount) + '</strong></div><div class="col-4"><div class="text-secondary small">उधारी समायोजन</div><strong>' + money(detailPayload.data?.credit_adjustment_amount) + '</strong></div></div></section>' +
             '<section class="mb-3"><h3 class="h5">वापस किए गए उत्पाद और बैच</h3>' + (itemRows || '<p class="text-secondary">उत्पाद विवरण उपलब्ध नहीं है।</p>') + '</section>' +
-            '<section class="mb-3"><h3 class="h5">सेटलमेंट</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + (settlements || '<tr><td colspan="2">कोई सेटलमेंट नहीं</td></tr>') + '</tbody></table></div></section>' +
-            (refunds ? '<section class="mb-3"><h3 class="h5">रिफंड आवंटन</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>जमा क्रमांक</th><th>तारीख</th><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + refunds + '</tbody></table></div></section>' : '') +
+            '<section class="mb-3"><h3 class="h5">सेटलमेंट</h3><div class="d-md-none">' + (settlementCards || '<p class="text-secondary">कोई सेटलमेंट नहीं</p>') + '</div><div class="kk-data-table-wrap d-none d-md-block"><table class="table table-sm financial-table"><thead><tr><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + (settlements || '<tr><td colspan="2">कोई सेटलमेंट नहीं</td></tr>') + '</tbody></table></div></section>' +
+            (refundEntries.length ? '<section class="mb-3"><h3 class="h5">रिफंड आवंटन</h3><div class="d-md-none">' + refundCards + '</div><div class="kk-data-table-wrap d-none d-md-block"><table class="table table-sm financial-table"><thead><tr><th>जमा क्रमांक</th><th>तारीख</th><th>प्रकार</th><th class="text-end">राशि</th></tr></thead><tbody>' + refunds + '</tbody></table></div></section>' : '') +
             '<section><h3 class="h5">पोस्टिंग इतिहास</h3>' + (events || '<p class="text-secondary">इतिहास उपलब्ध नहीं है।</p>') + '</section></div>';
     } catch (error) {
         body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी का विवरण लोड नहीं हो सका।') + '</div><button type="button" class="btn btn-outline-secondary" data-customer-return-detail-retry="' + esc(returnId) + '">फिर प्रयास करें</button>';
@@ -1566,12 +1659,18 @@ const openCustomerReturn = async (saleId) => {
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
-    if (submit) submit.hidden = true;
+    if (submit) {
+        submit.hidden = false;
+        submit.disabled = true;
+        submit.setAttribute('form', 'customer-return-form');
+        submit.innerHTML = 'वापसी पोस्ट करें <i class="ti ti-arrow-back-up ms-1" aria-hidden="true"></i>';
+    }
     body.innerHTML = '<div class="text-secondary" role="status">वापसी योग्य मात्रा लोड हो रही है…</div>';
     drawerRoot.dispatchEvent(new CustomEvent('kk-drawer:open', { bubbles: true, detail: { title: 'ग्राहक वापसी दर्ज करें', width: 'wide' } }));
     try {
         const eligibility = (await request('/sales/' + encodeURIComponent(saleId) + '/return-eligibility')).data || {};
         if (!eligibility.return_enabled) {
+            if (submit) submit.hidden = true;
             body.innerHTML = '<div class="alert alert-warning" role="status">' + esc(eligibility.disabled_reason || 'इस बिक्री में वापसी योग्य उत्पाद उपलब्ध नहीं हैं।') + '</div>';
             return;
         }
@@ -1596,8 +1695,10 @@ const openCustomerReturn = async (saleId) => {
             '<div><label class="form-label" for="return-credit">उधारी समायोजन (₹)</label><input class="form-control" id="return-credit" name="credit_adjustment_amount" type="number" min="0" max="' + esc(eligibility.credit_adjustment_available) + '" step="0.01" value="0.00" required></div>' +
             '<div class="financial-form-wide"><label class="form-label" for="return-reason">वापसी का कारण (वैकल्पिक)</label><textarea class="form-control" id="return-reason" name="reason" maxlength="500" rows="2"></textarea></div>' +
             '<div class="financial-form-wide text-secondary small">कुल वापसी राशि = नकद रिफंड + उधारी समायोजन। केवल Inventory Return के लिए राशि ₹0 भी रख सकते हैं।</div>' +
-            '<div class="financial-form-wide"><button type="submit" class="btn btn-primary kk-primary financial-return-submit">वापसी पोस्ट करें</button></div></form>';
+            '</form>';
+        if (submit) submit.disabled = false;
     } catch (error) {
+        if (submit) submit.hidden = true;
         body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी विवरण लोड नहीं हो सका।') + '</div>';
     }
 };
@@ -1648,7 +1749,7 @@ document.addEventListener('submit', async (event) => {
     const data = Object.fromEntries(new FormData(form).entries());
     data.items = [...lines.values()].map((line) => ({ ...line, quantity: line.quantity.toFixed(3) }));
     if (!window.confirm('ग्राहक वापसी पोस्ट करने के बाद इसे बदला या हटाया नहीं जा सकेगा। क्या आप आगे बढ़ना चाहते हैं?')) return;
-    const submit = form.querySelector('[type="submit"]');
+    const submit = getDrawerRoot()?.querySelector('[data-financial-drawer-submit]');
     if (submit) submit.disabled = true;
     try {
         const result = await request('/sales/' + encodeURIComponent(form.dataset.saleId) + '/returns', {
@@ -1727,8 +1828,10 @@ const openDrawer = (kind, data = {}) => {
             initializeSaleCameraScanner(revisionForm, (barcode) => addScannedProductToRevision(barcode, revisionForm));
         }
     }
-    if (submit) submit.hidden = false;
     if (submit) {
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.setAttribute('form', 'financial-drawer-form');
         submit.textContent = kind === 'correct-payment' ? 'भुगतान reverse करें' : kind === 'revise-sale' ? 'संशोधन सेव करें' : kind === 'sale' ? 'बिक्री पोस्ट करें' : 'भुगतान पोस्ट करें';
         submit.classList.toggle('btn-outline-danger', kind === 'correct-payment');
         submit.classList.toggle('btn-primary', kind !== 'correct-payment');

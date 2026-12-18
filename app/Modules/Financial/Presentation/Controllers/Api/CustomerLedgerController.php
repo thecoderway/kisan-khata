@@ -249,6 +249,7 @@ class CustomerLedgerController extends Controller
                 'total' => $total,
                 'last_page' => max(1, (int) ceil($total / $perPage)),
                 'opening_balance' => $openingBalance,
+                'current_balance' => $this->currentBalance($customer),
             ],
         ]);
     }
@@ -333,6 +334,20 @@ class CustomerLedgerController extends Controller
             ->where('shop_id', $customer->shop_id)
             ->where('customer_id', $customer->getKey())
             ->whereDate('effective_date', '<=', $date)
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN component = 'PRINCIPAL' THEN debit_amount - credit_amount ELSE 0 END), 0) AS principal,
+                COALESCE(SUM(CASE WHEN component = 'INTEREST' THEN debit_amount - credit_amount ELSE 0 END), 0) AS interest
+            ")
+            ->first();
+
+        return $this->formatBalance($totals?->principal ?? 0, $totals?->interest ?? 0);
+    }
+
+    private function currentBalance(Customer $customer): array
+    {
+        $totals = DB::table('ledger_entries')
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
             ->selectRaw("
                 COALESCE(SUM(CASE WHEN component = 'PRINCIPAL' THEN debit_amount - credit_amount ELSE 0 END), 0) AS principal,
                 COALESCE(SUM(CASE WHEN component = 'INTEREST' THEN debit_amount - credit_amount ELSE 0 END), 0) AS interest

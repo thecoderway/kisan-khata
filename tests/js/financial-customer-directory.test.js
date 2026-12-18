@@ -2,50 +2,82 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { customerDisplayLabels, fetchFinancialCustomers } from '../../resources/js/financial-customer-directory.js';
 
-test('transaction selector fetches only active customers', async () => {
-    const calls = [];
-    const request = async (path) => {
-        calls.push(path);
-        const params = new URLSearchParams(path.split('?')[1]);
-        assert.equal(params.get('status'), 'active');
-        return { data: [{ id: 1, name_original: 'Asha', status: 'active' }], meta: { last_page: 1 } };
-    };
-
-    const customers = await fetchFinancialCustomers(request, 'transaction');
-
-    assert.deepEqual(customers.map((customer) => customer.id), [1]);
-    assert.equal(calls.length, 1);
-});
-
-test('historical selector follows all pages from financial-history directory', async () => {
-    const calls = [];
-    const request = async (path) => {
-        calls.push(path);
-        const params = new URLSearchParams(path.split('?')[1]);
-        assert.equal(params.get('status'), 'financial-history');
-        const page = Number(params.get('page'));
-        if (page === 1) {
-            return { data: [{ id: 1, name_original: 'Asha', status: 'active' }], meta: { last_page: 2 } };
-        }
-        return { data: [{ id: 2, name_original: 'Bharat', status: 'inactive' }], meta: { last_page: 2 } };
-    };
-
-    const customers = await fetchFinancialCustomers(request, 'history');
-
-    assert.deepEqual(customers.map((customer) => customer.id), [1, 2]);
-    assert.equal(calls.length, 2);
-    assert.ok(calls.every((path) => path.includes('pageSize=100')));
-});
-
-test('policy selector fetches all non-deleted customers', async () => {
+test('transaction selector fetches only the first active customer page', async () => {
     let called = '';
     const customers = await fetchFinancialCustomers(async (path) => {
         called = path;
-        return { data: [{ id: 1, status: 'active' }, { id: 2, status: 'inactive' }], meta: { last_page: 1 } };
+        return { data: [{ id: 1, name_original: 'Asha', status: 'active' }], meta: { last_page: 9 } };
+    }, 'transaction');
+
+    const params = new URLSearchParams(called.split('?')[1]);
+    assert.equal(params.get('status'), 'active');
+    assert.equal(params.get('page'), '1');
+    assert.equal(params.get('pageSize'), '20');
+    assert.deepEqual(customers.map((customer) => customer.id), [1]);
+});
+
+test('all-pages mode preserves complete customer lists for financial forms', async () => {
+    const calls = [];
+    const customers = await fetchFinancialCustomers(async (path) => {
+        calls.push(path);
+        const page = Number(new URLSearchParams(path.split('?')[1]).get('page'));
+        return {
+            data: [{ id: page }],
+            meta: { last_page: 3 },
+        };
+    }, 'transaction', { pageSize: 100, allPages: true });
+
+    assert.equal(calls.length, 3);
+    assert.deepEqual(customers.map((customer) => customer.id), [1, 2, 3]);
+});
+
+test('search mode never paginates beyond the matching result page', async () => {
+    let calls = 0;
+    const customers = await fetchFinancialCustomers(async (path) => {
+        calls += 1;
+        assert.match(path, /q=ram/);
+        return { data: [{ id: 9 }], meta: { last_page: 8 } };
+    }, 'history', { query: 'ram', allPages: true });
+
+    assert.equal(calls, 1);
+    assert.deepEqual(customers.map((customer) => customer.id), [9]);
+});
+
+test('historical customer search sends q and does not download subsequent pages', async () => {
+    const calls = [];
+    const customers = await fetchFinancialCustomers(async (path) => {
+        calls.push(path);
+        const params = new URLSearchParams(path.split('?')[1]);
+        assert.equal(params.get('status'), 'financial-history');
+        assert.equal(params.get('q'), 'राम');
+        assert.equal(params.get('pageSize'), '20');
+        return { data: [{ id: 2, name_original: 'Ramlal', status: 'inactive' }], meta: { last_page: 12 } };
+    }, 'history', { query: 'राम', pageSize: 20 });
+
+    assert.deepEqual(customers.map((customer) => customer.id), [2]);
+    assert.equal(calls.length, 1);
+});
+
+test('policy selector includes inactive and active customers in its first page', async () => {
+    let called = '';
+    const customers = await fetchFinancialCustomers(async (path) => {
+        called = path;
+        return { data: [{ id: 1, status: 'active' }, { id: 2, status: 'inactive' }], meta: { last_page: 4 } };
     }, 'policy');
 
     assert.match(called, /status=all/);
     assert.deepEqual(customers.map((customer) => customer.id), [1, 2]);
+});
+
+test('passes abort signal to the request helper', async () => {
+    const controller = new AbortController();
+    let receivedOptions;
+    await fetchFinancialCustomers(async (_path, options) => {
+        receivedOptions = options;
+        return { data: [] };
+    }, 'history', { signal: controller.signal });
+
+    assert.equal(receivedOptions.signal, controller.signal);
 });
 
 test('rejects unknown selector modes instead of silently broadening visibility', async () => {

@@ -1,4 +1,4 @@
-export async function fetchFinancialCustomers(request, mode = 'history') {
+export async function fetchFinancialCustomers(request, mode = 'history', options = {}) {
     const statusByMode = {
         transaction: 'active',
         history: 'financial-history',
@@ -7,16 +7,29 @@ export async function fetchFinancialCustomers(request, mode = 'history') {
     const status = statusByMode[mode];
     if (!status) throw new Error('Unsupported financial customer directory mode: ' + mode);
 
-    const params = new URLSearchParams({ pageSize: '100', page: '1', status });
-    const first = await request('/customers?' + params.toString());
-    const records = [...(first.data || [])];
-    const lastPage = Number(first.meta?.last_page || 1);
+    const query = String(options.query || '').trim();
+    const pageSize = [10, 20, 50, 100].includes(Number(options.pageSize))
+        ? Number(options.pageSize)
+        : 20;
+    const params = new URLSearchParams({
+        pageSize: String(pageSize),
+        page: '1',
+        status,
+    });
+    if (query) params.set('q', query);
 
-    for (let page = 2; page <= lastPage; page++) {
+    const records = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
         params.set('page', String(page));
-        const next = await request('/customers?' + params.toString());
-        records.push(...(next.data || []));
-    }
+        const payload = await request('/customers?' + params.toString(), options.signal
+            ? { signal: options.signal }
+            : {});
+        records.push(...(payload.data || []));
+        lastPage = Number(payload.meta?.last_page || 1);
+        page += 1;
+    } while (options.allPages && !query && page <= lastPage);
 
     return records;
 }
