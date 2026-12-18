@@ -1236,3 +1236,24 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
  #financial-action-drawer .financial-revision-form [data-revision-items]>[data-sale-item-row] { grid-template-columns:minmax(0,1fr); }
  #financial-action-drawer .financial-revision-form [data-revision-items]>[data-sale-item-row]>[class*="col-"]:first-of-type { grid-column:auto; }
 }
+
+
+/* Mobile-first sale detail tables: render each row as a readable card, never a sideways scroller. */
+@media (max-width: 767px) {
+    .financial-sale-details .kk-data-table-wrap { overflow: visible; }
+    .financial-sale-details .financial-table { width: 100%; min-width: 0 !important; table-layout: fixed; }
+    .financial-sale-details .financial-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .financial-sale-details .financial-table tbody { display: grid; gap: 10px; }
+    .financial-sale-details .financial-table tbody tr { display: block; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+    .financial-sale-details .financial-table tbody td { display: grid; grid-template-columns: minmax(92px, 38%) minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; padding: 7px 0; border: 0; text-align: right !important; overflow-wrap: anywhere; }
+    .financial-sale-details .financial-table tbody td::before { content: attr(data-label); color: #64748b; font-size: 11px; font-weight: 700; text-align: left; }
+    .financial-sale-details .financial-table tbody td:first-child { position: static; min-width: 0; background: transparent; box-shadow: none; }
+    .financial-sale-details .financial-table tbody td + td { border-top: 1px solid #f1f5f9; }
+    .financial-sale-details .financial-detail-section--products > .text-end { text-align: left !important; padding: 10px 2px 0; }
+}
+.financial-register-actions .btn { min-height: 32px; padding: 5px 9px; font-size: 11px; font-weight: 650; }
+.financial-register-actions .btn i { font-size: 14px; }
+@media (max-width: 767px) {
+    .financial-register-actions { gap: 6px !important; }
+    .financial-register-actions .btn { min-height: 34px; padding: 5px 8px; }
+}
