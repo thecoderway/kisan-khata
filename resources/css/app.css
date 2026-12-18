@@ -1297,3 +1297,37 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         margin-bottom: 4px;
     }
 }
+
+/* Sale detail drawer: keep the complete product table in one horizontal scroll area on desktop. */
+@media (min-width: 768px) {
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table {
+        width: 100%;
+        min-width: 820px;
+        table-layout: fixed;
+    }
+
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table thead th:first-child,
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table tbody td:first-child {
+        position: static;
+        left: auto;
+        z-index: auto;
+        min-width: 0;
+        box-shadow: none;
+    }
+
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table thead th:first-child {
+        width: 34%;
+        background: #f8fafc;
+    }
+
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table tbody td:first-child {
+        width: 34%;
+        background: #fff;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #financial-action-drawer .financial-sale-details .financial-detail-section--products .financial-table tbody td:not(:first-child) {
+        white-space: nowrap;
+    }
+}
