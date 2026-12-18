@@ -25,6 +25,7 @@ export const initialiseCustomerFilter = (input,select) => {
  setOpen(true);input.setAttribute('aria-expanded','true');};
  input.addEventListener('input',()=>{const selected=Array.from(select.options||[]).find(o=>o.value===select.value);if(selected&&norm(input.value)!==norm(selected.textContent)){select.value='';updating=true;select.dispatchEvent(new Event('change',{bubbles:true}));updating=false;}syncValidity();render();});
  input.addEventListener('focus',render);
+ input.addEventListener('customer-options-updated',render);
  input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();return;}if(menu.hidden)return;const opts=Array.from(menu.querySelectorAll('[role="option"]'));if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!opts.length)return;active=Math.max(0,Math.min(opts.length-1,active+(e.key==='ArrowDown'?1:-1)));opts.forEach((o,i)=>o.setAttribute('aria-selected',i===active?'true':'false'));input.setAttribute('aria-activedescendant',opts[active].id);opts[active].scrollIntoView?.({block:'nearest'});}if(e.key==='Enter'){const exact=findCustomerOption(select.options,input.value);const option=active>=0?select.options[opts[active]?.dataset.optionIndex]:exact;if(option){e.preventDefault();choose(option);}}});
  select.addEventListener('change',()=>{if(!updating){syncCustomerFilterLabel(input,select);close();}syncValidity();});
  input.ownerDocument.addEventListener('click',e=>{if(!input.contains(e.target)&&!menu.contains(e.target))close();});
