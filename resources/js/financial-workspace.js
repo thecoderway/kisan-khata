@@ -1146,6 +1146,7 @@ const formMarkup = (kind, data = {}) => {
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
     if (kind === 'revise-sale') {
+        const revisionFormStart = formStart.replace('class="financial-form-grid"', 'class="financial-form-grid financial-revision-form"');
         const items = data.items || [];
         const rows = items.map((item, index) =>
             '<div class="row g-2 align-items-end mb-2" data-sale-item-row>' +
@@ -1156,7 +1157,7 @@ const formMarkup = (kind, data = {}) => {
             '<div class="col-6 col-md-2"><label class="form-label">मात्रा</label><input class="form-control" type="number" min="0.001" step="0.001" name="items[' + index + '][quantity]" value="' + esc(item.quantity) + '" required data-revision-quantity data-unit-price="' + esc(item.unit_price) + '"></div>' +
             '<div class="col-12 col-md-2"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div></div>'
         ).join('');
-        return formStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
+        return revisionFormStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
             '<input type="hidden" name="items_present" value="1">' +
             formField('नया विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000">' + esc(data.description || '') + '</textarea>', true) +
             '<div class="financial-form-wide"><div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">बिक्री के उत्पाद</label><button type="button" class="btn btn-sm btn-outline-primary" data-revision-add-item>उत्पाद जोड़ें</button></div><div data-revision-items>' + rows + '</div><div class="text-secondary small mt-2">पुरानी कीमत और बिक्री की वित्तीय राशि नहीं बदलेगी। कम मात्रा पर मूल बैच में Stock Return और बढ़ी मात्रा पर FEFO Stock Out दर्ज होगा।</div></div>' +
@@ -1338,12 +1339,12 @@ const renderSaleDetails = (sale, returnEligibility = null) => {
         createdAt: sale.posted_at ? new Date(sale.posted_at).toLocaleString('en-IN') : null,
     });
     return '<div class="financial-sale-details">' + saleSummary +
-        (itemRows ? '<section class="mb-4"><h3 class="h4 mb-2">बिक्री के उत्पाद</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>उत्पाद</th><th>इकाई</th><th class="text-end">मात्रा</th><th class="text-end">दर</th><th class="text-end">कुल</th></tr></thead><tbody>' + itemRows + '</tbody></table></div><p class="text-end fw-semibold mb-0">उत्पादों का कुल मूल्य: ' + money(sale.product_total || 0) + '</p></section>' : '') +
-        '<section class="mb-4"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
+        (itemRows ? '<section class="mb-4 financial-detail-section financial-detail-section--products"><h3 class="h4 mb-2">बिक्री के उत्पाद</h3><div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>उत्पाद</th><th>इकाई</th><th class="text-end">मात्रा</th><th class="text-end">दर</th><th class="text-end">कुल</th></tr></thead><tbody>' + itemRows + '</tbody></table></div><p class="text-end fw-semibold mb-0">उत्पादों का कुल मूल्य: ' + money(sale.product_total || 0) + '</p></section>' : '') +
+        '<section class="mb-4 financial-detail-section financial-detail-section--ledger"><h3 class="h4 mb-2">खाता-बही संदर्भ</h3>' +
         '<p class="text-secondary small">इस बिक्री से जुड़े लेन-देन का तारीखवार विवरण।</p>' +
         (lifecycleRows ? '<div class="sale-lifecycle-timeline">' + lifecycleRows + '</div>' : '<p class="text-secondary small">खाता-बही का विवरण उपलब्ध नहीं है।</p>') + '</section>' +
-        '<section class="mb-4"><h3 class="h4 mb-2">ग्राहक वापसी का इतिहास</h3>' + (returnRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>वापसी नंबर</th><th>तारीख</th><th class="text-end">कुल राशि</th><th class="text-end">नकद रिफंड</th><th class="text-end">उधारी समायोजन</th><th>उत्पाद</th></tr></thead><tbody>' + returnRows + '</tbody></table></div>' : '<p class="text-secondary small">इस बिक्री पर अभी कोई वापसी दर्ज नहीं है।</p>') + '</section>' +
-        '<section><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
+        '<section class="mb-4 financial-detail-section financial-detail-section--returns"><h3 class="h4 mb-2">ग्राहक वापसी का इतिहास</h3>' + (returnRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>वापसी नंबर</th><th>तारीख</th><th class="text-end">कुल राशि</th><th class="text-end">नकद रिफंड</th><th class="text-end">उधारी समायोजन</th><th>उत्पाद</th></tr></thead><tbody>' + returnRows + '</tbody></table></div>' : '<p class="text-secondary small">इस बिक्री पर अभी कोई वापसी दर्ज नहीं है।</p>') + '</section>' +
+        '<section class="financial-detail-section financial-detail-section--revisions"><h3 class="h4 mb-2">संशोधन का इतिहास</h3>' +
         (revisionRows ? '<div class="kk-data-table-wrap"><table class="table table-sm financial-table"><thead><tr><th>Version</th><th>तारीख</th><th>किसने बदला</th><th>कारण</th><th>नया विवरण</th><th>संशोधित उत्पाद</th></tr></thead><tbody>' + revisionRows + '</tbody></table></div>' : '<p class="text-secondary small">कोई revision दर्ज नहीं है।</p>') + '</section>' + (['owner', 'manager'].includes(config.role) && returnEligibility?.return_enabled ? '<section class="border rounded p-3 mt-4"><div class="d-flex flex-wrap align-items-center justify-content-between gap-2"><div><h3 class="h4 mb-1">ग्राहक वापसी</h3><p class="text-secondary small mb-0">शेष वापसी योग्य राशि ' + money(returnEligibility.remaining_return_amount) + ' · उपलब्ध नकद रिफंड ' + money(returnEligibility.cash_refund_available) + ' · उधारी समायोजन ' + money(returnEligibility.credit_adjustment_available) + '</p></div><button type="button" class="btn btn-outline-primary" data-customer-return-open="' + esc(sale.id) + '"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i> वापसी दर्ज करें</button></div></section>' : '') + '</div>';
 };
 const renderPaymentDetails = (payment) => {
@@ -1507,16 +1508,16 @@ const openCustomerReturn = async (saleId) => {
         const batchRows = (eligibility.items || []).map((item) => {
             const batches = (item.batches || []).map((batch) => {
                 const expired = batch.expiry_date && batch.expiry_date < today;
-                return '<div class="row g-2 align-items-end border-top py-2" data-return-batch-row data-sale-item-id="' + esc(item.sale_item_id) + '" data-expiry-date="' + esc(batch.expiry_date || '') + '">' +
+                return '<div class="row g-2 align-items-end border-top py-2 financial-return-batch" data-return-batch-row data-sale-item-id="' + esc(item.sale_item_id) + '" data-expiry-date="' + esc(batch.expiry_date || '') + '">' +
                     '<div class="col-12 col-md-4"><div class="fw-semibold">' + esc(item.product_name) + '</div><div class="text-secondary small">बैच #' + esc(batch.batch_id) + ' · उपलब्ध ' + esc(batch.quantity) + ' ' + esc(item.unit_name) + (batch.expiry_date ? ' · समाप्ति ' + date(batch.expiry_date) : '') + '</div></div>' +
                     '<div class="col-5 col-md-3"><label class="form-label">वापसी मात्रा</label><input class="form-control" type="number" min="0" max="' + esc(batch.quantity) + '" step="0.001" value="0" data-return-quantity data-batch-id="' + esc(batch.batch_id) + '" data-max-quantity="' + esc(batch.quantity) + '"></div>' +
                     '<div class="col-7 col-md-5"><label class="form-label">माल की स्थिति</label><select class="form-select" data-return-disposition><option value="' + (expired ? 'EXPIRED' : 'SALEABLE') + '">' + (expired ? 'समाप्त (Expired)' : 'बिक्री योग्य') + '</option>' +
                     (expired ? '' : '<option value="DAMAGED">खराब (Damaged)</option>') + '</select></div></div>';
             }).join('');
-            return batches ? '<section class="border rounded p-3 mb-3"><div class="d-flex justify-content-between gap-2"><strong>' + esc(item.product_name) + '</strong><span class="text-secondary small">अधिकतम वापसी ' + esc(item.returnable_quantity) + ' ' + esc(item.unit_name) + '</span></div>' + batches + '</section>' : '';
+            return batches ? '<section class="border rounded p-3 mb-3 financial-return-product"><div class="d-flex justify-content-between gap-2"><strong>' + esc(item.product_name) + '</strong><span class="text-secondary small">अधिकतम वापसी ' + esc(item.returnable_quantity) + ' ' + esc(item.unit_name) + '</span></div>' + batches + '</section>' : '';
         }).join('');
-        body.innerHTML = '<form id="customer-return-form" class="financial-form-grid" data-sale-id="' + esc(saleId) + '">' +
-            '<div class="alert alert-info financial-form-wide mb-0">बिक्री ' + esc(eligibility.sale_number) + ' · ' + date(eligibility.sale_date) + '<br>शेष वापसी राशि: <strong>' + money(eligibility.remaining_return_amount) + '</strong><br>नकद रिफंड सीमा: ' + money(eligibility.cash_refund_available) + ' · उधारी समायोजन सीमा: ' + money(eligibility.credit_adjustment_available) + '</div>' +
+        body.innerHTML = '<form id="customer-return-form" class="financial-form-grid financial-return-form" data-sale-id="' + esc(saleId) + '">' +
+            '<div class="alert alert-info financial-form-wide mb-0 financial-return-overview">बिक्री ' + esc(eligibility.sale_number) + ' · ' + date(eligibility.sale_date) + '<br>शेष वापसी राशि: <strong>' + money(eligibility.remaining_return_amount) + '</strong><br>नकद रिफंड सीमा: ' + money(eligibility.cash_refund_available) + ' · उधारी समायोजन सीमा: ' + money(eligibility.credit_adjustment_available) + '</div>' +
             '<div class="financial-form-wide"><h3 class="h4">वापस किए जा रहे उत्पाद</h3>' + (batchRows || '<p class="text-secondary">कोई वापसी योग्य बैच उपलब्ध नहीं है।</p>') + '</div>' +
             '<div><label class="form-label" for="return-date">वापसी तारीख</label><input class="form-control" id="return-date" name="return_date" type="date" min="' + esc(eligibility.sale_date) + '" max="' + esc(today) + '" value="' + esc(today) + '" required></div>' +
             '<div><label class="form-label" for="return-amount">कुल वापसी राशि (₹)</label><input class="form-control" id="return-amount" name="return_amount" type="number" min="0" max="' + esc(eligibility.remaining_return_amount) + '" step="0.01" value="0.00" required></div>' +
@@ -1524,7 +1525,7 @@ const openCustomerReturn = async (saleId) => {
             '<div><label class="form-label" for="return-credit">उधारी समायोजन (₹)</label><input class="form-control" id="return-credit" name="credit_adjustment_amount" type="number" min="0" max="' + esc(eligibility.credit_adjustment_available) + '" step="0.01" value="0.00" required></div>' +
             '<div class="financial-form-wide"><label class="form-label" for="return-reason">वापसी का कारण (वैकल्पिक)</label><textarea class="form-control" id="return-reason" name="reason" maxlength="500" rows="2"></textarea></div>' +
             '<div class="financial-form-wide text-secondary small">कुल वापसी राशि = नकद रिफंड + उधारी समायोजन। केवल Inventory Return के लिए राशि ₹0 भी रख सकते हैं।</div>' +
-            '<div class="financial-form-wide"><button type="submit" class="btn btn-primary kk-primary">वापसी पोस्ट करें</button></div></form>';
+            '<div class="financial-form-wide"><button type="submit" class="btn btn-primary kk-primary financial-return-submit">वापसी पोस्ट करें</button></div></form>';
     } catch (error) {
         body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी विवरण लोड नहीं हो सका।') + '</div>';
     }
