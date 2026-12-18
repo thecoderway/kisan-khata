@@ -398,7 +398,7 @@ document.addEventListener('input', (event) => {
                 : '';
             select.innerHTML = '<option value="">ग्राहक चुनें</option>' +
                 customerOptionMarkup(results, mode) + selectedMarkup;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('customer-options-updated'));
         } catch (error) {
             if (error.name !== 'AbortError' && !controller.signal.aborted) {
                 showMessage('ग्राहक खोज नहीं हो सकी। कृपया दोबारा प्रयास करें।', 'error');
