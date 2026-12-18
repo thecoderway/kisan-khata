@@ -340,29 +340,72 @@ const renderPagination = (meta = {}) => {
         '<li class="page-item' + (page >= lastPage ? ' disabled' : '') + '"><a class="page-link" href="' + (page >= lastPage ? '#' : pageHref(page + 1)) + '" data-financial-page="' + (page + 1) + '"' + (page >= lastPage ? ' aria-disabled="true" tabindex="-1"' : '') + ' aria-label="अगला पृष्ठ"><i class="ti ti-chevron-right" aria-hidden="true"></i></a></li>' +
         '</ul></nav></div></div>');
 };
+const customerDirectoryMode = () => ['ledger', 'reconciliation', 'interest-history'].includes(section)
+    ? 'history'
+    : section === 'interest' ? 'policy' : 'transaction';
+const customerSelectIds = () => ['ledger', 'reconciliation'].includes(section)
+    ? ['financial-customer']
+    : section === 'interest' ? ['interest-customer']
+        : section === 'interest-history' ? ['interest-history-customer'] : [];
+const customerOptionMarkup = (records, mode) => {
+    const labels = customerDisplayLabels(records, { includeStatus: mode !== 'transaction' });
+    return records.map((customer, index) =>
+        '<option value="' + esc(customer.id) + '" data-search="' +
+        esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' +
+        esc(labels[index]) + '</option>'
+    ).join('');
+};
 const loadCustomers = async () => {
-    const mode = ['ledger', 'reconciliation', 'interest-history'].includes(section)
-        ? 'history'
-        : section === 'interest' ? 'policy' : 'transaction';
-    customers = await fetchFinancialCustomers(request, mode);
-    const labels = customerDisplayLabels(customers, { includeStatus: mode !== 'transaction' });
-    const selectIds = ['ledger', 'reconciliation'].includes(section)
-        ? ['financial-customer']
-        : section === 'interest' ? ['interest-customer']
-            : section === 'interest-history' ? ['interest-history-customer'] : [];
-    selectIds.forEach((selectId) => {
+    const mode = customerDirectoryMode();
+    customers = await fetchFinancialCustomers(request, mode, { pageSize: 20 });
+    customerSelectIds().forEach((selectId) => {
         const select = document.getElementById(selectId);
         if (select) {
-            select.innerHTML = '<option value="">ग्राहक चुनें</option>' + customers.map((customer, index) =>
-                '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>'
-            ).join('');
+            select.innerHTML = '<option value="">ग्राहक चुनें</option>' + customerOptionMarkup(customers, mode);
         }
     });
 };
-const customerOptions = () => {
-    const labels = customerDisplayLabels(customers);
-    return customers.map((customer, index) => '<option value="' + esc(customer.id) + '" data-search="' + esc([customer.mobile, customer.customer_code, customer.id].filter(Boolean).join(' ')) + '">' + esc(labels[index]) + '</option>').join('');
-};
+const customerOptions = () => customerOptionMarkup(customers, 'transaction');
+
+const customerSearchControllers = new WeakMap();
+const customerSearchTimers = new WeakMap();
+document.addEventListener('input', (event) => {
+    const input = event.target.closest?.('[data-customer-filter-search]');
+    if (!input || !root) return;
+    const select = document.getElementById(input.dataset.customerSelect || '');
+    if (!select) return;
+
+    const previousTimer = customerSearchTimers.get(input);
+    if (previousTimer) window.clearTimeout(previousTimer);
+    customerSearchControllers.get(input)?.abort();
+
+    const query = input.value.trim();
+    const mode = customerDirectoryMode();
+    customerSearchTimers.set(input, window.setTimeout(async () => {
+        const controller = new AbortController();
+        customerSearchControllers.set(input, controller);
+        try {
+            const results = await fetchFinancialCustomers(request, mode, {
+                query,
+                pageSize: 20,
+                signal: controller.signal,
+            });
+            if (controller.signal.aborted || !input.isConnected || !select.isConnected) return;
+
+            const selected = select.selectedOptions?.[0];
+            const selectedMarkup = selected?.value && !results.some((customer) => String(customer.id) === selected.value)
+                ? '<option value="' + esc(selected.value) + '" data-search="' + esc(selected.dataset.search || '') + '">' + esc(selected.textContent) + '</option>'
+                : '';
+            select.innerHTML = '<option value="">ग्राहक चुनें</option>' +
+                customerOptionMarkup(results, mode) + selectedMarkup;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        } catch (error) {
+            if (error.name !== 'AbortError' && !controller.signal.aborted) {
+                showMessage('ग्राहक खोज नहीं हो सकी। कृपया दोबारा प्रयास करें।', 'error');
+            }
+        }
+    }, query ? 250 : 0));
+});
 
 let saleProductCatalog = [];
 let saleItemRowIndex = 0;
