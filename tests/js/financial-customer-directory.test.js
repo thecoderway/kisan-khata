@@ -16,6 +16,33 @@ test('transaction selector fetches only the first active customer page', async (
     assert.deepEqual(customers.map((customer) => customer.id), [1]);
 });
 
+test('all-pages mode preserves complete customer lists for financial forms', async () => {
+    const calls = [];
+    const customers = await fetchFinancialCustomers(async (path) => {
+        calls.push(path);
+        const page = Number(new URLSearchParams(path.split('?')[1]).get('page'));
+        return {
+            data: [{ id: page }],
+            meta: { last_page: 3 },
+        };
+    }, 'transaction', { pageSize: 100, allPages: true });
+
+    assert.equal(calls.length, 3);
+    assert.deepEqual(customers.map((customer) => customer.id), [1, 2, 3]);
+});
+
+test('search mode never paginates beyond the matching result page', async () => {
+    let calls = 0;
+    const customers = await fetchFinancialCustomers(async (path) => {
+        calls += 1;
+        assert.match(path, /q=ram/);
+        return { data: [{ id: 9 }], meta: { last_page: 8 } };
+    }, 'history', { query: 'ram', allPages: true });
+
+    assert.equal(calls, 1);
+    assert.deepEqual(customers.map((customer) => customer.id), [9]);
+});
+
 test('historical customer search sends q and does not download subsequent pages', async () => {
     const calls = [];
     const customers = await fetchFinancialCustomers(async (path) => {
