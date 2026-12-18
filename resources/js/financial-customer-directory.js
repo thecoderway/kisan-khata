@@ -8,21 +8,30 @@ export async function fetchFinancialCustomers(request, mode = 'history', options
     if (!status) throw new Error('Unsupported financial customer directory mode: ' + mode);
 
     const query = String(options.query || '').trim();
-    const page = Math.max(1, Number(options.page || 1));
     const pageSize = [10, 20, 50, 100].includes(Number(options.pageSize))
         ? Number(options.pageSize)
         : 20;
     const params = new URLSearchParams({
         pageSize: String(pageSize),
-        page: String(page),
+        page: '1',
         status,
     });
     if (query) params.set('q', query);
 
-    const payload = await request('/customers?' + params.toString(), options.signal
-        ? { signal: options.signal }
-        : {});
-    return payload.data || [];
+    const records = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+        params.set('page', String(page));
+        const payload = await request('/customers?' + params.toString(), options.signal
+            ? { signal: options.signal }
+            : {});
+        records.push(...(payload.data || []));
+        lastPage = Number(payload.meta?.last_page || 1);
+        page += 1;
+    } while (options.allPages && !query && page <= lastPage);
+
+    return records;
 }
 
 export function customerDisplayLabels(customers, { includeStatus = false } = {}) {
