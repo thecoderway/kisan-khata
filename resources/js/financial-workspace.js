@@ -1146,6 +1146,7 @@ const formMarkup = (kind, data = {}) => {
             formField('विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000"></textarea>', true) + '</form>';
     }
     if (kind === 'revise-sale') {
+        const revisionFormStart = formStart.replace('class="financial-form-grid"', 'class="financial-form-grid financial-revision-form"');
         const items = data.items || [];
         const rows = items.map((item, index) =>
             '<div class="row g-2 align-items-end mb-2" data-sale-item-row>' +
@@ -1156,7 +1157,7 @@ const formMarkup = (kind, data = {}) => {
             '<div class="col-6 col-md-2"><label class="form-label">मात्रा</label><input class="form-control" type="number" min="0.001" step="0.001" name="items[' + index + '][quantity]" value="' + esc(item.quantity) + '" required data-revision-quantity data-unit-price="' + esc(item.unit_price) + '"></div>' +
             '<div class="col-12 col-md-2"><button type="button" class="btn btn-outline-danger w-100" data-sale-remove-item>हटाएँ</button></div></div>'
         ).join('');
-        return formStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
+        return revisionFormStart + esc(api + '/sales/' + data.id + '/revision') + '" data-confirm="क्या आप बिक्री और उसके उत्पाद संशोधित करना चाहते हैं?">' + token +
             '<input type="hidden" name="items_present" value="1">' +
             formField('नया विवरण', 'description', '<textarea id="FIELD_ID" class="form-control" name="description" rows="3" maxlength="5000">' + esc(data.description || '') + '</textarea>', true) +
             '<div class="financial-form-wide"><div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">बिक्री के उत्पाद</label><button type="button" class="btn btn-sm btn-outline-primary" data-revision-add-item>उत्पाद जोड़ें</button></div><div data-revision-items>' + rows + '</div><div class="text-secondary small mt-2">पुरानी कीमत और बिक्री की वित्तीय राशि नहीं बदलेगी। कम मात्रा पर मूल बैच में Stock Return और बढ़ी मात्रा पर FEFO Stock Out दर्ज होगा।</div></div>' +
