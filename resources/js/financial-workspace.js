@@ -284,7 +284,7 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
         root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
         return;
     }
-    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : section === 'ledger' ? ' financial-ledger-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map((item) => {
             const row = Array.isArray(item) ? item : item.cells;
@@ -791,6 +791,7 @@ const loadLedger = async (signal) => {
     const payload = await request('/customers/' + id + '/ledger?' + buildQuery(), { signal });
     const displayEntries = ledgerDisplayRows(payload.data || []);
     let feeRowIndex = 0;
+    const mobileCards = [];
     const rows = displayEntries.flatMap((entry) => {
         const groupedBreakdown = entry.entry_kind === 'INTEREST'
             ? groupSaleBreakdown(entry.sale_breakdown || [])
@@ -832,9 +833,34 @@ const loadLedger = async (signal) => {
                 '<tbody>' + detailRows + '</tbody></table></div></section></td></tr>'
             : '';
         const mainRow = hasFeeDetails ? { cells: row, after: detailTable } : row;
+        const mobileFeeDetailsId = feeDetailsId + '-mobile';
+        const mobileTransactionLabel = hasFeeDetails
+            ? transactionLabel.replaceAll(feeDetailsId, mobileFeeDetailsId)
+            : transactionLabel;
+        const mobileFeeDetails = hasFeeDetails
+            ? '<div id="' + mobileFeeDetailsId + '" data-ledger-fee-details="' + mobileFeeDetailsId + '" class="financial-ledger-card__fee-details" hidden>' +
+                '<strong>' + esc(date(entry.effective_date)) + ' की लेट फीस का विवरण</strong>' +
+                '<div class="financial-ledger-card__fee-list">' + groupedBreakdown.map((item) =>
+                    '<div><span>' + date(item.interval_start_date) + ' – ' + date(item.interval_end_date_exclusive) +
+                    ' · ' + esc(item.actual_days) + ' दिन</span><strong>' + money(item.posted_interest) + '</strong>' +
+                    '<small>योग्य मूलधन: ' + money(item.eligible_principal_basis) + '</small></div>'
+                ).join('') + '</div></div>'
+            : '';
+        mobileCards.push(
+            '<article class="financial-ledger-card">' +
+                '<div class="financial-ledger-card__top"><span>' + row[0] + '</span><span>' + componentLabel + '</span></div>' +
+                '<div class="financial-ledger-card__label">' + mobileTransactionLabel + '</div>' +
+                '<div class="financial-ledger-card__amounts"><div><span>जमा (डेबिट)</span><strong>' + row[3] +
+                '</strong></div><div><span>प्राप्ति (क्रेडिट)</span><strong>' + row[4] + '</strong></div></div>' +
+                '<div class="financial-ledger-card__balance"><span>बाकी</span><strong>' + row[5] + '</strong></div>' +
+                mobileFeeDetails + '</article>'
+        );
         return [mainRow];
     });
     renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
+    if (mobileCards.length) {
+        root.insertAdjacentHTML('afterbegin', '<div class="financial-ledger-mobile" aria-label="ग्राहक खाता-बही">' + mobileCards.join('') + '</div>');
+    }
     const opening = payload.meta?.opening_balance;
     if (opening) {
         root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
