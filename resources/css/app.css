@@ -1257,3 +1257,43 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-register-actions { gap: 6px !important; }
     .financial-register-actions .btn { min-height: 34px; padding: 5px 8px; }
 }
+
+/* Keep financial register export actions consistently left-aligned on mobile browsers. */
+@media (max-width: 767px) {
+    .page-heading .financial-register-actions {
+        display: flex !important;
+        align-self: stretch;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        align-items: center;
+        width: 100%;
+        gap: 6px !important;
+    }
+
+    .page-heading .financial-register-actions #financial-export,
+    .page-heading .financial-register-actions #financial-print {
+        flex: 0 0 auto;
+        width: auto;
+        align-self: flex-start;
+    }
+
+    .page-heading .financial-register-actions #financial-create {
+        flex: 0 0 100%;
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Give the product value the full card width instead of squeezing it beside its label. */
+    .financial-sale-details .financial-detail-section--products .financial-table tbody td:first-child {
+        display: block;
+        text-align: left !important;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .financial-sale-details .financial-detail-section--products .financial-table tbody td:first-child::before {
+        display: block;
+        margin-bottom: 4px;
+    }
+}
