@@ -400,6 +400,7 @@ document.addEventListener('input', (event) => {
             select.innerHTML = '<option value="">ग्राहक चुनें</option>' +
                 customerOptionMarkup(results, mode) + selectedMarkup;
             select.value = selectedValue;
+            input.dataset.customerRemoteResults = 'true';
             input.dispatchEvent(new Event('customer-options-updated'));
         } catch (error) {
             if (error.name !== 'AbortError' && !controller.signal.aborted) {
