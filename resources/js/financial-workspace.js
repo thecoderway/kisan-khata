@@ -392,12 +392,14 @@ document.addEventListener('input', (event) => {
             });
             if (controller.signal.aborted || !input.isConnected || !select.isConnected) return;
 
+            const selectedValue = select.value;
             const selected = select.selectedOptions?.[0];
             const selectedMarkup = selected?.value && !results.some((customer) => String(customer.id) === selected.value)
                 ? '<option value="' + esc(selected.value) + '" data-search="' + esc(selected.dataset.search || '') + '">' + esc(selected.textContent) + '</option>'
                 : '';
             select.innerHTML = '<option value="">ग्राहक चुनें</option>' +
                 customerOptionMarkup(results, mode) + selectedMarkup;
+            select.value = selectedValue;
             input.dispatchEvent(new Event('customer-options-updated'));
         } catch (error) {
             if (error.name !== 'AbortError' && !controller.signal.aborted) {
