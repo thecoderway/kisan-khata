@@ -861,6 +861,14 @@ const loadLedger = async (signal) => {
     if (mobileCards.length) {
         root.insertAdjacentHTML('afterbegin', '<div class="financial-ledger-mobile" aria-label="ग्राहक खाता-बही">' + mobileCards.join('') + '</div>');
     }
+    const current = payload.meta?.current_balance;
+    if (current) {
+        root.insertAdjacentHTML('afterbegin', '<section class="alert alert-primary mx-3 mt-3 mb-0" aria-label="वर्तमान बकाया">' +
+            '<div class="small text-secondary">वर्तमान कुल बकाया</div>' +
+            '<div class="h2 mb-2">' + money(current.total) + '</div>' +
+            '<div class="d-flex flex-wrap gap-3 small"><span>मूलधन: <strong>' + money(current.principal) + '</strong></span>' +
+            '<span>लेट फीस: <strong>' + money(current.interest) + '</strong></span></div></section>');
+    }
     const opening = payload.meta?.opening_balance;
     if (opening) {
         root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
