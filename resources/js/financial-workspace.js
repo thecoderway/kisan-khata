@@ -1600,7 +1600,12 @@ const openCustomerReturn = async (saleId) => {
     if (!drawerRoot) return;
     const body = drawerRoot.querySelector('.kk-drawer-body');
     const submit = drawerRoot.querySelector('[data-financial-drawer-submit]');
-    if (submit) submit.hidden = true;
+    if (submit) {
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.setAttribute('form', 'customer-return-form');
+        submit.innerHTML = 'वापसी पोस्ट करें <i class="ti ti-arrow-back-up ms-1" aria-hidden="true"></i>';
+    }
     body.innerHTML = '<div class="text-secondary" role="status">वापसी योग्य मात्रा लोड हो रही है…</div>';
     drawerRoot.dispatchEvent(new CustomEvent('kk-drawer:open', { bubbles: true, detail: { title: 'ग्राहक वापसी दर्ज करें', width: 'wide' } }));
     try {
@@ -1630,7 +1635,7 @@ const openCustomerReturn = async (saleId) => {
             '<div><label class="form-label" for="return-credit">उधारी समायोजन (₹)</label><input class="form-control" id="return-credit" name="credit_adjustment_amount" type="number" min="0" max="' + esc(eligibility.credit_adjustment_available) + '" step="0.01" value="0.00" required></div>' +
             '<div class="financial-form-wide"><label class="form-label" for="return-reason">वापसी का कारण (वैकल्पिक)</label><textarea class="form-control" id="return-reason" name="reason" maxlength="500" rows="2"></textarea></div>' +
             '<div class="financial-form-wide text-secondary small">कुल वापसी राशि = नकद रिफंड + उधारी समायोजन। केवल Inventory Return के लिए राशि ₹0 भी रख सकते हैं।</div>' +
-            '<div class="financial-form-wide"><button type="submit" class="btn btn-primary kk-primary financial-return-submit">वापसी पोस्ट करें</button></div></form>';
+            '</form>';
     } catch (error) {
         body.innerHTML = '<div class="alert alert-danger" role="alert">' + esc(error.message || 'वापसी विवरण लोड नहीं हो सका।') + '</div>';
     }
@@ -1682,7 +1687,7 @@ document.addEventListener('submit', async (event) => {
     const data = Object.fromEntries(new FormData(form).entries());
     data.items = [...lines.values()].map((line) => ({ ...line, quantity: line.quantity.toFixed(3) }));
     if (!window.confirm('ग्राहक वापसी पोस्ट करने के बाद इसे बदला या हटाया नहीं जा सकेगा। क्या आप आगे बढ़ना चाहते हैं?')) return;
-    const submit = form.querySelector('[type="submit"]');
+    const submit = getDrawerRoot()?.querySelector('[data-financial-drawer-submit]');
     if (submit) submit.disabled = true;
     try {
         const result = await request('/sales/' + encodeURIComponent(form.dataset.saleId) + '/returns', {
