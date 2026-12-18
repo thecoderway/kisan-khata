@@ -357,7 +357,10 @@ const customerOptionMarkup = (records, mode) => {
 };
 const loadCustomers = async () => {
     const mode = customerDirectoryMode();
-    customers = await fetchFinancialCustomers(request, mode, { pageSize: 20 });
+    customers = await fetchFinancialCustomers(request, mode, {
+        pageSize: 100,
+        allPages: !['ledger', 'reconciliation'].includes(section),
+    });
     customerSelectIds().forEach((selectId) => {
         const select = document.getElementById(selectId);
         if (select) {
