@@ -1331,3 +1331,77 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         white-space: nowrap;
     }
 }
+
+
+/* Payment register: desktop table remains intact; phones use compact, action-first cards. */
+.financial-payments-mobile { display:none; }
+.financial-payment-card { min-width:0; padding:16px; border-bottom:1px solid #e8edf2; background:var(--tblr-bg-surface,#fff); }
+.financial-payment-card__top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.financial-payment-card__number { color:#64748b; font-size:12px; font-weight:650; }
+.financial-payment-card__customer { margin-top:4px; color:#172033; font-size:16px; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+.financial-payment-card__amount { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:14px; padding:12px; border-radius:10px; background:var(--kk-green-soft,#f0fdf4); }
+.financial-payment-card__amount span { color:#64748b; font-size:12px; }
+.financial-payment-card__amount strong { color:var(--kk-green-strong,#166534); font-size:22px; font-weight:800; overflow-wrap:anywhere; }
+.financial-payment-card__meta { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:11px; color:#64748b; font-size:13px; }
+.financial-payment-card__actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+.financial-payment-card__actions .btn { min-height:44px; flex:1 1 auto; }
+@media(max-width:767px) {
+    .financial-payments-desktop { display:none; }
+    .financial-payments-mobile { display:block; }
+}
+@media(max-width:380px) {
+    .financial-payment-card { padding:13px 11px; }
+    .financial-payment-card__customer { font-size:14px; }
+    .financial-payment-card__amount strong { font-size:20px; }
+    .financial-payment-card__actions .btn { flex-basis:100%; }
+}
+
+/* Payment drawers: keep the posting flow short and make optional fields discoverable. */
+#financial-action-drawer .financial-payment-form,
+#financial-action-drawer .financial-payment-correction { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+#financial-action-drawer .financial-payment-form > *,
+#financial-action-drawer .financial-payment-correction > * { min-width:0; }
+#financial-action-drawer .financial-payment-form__intro,
+#financial-action-drawer .financial-correction-step { display:flex; align-items:flex-start; gap:11px; }
+#financial-action-drawer .financial-payment-form__intro strong,
+#financial-action-drawer .financial-correction-step strong { display:block; color:#172033; font-size:15px; }
+#financial-action-drawer .financial-payment-form__intro p,
+#financial-action-drawer .financial-correction-step p { margin:3px 0 0; color:#64748b; font-size:13px; }
+#financial-action-drawer .financial-payment-form__step { display:grid; flex:0 0 30px; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--kk-green-soft,#e8f5ec); color:var(--kk-green-strong,#166534); font-weight:800; }
+#financial-action-drawer .financial-payment-amount { min-height:60px; font-size:26px; font-weight:800; }
+#financial-action-drawer .financial-payment-optional { grid-column:1/-1; border:1px solid #e5eaf0; border-radius:11px; padding:0 14px; }
+#financial-action-drawer .financial-payment-optional > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; color:var(--kk-green-strong,#166534); font-weight:750; cursor:pointer; list-style:none; }
+#financial-action-drawer .financial-payment-optional > summary::-webkit-details-marker { display:none; }
+#financial-action-drawer .financial-payment-optional > summary::after { content:'+'; font-size:20px; }
+#financial-action-drawer .financial-payment-optional[open] > summary::after { content:'−'; }
+#financial-action-drawer .financial-payment-optional > summary small { display:block; margin-top:3px; color:#64748b; font-size:12px; font-weight:400; }
+#financial-action-drawer .financial-payment-optional__fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:4px 0 15px; }
+#financial-action-drawer .financial-payment-optional__fields > * { min-width:0; }
+#financial-action-drawer .financial-correction-original { padding:16px; border:1px solid #f2d5d5; border-radius:12px; background:#fff8f8; }
+#financial-action-drawer .financial-correction-original__eyebrow { color:#9f3434; font-size:12px; font-weight:750; }
+#financial-action-drawer .financial-correction-original__amount { display:block; margin:5px 0; color:#9f3434; font-size:26px; font-weight:850; }
+#financial-action-drawer .financial-payment-correction [name="reason"] { min-height:100px; }
+#financial-action-drawer .financial-payment-details { display:flex; flex-direction:column; gap:16px; }
+#financial-action-drawer .financial-payment-details > section { min-width:0; padding:15px; border:1px solid #e7edf0; border-radius:12px; background:#fff; }
+#financial-action-drawer .financial-payment-details > section > h3 { margin:0 0 10px; color:#172b24; font-size:15px; font-weight:800; }
+#financial-action-drawer .financial-payment-revisions { margin:0; border:0; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+#financial-action-drawer .financial-payment-revisions .financial-table { min-width:980px; margin:0; }
+@media(max-width:767px) {
+    #financial-action-drawer .financial-payment-form,
+    #financial-action-drawer .financial-payment-correction { grid-template-columns:minmax(0,1fr); gap:16px; }
+    #financial-action-drawer .financial-payment-form .form-control,
+    #financial-action-drawer .financial-payment-form .form-select,
+    #financial-action-drawer .financial-payment-correction .form-control,
+    #financial-action-drawer .financial-payment-correction .form-select { min-height:48px; font-size:16px; }
+    #financial-action-drawer .financial-payment-amount { min-height:58px !important; font-size:25px !important; }
+    #financial-action-drawer .financial-payment-optional__fields { grid-template-columns:minmax(0,1fr); gap:14px; }
+    #financial-action-drawer .financial-correction-original { padding:14px; }
+    #financial-action-drawer .financial-payment-revisions { overflow:visible; }
+    #financial-action-drawer .financial-payment-revisions .financial-table { min-width:0; width:100%; table-layout:fixed; }
+    #financial-action-drawer .financial-payment-revisions .financial-table thead { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    #financial-action-drawer .financial-payment-revisions .financial-table tbody { display:grid; gap:10px; }
+    #financial-action-drawer .financial-payment-revisions .financial-table tbody tr { display:block; padding:8px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; }
+    #financial-action-drawer .financial-payment-revisions .financial-table tbody td { display:grid; grid-template-columns:minmax(105px,38%) minmax(0,1fr); gap:9px; align-items:start; padding:7px 0; border:0; text-align:right !important; overflow-wrap:anywhere; }
+    #financial-action-drawer .financial-payment-revisions .financial-table tbody td::before { content:attr(data-label); color:#64748b; font-size:11px; font-weight:700; text-align:left; }
+    #financial-action-drawer .financial-payment-revisions .financial-table tbody td + td { border-top:1px solid #f1f5f9; }
+}
