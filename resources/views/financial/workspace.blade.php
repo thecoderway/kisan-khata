@@ -171,7 +171,7 @@
             <div class="financial-summary-toggle px-3 pt-3">
                 <button type="button" id="financial-summary-toggle" class="btn btn-link p-0" aria-controls="financial-summary" aria-expanded="false">
                     <i class="ti ti-chart-bar me-1" aria-hidden="true"></i>
-                    <span>जमा रिपोर्ट देखें</span>
+                    <span>{{ $section === 'payments' ? 'जमा रिपोर्ट देखें' : 'रिपोर्ट देखें' }}</span>
                 </button>
             </div>
             <div id="financial-summary" class="p-3 border-bottom" aria-live="polite" hidden>
