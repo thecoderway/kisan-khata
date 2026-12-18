@@ -167,11 +167,11 @@
         </div>
     @endif
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
-        @if ($section === 'sales')
+        @if (in_array($section, ['sales', 'payments'], true))
             <div class="financial-summary-toggle px-3 pt-3">
                 <button type="button" id="financial-summary-toggle" class="btn btn-link p-0" aria-controls="financial-summary" aria-expanded="false">
                     <i class="ti ti-chart-bar me-1" aria-hidden="true"></i>
-                    <span>रिपोर्ट देखें</span>
+                    <span>जमा रिपोर्ट देखें</span>
                 </button>
             </div>
             <div id="financial-summary" class="p-3 border-bottom" aria-live="polite" hidden>
