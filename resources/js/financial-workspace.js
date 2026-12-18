@@ -567,7 +567,7 @@ const initializeSaleCameraScanner = (form, onBarcode = (barcode) => addScannedPr
             if (result?.rawValue) {
                 const barcode = String(result.rawValue).trim();
                 stop();
-                say('बारकोड मिल गया। सामान बिक्री में जोड़ा जा रहा है…', 'success');
+                say('बारकोड मिल गया। उत्पाद जोड़ा जा रहा है…', 'success');
                 await onBarcode(barcode);
                 startButton.textContent = 'अगला सामान स्कैन करें';
                 return;
