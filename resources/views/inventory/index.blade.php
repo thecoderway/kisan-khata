@@ -20,16 +20,22 @@
 
 <div id="inventory-feedback" class="mb-3" role="status" aria-live="polite"></div>
 <section class="content-card">
-    <div class="content-card-header d-flex flex-wrap gap-2 align-items-center">
-        <input type="search" class="form-control flex-grow-1" style="max-width:360px" placeholder="उत्पाद, कोड या बारकोड खोजें" data-inventory-search>
-        <select class="form-select" style="max-width:180px" data-inventory-status>
-            <option value="active">सक्रिय उत्पाद</option>
-            @can('manageInventoryCategories')
-                <option value="inactive">निष्क्रिय उत्पाद</option>
-                <option value="all">सभी उत्पाद</option>
-            @endcan
-        </select>
-        <button type="button" class="btn btn-outline-secondary" data-inventory-refresh><i class="ti ti-refresh"></i></button>
+    <div class="content-card-header inventory-list-toolbar">
+        <label class="inventory-search-field">
+            <span class="form-label">उत्पाद खोजें</span>
+            <input type="search" class="form-control" placeholder="नाम, कोड या बारकोड लिखें" data-inventory-search>
+        </label>
+        <label class="inventory-status-field">
+            <span class="form-label">कौन-से उत्पाद दिखाएँ?</span>
+            <select class="form-select" data-inventory-status>
+                <option value="active">सक्रिय उत्पाद</option>
+                @can('manageInventoryCategories')
+                    <option value="inactive">निष्क्रिय उत्पाद</option>
+                    <option value="all">सभी उत्पाद</option>
+                @endcan
+            </select>
+        </label>
+        <button type="button" class="btn btn-outline-secondary inventory-refresh-button" data-inventory-refresh aria-label="उत्पाद सूची ताज़ा करें"><i class="ti ti-refresh me-1"></i><span>ताज़ा करें</span></button>
     </div>
     <div class="table-responsive" data-inventory-products data-can-manage="{{ auth()->user()->can('create', App\Modules\Inventory\Domain\Models\Product::class) ? '1' : '0' }}">
         <div class="p-4 text-secondary">उत्पाद लोड हो रहे हैं…</div>

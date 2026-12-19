@@ -17,13 +17,19 @@
     </div>
     <div id="inventory-feedback" class="mb-3" role="status" aria-live="polite"></div>
     <section class="content-card">
-        <div class="content-card-header d-flex flex-wrap gap-2 align-items-center">
-            <input type="search" class="form-control flex-grow-1" style="max-width:360px" placeholder="{{ $master === 'categories' ? 'श्रेणी खोजें…' : 'इकाई, कोड या समूह खोजें…' }}" data-inventory-master-search>
-            <select class="form-select" style="max-width:180px" data-inventory-master-status>
-                <option value="active">सक्रिय</option>
-                <option value="inactive">निष्क्रिय</option>
-                <option value="all">सभी</option>
-            </select>
+        <div class="content-card-header inventory-list-toolbar">
+            <label class="inventory-search-field">
+                <span class="form-label">खोजें</span>
+                <input type="search" class="form-control" placeholder="{{ $master === 'categories' ? 'श्रेणी का नाम लिखें' : 'इकाई, कोड या समूह लिखें' }}" data-inventory-master-search>
+            </label>
+            <label class="inventory-status-field">
+                <span class="form-label">कौन-से रिकॉर्ड दिखाएँ?</span>
+                <select class="form-select" data-inventory-master-status>
+                    <option value="active">सक्रिय</option>
+                    <option value="inactive">निष्क्रिय</option>
+                    <option value="all">सभी</option>
+                </select>
+            </label>
         </div>
         <div class="table-responsive" {{ $master === 'categories' ? 'data-inventory-categories' : 'data-inventory-units' }}>
             <div class="p-3 text-secondary">लोड हो रहा है…</div>
