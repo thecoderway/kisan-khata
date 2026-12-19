@@ -134,9 +134,18 @@ if (root) {
     async function loadAlerts() {
         const panel = root.querySelector('[data-stock-panel="alerts"] [data-stock-alerts]');
         const [low, expiry] = await Promise.all([call('/alerts/low-stock'), call('/alerts/expiry')]);
-        const lowRows = (low.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
-        const expiryRows = (expiry.data || []).map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
-        panel.innerHTML = '<h3 class="h4">कम स्टॉक</h3>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+'<h3 class="h4 mt-4">समाप्ति चेतावनी</h3>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'समाप्ति की कोई चेतावनी नहीं।',[4]);
+        const lowItems = low.data || [];
+        const expiryItems = expiry.data || [];
+        const lowRows = lowItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
+        const expiryRows = expiryItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
+        const preview = (rows, headers, empty, rightAligned = []) => table(headers, rows.slice(0, 3), empty, rightAligned);
+        panel.innerHTML = '<div class="row g-3 mb-3">'+
+            '<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="text-secondary small">कम स्टॉक वाले उत्पाद</div><div class="h2 mb-0">'+lowItems.length+'</div><p class="text-secondary small mb-0">जिनका उपलब्ध माल तय न्यूनतम मात्रा से कम है।</p></div></div>'+
+            '<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="text-secondary small">एक्सपायरी पर ध्यान देने वाले बैच</div><div class="h2 mb-0">'+expiryItems.length+'</div><p class="text-secondary small mb-0">समाप्त या जल्द समाप्त होने वाले बैच।</p></div></div></div>'+
+            '<section class="mb-3"><h3 class="h4">कम स्टॉक</h3>'+preview(lowRows,['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+
+            (lowRows.length>3?'<details class="mt-2"><summary class="btn btn-outline-secondary">पूरी सूची देखें ('+lowRows.length+')</summary>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'',[1,2])+'</details>':'')+'</section>'+
+            '<section><h3 class="h4">समाप्ति चेतावनी</h3>'+preview(expiryRows,['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],'समाप्ति की कोई चेतावनी नहीं।',[4])+
+            (expiryRows.length>3?'<details class="mt-2"><summary class="btn btn-outline-secondary">पूरी सूची देखें ('+expiryRows.length+')</summary>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'',[4])+'</details>':'')+'</section>';
     }
 
     async function loadReconciliation() {
@@ -800,5 +809,5 @@ if (root) {
         catch(error) { notify(error.message,true); }
     });
 
-    refresh('alerts');
+    refresh('batches');
 }

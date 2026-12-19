@@ -9,39 +9,43 @@
         <div>
             <span class="eyebrow">INVENTORY · STOCK CONTROL</span>
             <h1>स्टॉक प्रबंधन</h1>
-            <p>ओपनिंग स्टॉक, खरीद, बैच, स्टॉक हिसाब और चेतावनियाँ देखें।</p>
+            <p>अपनी दुकान के माल को देखें, दर्ज करें और उसका हिसाब मिलाएँ।</p>
         </div>
         <a href="{{ route('inventory.products') }}" class="btn btn-outline-secondary"><i class="ti ti-package me-1"></i> उत्पाद</a>
     </div>
 
-    <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन काम">
-        <div class="inventory-stock-groups" role="group" aria-label="काम का प्रकार">
-            <button class="btn btn-primary" type="button" data-stock-group="status" aria-pressed="true">स्टॉक की स्थिति</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="inward" aria-pressed="false">माल की आवक</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="returns" aria-pressed="false">वापसी और खराब माल</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="correction" aria-pressed="false">स्टॉक में सुधार</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="history" aria-pressed="false">स्टॉक का हिसाब</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="supplier" aria-pressed="false">सप्लायर और सेटिंग</button>
+    <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन के मुख्य काम">
+        <div class="inventory-stock-groups" role="group" aria-label="आप क्या करना चाहते हैं?">
+            <button class="btn btn-primary" type="button" data-stock-group="status" aria-pressed="true">माल देखें</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-group="inward" aria-pressed="false">माल दर्ज करें</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-group="returns" aria-pressed="false">वापसी या खराब माल</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-group="correction" aria-pressed="false">स्टॉक मिलाएँ</button>
+            <details class="inventory-stock-other">
+                <summary>अन्य काम</summary>
+                <div class="inventory-stock-other__menu">
+                    <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">इतिहास, सप्लायर और सेटिंग</button>
+                </div>
+            </details>
         </div>
-        <div class="inventory-stock-sections" role="group" aria-label="चुने हुए काम के विकल्प">
-            <button class="btn btn-primary" type="button" data-stock-section="alerts" data-stock-group-item="status" aria-pressed="true">चेतावनियाँ</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="batches" data-stock-group-item="status" aria-pressed="false">उपलब्ध स्टॉक</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="purchases" data-stock-group-item="inward" aria-pressed="false" hidden>खरीद</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="opening" data-stock-group-item="inward" aria-pressed="false" hidden>शुरुआती स्टॉक</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="supplier-returns" data-stock-group-item="returns" aria-pressed="false" hidden>सप्लायर को वापसी</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="write-offs" data-stock-group-item="returns" aria-pressed="false" hidden>खराब / समाप्त माल</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="adjustments" data-stock-group-item="correction" aria-pressed="false" hidden>मात्रा में सुधार</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="reconciliation" data-stock-group-item="correction" aria-pressed="false" hidden>स्टॉक का मिलान</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="movements" data-stock-group-item="history" aria-pressed="false" hidden>आवक-जावक का इतिहास</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="suppliers" data-stock-group-item="supplier" aria-pressed="false" hidden>सप्लायर सूची</button>
+        <div class="inventory-stock-sections" role="group" aria-label="इस काम के विकल्प">
+            <button class="btn btn-primary" type="button" data-stock-section="batches" data-stock-group-item="status" aria-pressed="true">उपलब्ध माल</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="alerts" data-stock-group-item="status" aria-pressed="false">कम या एक्सपायरी वाला माल</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="purchases" data-stock-group-item="inward" aria-pressed="false" hidden>खरीद का रिकॉर्ड</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="opening" data-stock-group-item="inward" aria-pressed="false" hidden>पहले से रखा माल</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="supplier-returns" data-stock-group-item="returns" aria-pressed="false" hidden>सप्लायर को माल लौटाएँ</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="write-offs" data-stock-group-item="returns" aria-pressed="false" hidden>खराब या एक्सपायरी माल</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="reconciliation" data-stock-group-item="correction" aria-pressed="false" hidden>माल की गिनती मिलाएँ</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="adjustments" data-stock-group-item="correction" aria-pressed="false" hidden>मात्रा में सुधार दर्ज करें</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="movements" data-stock-group-item="other" aria-pressed="false" hidden>माल आने-जाने का पुराना हिसाब</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="suppliers" data-stock-group-item="other" aria-pressed="false" hidden>सप्लायर सूची</button>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-outline-secondary" type="button" data-stock-section="settings" data-stock-group-item="supplier" aria-pressed="false" hidden>स्टॉक सेटिंग</button>
+                <button class="btn btn-outline-secondary" type="button" data-stock-section="settings" data-stock-group-item="other" aria-pressed="false" hidden>स्टॉक सेटिंग</button>
             @endcan
         </div>
     </nav>
 
     <div id="stock-feedback" class="mb-3" role="status" aria-live="polite"></div>
-    <section class="content-card" data-stock-panel="alerts">
+    <section class="content-card d-none" data-stock-panel="alerts">
         <div class="content-card-header"><div><h2 class="h3 mb-1">चेतावनियाँ</h2><p class="text-secondary mb-0 small">कम स्टॉक और समाप्ति के करीब पहुँच रहे उत्पाद यहाँ देखें।</p></div></div>
         <div class="p-3" data-stock-alerts></div>
     </section>
@@ -121,7 +125,7 @@
         <div class="table-responsive" data-supplier-return-table></div>
     </section>
 
-    <section class="content-card d-none" data-stock-panel="batches">
+    <section class="content-card" data-stock-panel="batches">
         <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
         <div class="inventory-stock-filters p-3">
             <div>

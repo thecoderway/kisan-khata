@@ -1616,3 +1616,30 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     [data-inventory-stock] .content-card > .p-3.d-flex > .btn { width:100%; min-height:46px; }
     [data-inventory-reports] .content-card-header + .p-3 label { min-width:0 !important; max-width:none !important; width:100%; margin:0; }
 }
+
+/* Keep infrequent inventory tools visually secondary to the four main tasks. */
+.inventory-stock-other { position:relative; align-self:center; }
+.inventory-stock-other > summary {
+    display:inline-flex;
+    min-height:44px;
+    align-items:center;
+    padding:8px 14px;
+    border:1px solid #dce2e9;
+    border-radius:8px;
+    color:var(--tblr-secondary,#626976);
+    background:var(--tblr-bg-surface,#fff);
+    cursor:pointer;
+    list-style:none;
+}
+.inventory-stock-other > summary::-webkit-details-marker { display:none; }
+.inventory-stock-other > summary::after { content:"⌄"; margin-left:8px; }
+.inventory-stock-other[open] > summary { border-color:var(--tblr-primary,#206bc4); }
+.inventory-stock-other__menu { padding-top:8px; }
+.inventory-stock-other__menu .btn { min-height:44px; white-space:normal; }
+[data-inventory-reports] details > summary { cursor:pointer; }
+[data-inventory-reports] details > summary::marker { color:var(--tblr-secondary,#626976); }
+@media(max-width:767px) {
+    .inventory-stock-other { width:100%; }
+    .inventory-stock-other > summary { width:100%; justify-content:center; min-height:46px; }
+    .inventory-stock-other__menu .btn { width:100%; min-height:46px; }
+}
