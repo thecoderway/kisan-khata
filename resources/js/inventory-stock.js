@@ -84,10 +84,12 @@ if (root) {
 
     async function loadBatches() {
         const panel = root.querySelector('[data-stock-panel="batches"]');
-        const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
+        const expiry = panel.querySelector('[data-batch-expiry]').value;
+        const availability = panel.querySelector('[data-batch-availability]').value;
+        const params = new URLSearchParams({expiry, availability:availability === 'all_products' ? 'all' : availability, pageSize:'100'});
         const [firstPage, summary] = await Promise.all([
             call('/batches?'+params),
-            call('/product-stock-summary?'+params.toString().split('&').filter(part => part.startsWith('expiry=') || part.startsWith('availability=')).join('&')),
+            call('/product-stock-summary?'+new URLSearchParams({expiry, availability}).toString()),
         ]);
         const batches = [...(firstPage.data || [])];
         const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
