@@ -1594,3 +1594,25 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .inventory-report-table .table tbody tr { padding:7px 9px; }
     .inventory-report-table .table tbody td { grid-template-columns:minmax(90px,36%) minmax(0,1fr); gap:7px; font-size:13px; }
 }
+
+
+/* Inventory cross-phase polish: consistent Hindi status language and touch-friendly controls. */
+[data-inventory-stock] .form-control,
+[data-inventory-stock] .form-select,
+[data-inventory-reports] .form-control,
+[data-inventory-reports] .form-select { min-height:44px; }
+[data-inventory-stock] .content-card-header .btn,
+[data-inventory-stock] .content-card .btn,
+[data-inventory-reports] .content-card .btn { min-height:40px; }
+@media(max-width:767px) {
+    [data-inventory-stock] .form-control,
+    [data-inventory-stock] .form-select,
+    [data-inventory-reports] .form-control,
+    [data-inventory-reports] .form-select { min-height:48px; font-size:16px; }
+    [data-inventory-stock] .content-card-header { align-items:stretch !important; }
+    [data-inventory-stock] .content-card-header > .btn { width:100%; justify-content:center; min-height:46px; }
+    [data-inventory-stock] .content-card > .p-3.d-flex { display:grid !important; grid-template-columns:minmax(0,1fr); }
+    [data-inventory-stock] .content-card > .p-3.d-flex > .form-select { max-width:none !important; width:100%; }
+    [data-inventory-stock] .content-card > .p-3.d-flex > .btn { width:100%; min-height:46px; }
+    [data-inventory-reports] .content-card-header + .p-3 label { min-width:0 !important; max-width:none !important; width:100%; margin:0; }
+}
