@@ -427,11 +427,8 @@ if (root) {
     }
 
     const groupLabels = {
-        status: 'माल देखें',
-        inward: 'माल दर्ज करें',
-        returns: 'वापसी या खराब माल',
-        correction: 'स्टॉक मिलाएँ',
-        other: 'इतिहास, सप्लायर और सेटिंग',
+        status: 'माल देखें', inward: 'माल दर्ज करें', returns: 'वापसी या खराब माल',
+        correction: 'स्टॉक मिलाएँ', other: 'इतिहास, सप्लायर और सेटिंग',
     };
     const sectionLabels = {
         batches: 'उपलब्ध माल', alerts: 'कम या एक्सपायरी वाला माल',
@@ -441,6 +438,13 @@ if (root) {
         movements: 'माल आने-जाने का पुराना हिसाब', suppliers: 'सप्लायर सूची', settings: 'स्टॉक सेटिंग',
     };
     const lastSectionByGroup = {status:'batches'};
+    const chooser = root.querySelector('[data-stock-chooser]');
+    const changeButton = root.querySelector('[data-stock-change]');
+    function setChooserOpen(open) {
+        chooser?.classList.toggle('d-none', !open);
+        changeButton?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (changeButton) changeButton.innerHTML = '<i class="ti ti-switch-horizontal me-1" aria-hidden="true"></i> '+(open ? 'काम चुनना बंद करें' : 'दूसरा काम चुनें');
+    }
     function updateBreadcrumb(group, section) {
         const breadcrumb = root.querySelector('[data-stock-breadcrumb]');
         if (!breadcrumb) return;
@@ -448,7 +452,7 @@ if (root) {
     }
     function activateStockSection(section) {
         const button = root.querySelector('[data-stock-section="'+section+'"]');
-        if (!button || button.hidden) return;
+        if (!button) return;
         const group = button.dataset.stockGroupItem;
         lastSectionByGroup[group] = section;
         root.querySelectorAll('[data-stock-section]').forEach(item => {
@@ -457,11 +461,22 @@ if (root) {
             item.classList.toggle('btn-outline-secondary', !active);
             item.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        root.querySelectorAll('[data-stock-group]').forEach(item => {
+            const active = item.dataset.stockGroup === group;
+            item.classList.toggle('btn-primary', active);
+            item.classList.toggle('btn-outline-secondary', !active);
+            item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.stockPanel !== section));
+        root.querySelectorAll('[data-stock-group-item]').forEach(item => {
+            item.hidden = item.dataset.stockGroupItem !== group;
+        });
         updateBreadcrumb(group, section);
+        setChooserOpen(false);
         refresh(section);
     }
 
+    changeButton?.addEventListener('click', () => setChooserOpen(chooser?.classList.contains('d-none')));
     root.querySelectorAll('[data-stock-group]').forEach(button => button.addEventListener('click', () => {
         const group = button.dataset.stockGroup;
         root.querySelectorAll('[data-stock-group]').forEach(item => {
@@ -473,36 +488,26 @@ if (root) {
         root.querySelectorAll('[data-stock-group-item]').forEach(item => {
             item.hidden = item.dataset.stockGroupItem !== group;
         });
-        const remembered = lastSectionByGroup[group];
-        const firstSection = remembered
-            ? root.querySelector('[data-stock-section="'+remembered+'"]')
-            : root.querySelector('[data-stock-group-item="'+group+'"]');
-        if (firstSection && !firstSection.hidden) activateStockSection(firstSection.dataset.stockSection);
     }));
-
     root.querySelectorAll('[data-stock-section]').forEach(button => button.addEventListener('click', () => {
         activateStockSection(button.dataset.stockSection);
     }));
 
     function setupFilterToggle(panel, selector) {
-        const control = panel.querySelector(selector);
-        if (!control) return;
-        let content = control.closest('.inventory-stock-filters');
-        if (!content) content = control.closest('.p-3');
-        if (!content) return;
-        content.classList.add('inventory-stock-filter-content', 'd-none');
+        const controls = panel.querySelector(selector);
+        const content = controls?.closest('[data-stock-filter-content]');
         const header = panel.querySelector('.content-card-header');
-        if (!header) return;
+        if (!controls || !content || !header || header.querySelector('.inventory-stock-filter-toggle')) return;
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'btn btn-outline-secondary inventory-stock-filter-toggle';
         toggle.setAttribute('aria-expanded', 'false');
         toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर दिखाएँ';
         toggle.addEventListener('click', () => {
-            const willOpen = content.classList.contains('d-none');
-            content.classList.toggle('d-none', !willOpen);
-            toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-            toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर '+(willOpen ? 'छिपाएँ' : 'दिखाएँ');
+            const open = content.classList.contains('d-none');
+            content.classList.toggle('d-none', !open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर '+(open ? 'छिपाएँ' : 'दिखाएँ');
         });
         header.append(toggle);
     }
