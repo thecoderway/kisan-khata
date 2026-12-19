@@ -38,13 +38,18 @@
     <section class="content-card mb-3">
         <div class="content-card-header"><div><h2 class="h3 mb-1" data-report-title>उत्पाद / स्टॉक</h2><p class="text-secondary small mb-0" data-report-description>वर्तमान उपलब्ध स्टॉक और न्यूनतम स्टॉक की स्थिति।</p></div></div>
         <div class="p-3 d-flex flex-wrap gap-2 align-items-end">
-            <label class="flex-grow-1" style="min-width:200px;max-width:320px"><span class="form-label">खोजें</span><input type="search" class="form-control" placeholder="नाम, कोड या दस्तावेज़" data-report-search></label>
-            <label data-report-date-filter><span class="form-label">तारीख से</span><input type="date" class="form-control" data-report-from></label>
-            <label data-report-date-filter><span class="form-label">तारीख तक</span><input type="date" class="form-control" data-report-to></label>
-            <label><span class="form-label">स्थिति</span><select class="form-select" data-report-status><option value="all">सभी</option><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="posted">स्टॉक में दर्ज</option><option value="draft">अधूरा</option><option value="expired">समाप्त</option><option value="expiring_soon">जल्द समाप्त</option></select></label>
-            <label><span class="form-label">प्रति पेज</span><select class="form-select" data-report-page-size><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+            <label class="flex-grow-1" style="min-width:200px;max-width:360px"><span class="form-label">रिपोर्ट में खोजें</span><input type="search" class="form-control" placeholder="नाम, कोड या दस्तावेज़" data-report-search></label>
             <button type="button" class="btn btn-primary" data-report-apply><i class="ti ti-filter me-1"></i> लागू करें</button>
             <button type="button" class="btn btn-outline-secondary" data-report-reset>रीसेट</button>
+            <details class="w-100">
+                <summary class="btn btn-outline-secondary">और फ़िल्टर</summary>
+                <div class="d-flex flex-wrap gap-2 align-items-end pt-3">
+                    <label data-report-date-filter><span class="form-label">तारीख से</span><input type="date" class="form-control" data-report-from></label>
+                    <label data-report-date-filter><span class="form-label">तारीख तक</span><input type="date" class="form-control" data-report-to></label>
+                    <label><span class="form-label">स्थिति</span><select class="form-select" data-report-status><option value="all">सभी</option><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="posted">स्टॉक में दर्ज</option><option value="draft">अधूरा</option><option value="expired">समाप्त</option><option value="expiring_soon">जल्द समाप्त</option></select></label>
+                    <label><span class="form-label">एक पेज पर रिकॉर्ड</span><select class="form-select" data-report-page-size><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+                </div>
+            </details>
         </div>
     </section>
 
