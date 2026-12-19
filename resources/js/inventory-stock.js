@@ -87,7 +87,7 @@ if (root) {
         const params = new URLSearchParams({expiry:panel.querySelector('[data-batch-expiry]').value, availability:panel.querySelector('[data-batch-availability]').value, pageSize:'100'});
         const [firstPage, summary] = await Promise.all([
             call('/batches?'+params),
-            call('/product-stock-summary'),
+            call('/product-stock-summary?'+params.toString().split('&').filter(part => part.startsWith('expiry=') || part.startsWith('availability=')).join('&')),
         ]);
         const batches = [...(firstPage.data || [])];
         const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
@@ -114,7 +114,7 @@ if (root) {
                 : '<div class="text-secondary small">चुने गए फ़िल्टर के अनुसार कोई बैच नहीं मिला।</div>';
             return '<tr><td>'+esc(product.product_name)+'</td><td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td><td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td><td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-product-batches-toggle="'+rowId+'" aria-expanded="false" '+(productBatches.length?'':'disabled')+'>'+ (productBatches.length ? 'बैच देखें ('+productBatches.length+')' : 'बैच नहीं')+'</button></td></tr><tr class="d-none" data-product-batches-row="'+rowId+'"><td colspan="5" class="bg-light-lt"><div class="p-2">'+batchDetails+'</div></td></tr>';
         });
-        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">उत्पाद के अनुसार कुल उपलब्ध स्टॉक</h3>'+table(['उत्पाद','कुल उपलब्ध मात्रा','न्यूनतम मात्रा','स्थिति','बैच विवरण'],summaryRows,'कोई उत्पाद नहीं मिला।',[1,2,4]);
+        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">फ़िल्टर के अनुसार उत्पाद का स्टॉक</h3>'+table(['उत्पाद','चुने फ़िल्टर में मात्रा','न्यूनतम मात्रा','स्थिति','बैच विवरण'],summaryRows,'चुने गए फ़िल्टर में कोई उत्पाद नहीं मिला।',[1,2,4]);
         panel.querySelector('[data-stock-batches]').innerHTML = '';
     }
 
