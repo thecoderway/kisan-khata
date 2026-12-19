@@ -23,7 +23,7 @@
             <details class="inventory-stock-other">
                 <summary>अन्य काम</summary>
                 <div class="inventory-stock-other__menu">
-                    <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">पुराना हिसाब और सेटिंग</button>
+                    <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">इतिहास, सप्लायर और सेटिंग</button>
                 </div>
             </details>
         </div>
