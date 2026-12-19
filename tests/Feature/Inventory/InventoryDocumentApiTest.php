@@ -257,6 +257,11 @@ class InventoryDocumentApiTest extends TestCase
         $this->get('/inventory/stock')
             ->assertOk()
             ->assertSee('स्टॉक प्रबंधन')
+            ->assertSee('माल देखें')
+            ->assertSee('माल दर्ज करें')
+            ->assertSee('वापसी या खराब माल')
+            ->assertSee('स्टॉक मिलाएँ')
+            ->assertSee('अन्य काम')
             ->assertSee('नई खरीद')
             ->assertSee('स्टॉक मिलान');
 
