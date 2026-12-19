@@ -35,7 +35,6 @@
                 @endcan
             </select>
         </label>
-        <button type="button" class="btn btn-outline-secondary inventory-refresh-button" data-inventory-refresh aria-label="उत्पाद सूची ताज़ा करें"><i class="ti ti-refresh me-1"></i><span>ताज़ा करें</span></button>
     </div>
     <div class="table-responsive" data-inventory-products data-can-manage="{{ auth()->user()->can('create', App\Modules\Inventory\Domain\Models\Product::class) ? '1' : '0' }}">
         <div class="p-4 text-secondary">उत्पाद लोड हो रहे हैं…</div>
