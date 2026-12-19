@@ -30,7 +30,7 @@
         <div class="inventory-stock-sections" role="group" aria-label="इस काम के विकल्प">
             <button class="btn btn-primary" type="button" data-stock-section="batches" data-stock-group-item="status" aria-pressed="true">उपलब्ध माल</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="alerts" data-stock-group-item="status" aria-pressed="false">कम या एक्सपायरी वाला माल</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="purchases" data-stock-group-item="inward" aria-pressed="false" hidden>नई खरीद और खरीद का रिकॉर्ड</button>
+            <button class="btn btn-outline-secondary" type="button" data-stock-section="purchases" data-stock-group-item="inward" aria-pressed="false" hidden>खरीद का रिकॉर्ड</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="opening" data-stock-group-item="inward" aria-pressed="false" hidden>पहले से रखा माल</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="supplier-returns" data-stock-group-item="returns" aria-pressed="false" hidden>सप्लायर को माल लौटाएँ</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="write-offs" data-stock-group-item="returns" aria-pressed="false" hidden>खराब या एक्सपायरी माल</button>
