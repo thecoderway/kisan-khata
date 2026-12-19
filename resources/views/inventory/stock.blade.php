@@ -20,7 +20,12 @@
             <button class="btn btn-outline-secondary" type="button" data-stock-group="inward" aria-pressed="false">माल दर्ज करें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="returns" aria-pressed="false">वापसी या खराब माल</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="correction" aria-pressed="false">स्टॉक मिलाएँ</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">अन्य काम</button>
+            <details class="inventory-stock-other">
+                <summary>अन्य काम</summary>
+                <div class="inventory-stock-other__menu">
+                    <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">पुराना हिसाब और सेटिंग</button>
+                </div>
+            </details>
         </div>
         <div class="inventory-stock-sections" role="group" aria-label="इस काम के विकल्प">
             <button class="btn btn-primary" type="button" data-stock-section="batches" data-stock-group-item="status" aria-pressed="true">उपलब्ध माल</button>
