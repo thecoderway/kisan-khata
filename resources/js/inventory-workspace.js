@@ -214,7 +214,6 @@ if (page) {
     page.querySelector('[data-inventory-add-product]')?.addEventListener('click',()=>productForm());
     page.querySelector('[data-inventory-add-category]')?.addEventListener('click',()=>simpleForm('category'));
     page.querySelector('[data-inventory-add-unit]')?.addEventListener('click',()=>simpleForm('unit'));
-    page.querySelector('[data-inventory-refresh]')?.addEventListener('click',refresh);
     status?.addEventListener('change',()=>{currentPage=1;load();});
     search?.addEventListener('input',()=>{currentPage=1;clearTimeout(timer);timer=setTimeout(load,250);});
     masterStatus?.addEventListener('change',()=>{masterCurrentPage=1;loadMasterDirectory().catch(e=>notify(e.message,'danger'));});
