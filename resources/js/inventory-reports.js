@@ -61,7 +61,7 @@ if (root) {
         const labels = {
             product_count: 'उत्पाद', low_stock_product_count: 'कम स्टॉक उत्पाद', batch_count: 'बैच', positive_batch_count: 'सकारात्मक स्टॉक वाले बैच',
             expired_batch_count: 'एक्सपायरी बैच', expiring_batch_count: 'जल्द समाप्त बैच', movement_count: 'मूवमेंट', document_count: 'दस्तावेज़',
-            posted_count: 'Posted', draft_count: 'Draft', invoice_total: 'कुल खरीद राशि', return_amount: 'कुल वापसी राशि',
+            posted_count: 'स्टॉक में दर्ज', draft_count: 'अधूरा', invoice_total: 'कुल खरीद राशि', return_amount: 'कुल वापसी राशि',
             cash_refund_amount: 'नकद वापसी', credit_adjustment_amount: 'उधार समायोजन',
         };
         return Object.entries(summary || {}).filter(([, value]) => typeof value !== 'object' && value !== null)
@@ -129,7 +129,7 @@ if (root) {
             ? [['all', 'सभी'], ['active', 'सक्रिय'], ['inactive', 'निष्क्रिय']]
             : report === 'expiry' || report === 'batches'
                 ? [['all', 'सभी'], ['expired', 'Expired'], ['expiring_soon', 'जल्द समाप्त'], ...(report === 'batches' ? [['active', 'सक्रिय']] : [])]
-                : [['all', 'सभी'], ['posted', 'Posted'], ['draft', 'Draft']];
+                : [['all', 'सभी'], ['posted', 'स्टॉक में दर्ज'], ['draft', 'अधूरा']];
         statusSelect.innerHTML = statusOptions.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('');
         statusSelect.value = ['purchases','supplier-returns','adjustments','write-offs','customer-returns'].includes(report) ? 'posted' : 'all';
         load();
