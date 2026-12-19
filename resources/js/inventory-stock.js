@@ -800,5 +800,5 @@ if (root) {
         catch(error) { notify(error.message,true); }
     });
 
-    refresh('alerts');
+    refresh('batches');
 }
