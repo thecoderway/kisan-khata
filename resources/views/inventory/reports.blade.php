@@ -8,20 +8,20 @@
     <div class="page-heading">
         <div>
             <span class="eyebrow">INVENTORY · READ ONLY REPORTS</span>
-            <h1>इन्वेंटरी रिपोर्ट</h1>
-            <p>स्टॉक, खरीद, वापसी और समायोजन का रिकॉर्ड देखें। यहाँ कोई रिकॉर्ड बदला या पोस्ट नहीं होता।</p>
+            <h1>माल का हिसाब</h1>
+            <p>दुकान के माल की स्थिति, आवक-जावक और वापसी का हिसाब देखें। यहाँ कोई रिकॉर्ड बदला या स्टॉक में दर्ज नहीं होता।</p>
         </div>
         <a href="{{ route('inventory.stock') }}" class="btn btn-outline-secondary"><i class="ti ti-box-seam me-1"></i> स्टॉक प्रबंधन</a>
     </div>
 
     <nav class="inventory-report-navigation mb-3" aria-label="इन्वेंटरी रिपोर्ट">
-        <div class="inventory-report-groups" role="group" aria-label="रिपोर्ट का प्रकार">
-            <button type="button" class="btn btn-primary" data-report-group="stock" aria-pressed="true">माल की स्थिति</button>
-            <button type="button" class="btn btn-outline-secondary" data-report-group="attention" aria-pressed="false">ध्यान देने वाला माल</button>
-            <button type="button" class="btn btn-outline-secondary" data-report-group="transactions" aria-pressed="false">माल का लेन-देन</button>
-            <button type="button" class="btn btn-outline-secondary" data-report-group="returns" aria-pressed="false">वापसी और सुधार</button>
+        <div class="inventory-report-groups" role="group" aria-label="आप कौन-सा हिसाब देखना चाहते हैं?">
+            <button type="button" class="btn btn-primary" data-report-group="stock" aria-pressed="true">दुकान में कितना माल है?</button>
+            <button type="button" class="btn btn-outline-secondary" data-report-group="attention" aria-pressed="false">किस माल पर ध्यान देना है?</button>
+            <button type="button" class="btn btn-outline-secondary" data-report-group="transactions" aria-pressed="false">माल कब आया और कब निकला?</button>
+            <button type="button" class="btn btn-outline-secondary" data-report-group="returns" aria-pressed="false">कितना माल वापस या खराब हुआ?</button>
         </div>
-        <div class="inventory-report-options" role="group" aria-label="चुने हुए रिपोर्ट विकल्प">
+        <div class="inventory-report-options" role="group" aria-label="चुने हुए हिसाब के विकल्प">
             <button type="button" class="btn btn-primary" data-report="product-stock" data-report-group-item="stock" aria-pressed="true">उत्पाद और स्टॉक</button>
             <button type="button" class="btn btn-outline-secondary" data-report="batches" data-report-group-item="stock" aria-pressed="false">बैच का स्टॉक</button>
             <button type="button" class="btn btn-outline-secondary" data-report="low-stock" data-report-group-item="attention" aria-pressed="false" hidden>कम स्टॉक</button>
