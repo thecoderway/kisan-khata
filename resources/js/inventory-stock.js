@@ -27,7 +27,7 @@ if (root) {
         const rightAligned = new Set(rightAlignedColumns);
         const labelledRows = rows.map(row => {
             let column = 0;
-            return row.replace(/<td(?=[\\s>])/g, () => {
+            return row.replace(/<td(?=[\s>])/g, () => {
                 const label = esc(headers[column++] || '');
                 return '<td data-label="'+label+'"';
             });
