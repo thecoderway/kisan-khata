@@ -41,9 +41,9 @@ if (root) {
         return items.map(doc => {
             const date = kind === 'purchase' ? doc.purchase_date : doc.stock_date;
             const actions = '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-view="'+doc.id+'" data-kind="'+kind+'">देखें</button>' + (canManage && doc.status === 'draft'
-                ? '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-edit="'+doc.id+'" data-kind="'+kind+'">संपादित</button><button class="btn btn-sm btn-primary" data-doc-post="'+doc.id+'" data-kind="'+kind+'">Post करें</button>'
+                ? '<button class="btn btn-sm btn-outline-secondary me-1" data-doc-edit="'+doc.id+'" data-kind="'+kind+'">संपादित</button><button class="btn btn-sm btn-primary" data-doc-post="'+doc.id+'" data-kind="'+kind+'">स्टॉक में दर्ज करें</button>'
                 : '');
-            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td>'+(kind==='purchase'?'<td>'+esc(doc.supplier?.name || '—')+'</td>':'')+'<td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td>'+(kind==='purchase'?'<td class="text-end">'+money(doc.invoice_total)+'</td>':'')+'<td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(date)+'</td>'+(kind==='purchase'?'<td>'+esc(doc.supplier?.name || '—')+'</td>':'')+'<td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'स्टॉक में दर्ज':'अभी पोस्ट नहीं हुआ')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td>'+(kind==='purchase'?'<td class="text-end">'+money(doc.invoice_total)+'</td>':'')+'<td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
         });
     }
 
@@ -145,7 +145,7 @@ if (root) {
         const payload = await call('/reconciliation?mismatches_only='+(onlyMismatches?'1':'0')+'&pageSize=100');
         const rows = (payload.data || []).map(row => '<tr><td>'+esc(row.product_name)+'</td><td>'+esc(row.batch_code || '—')+'</td><td class="text-end">'+esc(row.projected_quantity)+'</td><td class="text-end">'+esc(row.ledger_quantity)+'</td><td class="text-end">'+esc(row.difference)+'</td><td>'+(row.is_reconciled?'<span class="text-success">मिला हुआ</span>':'<span class="text-danger">अंतर</span>')+'</td></tr>');
         const mismatchCount = payload.meta?.mismatches ?? 0;
-        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','Ledger मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।',[2,3,4]);
+        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','स्टॉक हिसाब में मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।',[2,3,4]);
     }
 
     async function loadSettings() {
@@ -163,9 +163,9 @@ if (root) {
         const rows = (payload.data || []).map(doc => {
             const actions = '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-adjustment-view="'+doc.id+'">देखें</button>' +
                 (canManage && doc.status === 'draft'
-                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-adjustment-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-adjustment-post="'+doc.id+'">Post करें</button>'
+                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-adjustment-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-adjustment-post="'+doc.id+'">स्टॉक में दर्ज करें</button>'
                     : '');
-            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.adjustment_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.reason)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.adjustment_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'स्टॉक में दर्ज':'अभी पोस्ट नहीं हुआ')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.reason)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
         });
         panel.querySelector('[data-stock-adjustments]').innerHTML = table(
             ['दस्तावेज़ नंबर','तारीख','स्थिति','आइटम','कारण','बनाने वाले','कार्रवाई'],
@@ -210,14 +210,14 @@ if (root) {
         const rows = (payload.data || []).map(doc => {
             const actions = '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-writeoff-view="'+doc.id+'">देखें</button>' +
                 (canManage && doc.status === 'draft'
-                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-writeoff-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-writeoff-post="'+doc.id+'">Post करें</button>'
+                    ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-writeoff-edit="'+doc.id+'">संपादित</button><button type="button" class="btn btn-sm btn-primary" data-writeoff-post="'+doc.id+'">स्टॉक में दर्ज करें</button>'
                     : '');
-            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.write_off_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
+            return '<tr><td><strong>'+esc(doc.document_number)+'</strong></td><td>'+esc(doc.write_off_date)+'</td><td><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'स्टॉक में दर्ज':'अभी पोस्ट नहीं हुआ')+'</span></td><td class="text-end">'+esc(doc.items_count)+'</td><td>'+esc(doc.created_by?.name || '—')+'</td><td class="text-end">'+actions+'</td></tr>';
         });
         panel.querySelector('[data-stock-write-offs]').innerHTML = table(
             ['दस्तावेज़ नंबर','तारीख','स्थिति','आइटम','बनाने वाले','कार्रवाई'],
             rows,
-            'अभी कोई डैमेज / एक्सपायरी Write-off नहीं है।',
+            'अभी कोई खराब / समाप्त माल नहीं है।',
             [3,5],
         );
     }
@@ -229,14 +229,14 @@ if (root) {
         const selectedBatchId = Number(item.batch_id || item.batch?.id || 0);
         const batchOptions = batches.map(batch => '<option value="'+batch.id+'" '+(Number(batch.id)===selectedBatchId?'selected':'')+'>'+esc(batch.batch_code || ('बैच #'+batch.id))+' · बचा '+esc(batch.remaining_qty)+' · समाप्ति '+esc(batch.expiry_date || 'नहीं')+'</option>').join('');
         return '<div class="border rounded p-3 mb-3" data-writeoff-item>' +
-            '<div class="d-flex justify-content-between align-items-center mb-3"><strong>Write-off आइटम</strong><button type="button" class="btn btn-sm btn-outline-danger" data-writeoff-item-remove>हटाएँ</button></div>' +
+            '<div class="d-flex justify-content-between align-items-center mb-3"><strong>खराब / समाप्त माल का विवरण</strong><button type="button" class="btn btn-sm btn-outline-danger" data-writeoff-item-remove>हटाएँ</button></div>' +
             '<div class="row g-3">' +
             '<div class="col-md-6"><label class="form-label">उत्पाद *</label><select class="form-select" name="product_id" required><option value="">उत्पाद चुनें</option>'+productOptions+'</select></div>' +
             '<div class="col-md-6"><label class="form-label">बैच *</label><select class="form-select" name="batch_id" required><option value="">पहले उत्पाद चुनें</option>'+batchOptions+'</select></div>' +
             '<div class="col-md-4"><label class="form-label">कार्रवाई *</label><select class="form-select" name="write_off_type" required><option value="damage" '+(item.write_off_type==='expiry'?'':'selected')+'>डैमेज / खराब</option><option value="expiry" '+(item.write_off_type==='expiry'?'selected':'')+'>एक्सपायरी</option></select></div>' +
             '<div class="col-md-4"><label class="form-label">मात्रा *</label><input class="form-control" name="quantity" type="number" min="0.001" step="0.001" required value="'+esc(item.quantity || '')+'"></div>' +
             '<div class="col-md-4"><label class="form-label">कारण *</label><input class="form-control" name="reason" minlength="3" maxlength="1000" required value="'+esc(item.reason || '')+'" placeholder="जैसे: पैक फट गया"></div>' +
-            '</div><div class="form-hint mt-2">चुने गए बैच में पर्याप्त बचा स्टॉक होना चाहिए। एक्सपायरी Write-off के लिए बैच की समाप्ति तारीख निकल चुकी होनी चाहिए।</div></div>';
+            '</div><div class="form-hint mt-2">चुने गए बैच में पर्याप्त बचा स्टॉक होना चाहिए। एक्सपायरी में खराब माल के लिए बैच की समाप्ति तारीख निकल चुकी होनी चाहिए।</div></div>';
     }
 
     async function writeOffForm(doc = null) {
@@ -256,22 +256,22 @@ if (root) {
         for (const item of items) itemHtml.push(await writeOffItemMarkup(item));
         stockSaveButton?.classList.remove('d-none');
         stockSaveButton?.setAttribute('form', 'inventory-writeoff-form');
-        stockSaveButton.textContent = 'Draft सेव करें';
+        stockSaveButton.textContent = 'अभी सेव करें';
         drawerContent.innerHTML = '<form id="inventory-writeoff-form" class="d-grid gap-3">' +
-            '<div><label class="form-label">Write-off तारीख *</label><input class="form-control" type="date" name="write_off_date" required value="'+esc(doc?.write_off_date || today())+'"></div>' +
+            '<div><label class="form-label">खराब / समाप्त माल की तारीख *</label><input class="form-control" type="date" name="write_off_date" required value="'+esc(doc?.write_off_date || today())+'"></div>' +
             '<div><label class="form-label">आइटम *</label><div data-writeoff-items>'+itemHtml.join('')+'</div><button type="button" class="btn btn-outline-secondary" data-writeoff-item-add><i class="ti ti-plus me-1"></i> एक और आइटम जोड़ें</button></div>' +
             '<div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2" maxlength="5000">'+esc(doc?.notes || '')+'</textarea></div>' +
-            '<div class="alert alert-info mb-0">Draft सेव करने से स्टॉक नहीं बदलेगा। Post करने पर डैमेज या एक्सपायरी की मात्रा चुने हुए बैच से घटेगी। ग्राहक का बकाया और Financial Ledger प्रभावित नहीं होंगे।</div></form>';
-        open(doc ? 'डैमेज / एक्सपायरी Write-off संपादित करें' : 'नया डैमेज / एक्सपायरी Write-off');
+            '<div class="alert alert-info mb-0">अभी सेव करने से स्टॉक नहीं बदलेगा। स्टॉक में दर्ज करने पर खराब या समाप्त माल की मात्रा चुने हुए बैच से घटेगी। ग्राहक का बकाया और Financial Ledger प्रभावित नहीं होंगे।</div></form>';
+        open(doc ? 'खराब / समाप्त माल संपादित करें' : 'नया खराब / समाप्त माल');
     }
 
     async function showWriteOff(doc) {
         stockSaveButton?.classList.add('d-none');
         const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.batch?.batch_code || ('बैच #'+item.batch?.id || '—'))+'</td><td>'+esc(item.write_off_type==='damage'?'डैमेज':'एक्सपायरी')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td>'+esc(item.reason)+'</td></tr>');
-        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></div>' +
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'स्टॉक में दर्ज':'अभी पोस्ट नहीं हुआ')+'</span></div>' +
             '<div><div class="text-secondary small">तारीख</div><strong>'+esc(doc.write_off_date)+'</strong></div>' +
             table(['उत्पाद','बैच','प्रकार','मात्रा','कारण'],rows,'कोई आइटम नहीं है।',[3]) +
-            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · स्टॉक में दर्ज करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
         open('डैमेज / एक्सपायरी विवरण');
     }
 
@@ -315,13 +315,13 @@ if (root) {
         for (const item of items) itemHtml.push(await adjustmentItemMarkup(item));
         stockSaveButton?.classList.remove('d-none');
         stockSaveButton?.setAttribute('form', 'inventory-adjustment-form');
-        stockSaveButton.textContent = 'Draft सेव करें';
+        stockSaveButton.textContent = 'अभी सेव करें';
         drawerContent.innerHTML = '<form id="inventory-adjustment-form" class="d-grid gap-3">' +
             '<div class="row g-3"><div class="col-md-6"><label class="form-label">एडजस्टमेंट तारीख *</label><input class="form-control" type="date" name="adjustment_date" required value="'+esc(doc?.adjustment_date || today())+'"></div>' +
             '<div class="col-md-6"><label class="form-label">कारण *</label><input class="form-control" name="reason" maxlength="1000" minlength="3" required value="'+esc(doc?.reason || '')+'" placeholder="जैसे: भौतिक स्टॉक मिलान"></div></div>' +
             '<div><label class="form-label">आइटम *</label><div data-adjustment-items>'+itemHtml.join('')+'</div><button type="button" class="btn btn-outline-secondary" data-adjustment-item-add><i class="ti ti-plus me-1"></i> एक और आइटम जोड़ें</button></div>' +
             '<div><label class="form-label">टिप्पणी</label><textarea class="form-control" name="notes" rows="2" maxlength="5000">'+esc(doc?.notes || '')+'</textarea></div>' +
-            '<div class="alert alert-info mb-0">Draft सेव करने से स्टॉक नहीं बदलेगा। Post करने पर स्टॉक हिसाब में स्थायी आवक/जावक दर्ज होगी।</div></form>';
+            '<div class="alert alert-info mb-0">अभी सेव करने से स्टॉक नहीं बदलेगा। स्टॉक में दर्ज करने पर स्टॉक हिसाब में स्थायी आवक/जावक दर्ज होगी।</div></form>';
         drawerContent.querySelectorAll('[data-adjustment-item]').forEach(row => {
             const isNew = row.querySelector('[name="batch_mode"]').value === 'new_batch';
             row.querySelector('[name="batch_id"]').required = !isNew;
@@ -334,10 +334,10 @@ if (root) {
     async function showAdjustment(doc) {
         stockSaveButton?.classList.add('d-none');
         const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.adjustment_type === 'adjustment_in' ? 'स्टॉक बढ़ाएँ (+)' : 'स्टॉक घटाएँ (−)')+'</td><td>'+esc(item.batch?.batch_code || item.batch_code || '—')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td class="text-end">'+(item.batch?.unit_cost != null ? money(item.batch.unit_cost) : (item.unit_cost != null ? money(item.unit_cost) : '—'))+'</td></tr>');
-        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'Posted':'Draft')+'</span></div>' +
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between"><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div><span class="badge '+(doc.status==='posted'?'bg-success-lt':'bg-warning-lt')+'">'+(doc.status==='posted'?'स्टॉक में दर्ज':'अभी पोस्ट नहीं हुआ')+'</span></div>' +
             '<div class="row g-2"><div class="col-6"><div class="text-secondary small">तारीख</div><strong>'+esc(doc.adjustment_date)+'</strong></div><div class="col-6"><div class="text-secondary small">कारण</div><strong>'+esc(doc.reason)+'</strong></div></div>' +
             table(['उत्पाद','प्रकार','बैच','मात्रा','इकाई लागत'],rows,'कोई आइटम नहीं है।',[3,4]) +
-            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+            '<div><div class="text-secondary small">टिप्पणी</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · स्टॉक में दर्ज करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
         open('स्टॉक एडजस्टमेंट विवरण');
     }
 
@@ -463,9 +463,9 @@ if (root) {
                 const payload = await call('/adjustments/'+edit.dataset.adjustmentEdit);
                 await adjustmentForm(payload.data);
             } else if (post) {
-                if (!window.confirm('Post करने के बाद यह एडजस्टमेंट बदला नहीं जा सकेगा और स्टॉक अपडेट होगा। क्या आगे बढ़ें?')) return;
+                if (!window.confirm('स्टॉक में दर्ज करने के बाद मात्रा का यह सुधार बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
                 await call('/adjustments/'+post.dataset.adjustmentPost+'/post', {method:'POST', body:'{}'});
-                notify('स्टॉक एडजस्टमेंट Post हो गया।');
+                notify('स्टॉक की मात्रा में सुधार दर्ज हो गया।');
                 await loadAdjustments();
             }
         } catch (error) { notify(error.message, true); }
@@ -487,9 +487,9 @@ if (root) {
                 const payload = await call('/write-offs/'+edit.dataset.writeoffEdit);
                 await writeOffForm(payload.data);
             } else if (post) {
-                if (!window.confirm('Post करने के बाद यह Write-off बदला नहीं जा सकेगा और चुने हुए बैच से स्टॉक घटेगा। क्या आगे बढ़ें?')) return;
+                if (!window.confirm('खराब या समाप्त माल स्टॉक में दर्ज करने के बाद बदला नहीं जा सकेगा और चुने हुए बैच की मात्रा घटेगी। क्या आगे बढ़ें?')) return;
                 await call('/write-offs/'+post.dataset.writeoffPost+'/post', {method:'POST', body:'{}'});
-                notify('डैमेज / एक्सपायरी Write-off Post हो गया।');
+                notify('खराब / समाप्त माल स्टॉक में दर्ज हो गया।');
                 await loadWriteOffs();
             }
         } catch (error) { notify(error.message, true); }
@@ -527,7 +527,7 @@ if (root) {
         const date = isPurchase ? doc.purchase_date : doc.stock_date;
         const rows = (doc.items || []).map(item => '<tr><td>'+esc(item.product?.name || '—')+'</td><td>'+esc(item.batch_code || '—')+'</td><td class="text-end">'+esc(item.quantity)+'</td><td class="text-end">'+money(item.unit_cost)+'</td>'+(isPurchase?'<td class="text-end">'+money(item.taxable_amount)+'</td><td class="text-end">'+money(item.cgst_amount)+'</td><td class="text-end">'+money(item.sgst_amount)+'</td><td class="text-end">'+money(item.igst_amount)+'</td>':'')+'<td>'+esc(item.expiry_date || '—')+'</td></tr>');
         stockSaveButton?.classList.add('d-none');
-        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between align-items-start"><div><div class="text-secondary small">'+esc(dateLabel)+'</div><strong>'+esc(date || '—')+'</strong></div><span class="badge '+(doc.status === 'posted' ? 'bg-success-lt' : 'bg-warning-lt')+'">'+(doc.status === 'posted' ? 'Posted' : 'Draft')+'</span></div><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div>'+(isPurchase?'<div><div class="text-secondary small">सप्लायर</div><strong>'+esc(doc.supplier?.name || 'नहीं चुना')+'</strong></div><div class="row g-2"><div class="col-6"><div class="text-secondary small">ITC</div><strong>'+(doc.itc_eligible_snapshot ?? doc.itc_eligible ? 'Eligible' : 'Not eligible')+'</strong></div><div class="col-6"><div class="text-secondary small">Taxable Total</div><strong>'+money(doc.taxable_total)+'</strong></div><div class="col-4"><div class="text-secondary small">CGST</div><strong>'+money(doc.cgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">SGST</div><strong>'+money(doc.sgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">IGST</div><strong>'+money(doc.igst_total)+'</strong></div><div class="col-12"><div class="text-secondary small">Invoice Total</div><strong class="fs-2">'+money(doc.invoice_total)+'</strong></div></div>':'')+'<div class="table-responsive">'+table(isPurchase?['उत्पाद','बैच','मात्रा','बेस रेट','Taxable','CGST','SGST','IGST','समाप्ति']:['उत्पाद','बैच','मात्रा','इकाई लागत','समाप्ति'],rows,'इस दस्तावेज़ में कोई आइटम नहीं है।',isPurchase?[2,3,4,5,6,7]:[2,3])+'</div><div><div class="text-secondary small">नोट</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · Post करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
+        drawerContent.innerHTML = '<div class="d-grid gap-3"><div class="d-flex justify-content-between align-items-start"><div><div class="text-secondary small">'+esc(dateLabel)+'</div><strong>'+esc(date || '—')+'</strong></div><span class="badge '+(doc.status === 'posted' ? 'bg-success-lt' : 'bg-warning-lt')+'">'+(doc.status === 'posted' ? 'स्टॉक में दर्ज' : 'अधूरा')+'</span></div><div><div class="text-secondary small">दस्तावेज़ नंबर</div><strong>'+esc(doc.document_number)+'</strong></div>'+(isPurchase?'<div><div class="text-secondary small">सप्लायर</div><strong>'+esc(doc.supplier?.name || 'नहीं चुना')+'</strong></div><div class="row g-2"><div class="col-6"><div class="text-secondary small" >इनपुट टैक्स क्रेडिट</div><strong>'+(doc.itc_eligible_snapshot ?? doc.itc_eligible ? 'लागू' : 'लागू नहीं')+'</strong></div><div class="col-6"><div class="text-secondary small" >कर योग्य कुल</div><strong>'+money(doc.taxable_total)+'</strong></div><div class="col-4"><div class="text-secondary small">CGST</div><strong>'+money(doc.cgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">SGST</div><strong>'+money(doc.sgst_total)+'</strong></div><div class="col-4"><div class="text-secondary small">IGST</div><strong>'+money(doc.igst_total)+'</strong></div><div class="col-12"><div class="text-secondary small" >कुल बिल राशि</div><strong class="fs-2">'+money(doc.invoice_total)+'</strong></div></div>':'')+'<div class="table-responsive">'+table(isPurchase?['उत्पाद','बैच','मात्रा','बेस रेट','Taxable','CGST','SGST','IGST','समाप्ति']:['उत्पाद','बैच','मात्रा','इकाई लागत','समाप्ति'],rows,'इस दस्तावेज़ में कोई आइटम नहीं है।',isPurchase?[2,3,4,5,6,7]:[2,3])+'</div><div><div class="text-secondary small">नोट</div>'+esc(doc.notes || '—')+'</div><div class="text-secondary small">बनाने वाले: '+esc(doc.created_by?.name || '—')+' · स्टॉक में दर्ज करने वाले: '+esc(doc.posted_by?.name || '—')+'</div></div>';
         open((isPurchase ? 'खरीद' : 'ओपनिंग स्टॉक')+' विवरण');
     }
 
@@ -552,9 +552,9 @@ if (root) {
             }
             if(post) {
                 const kind = post.dataset.kind, type = kind==='purchase'?'purchases':'opening-stocks';
-                if(!window.confirm('इस दस्तावेज़ को Post करने के बाद बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
+                if(!window.confirm('स्टॉक में दर्ज करने के बाद यह दस्तावेज़ बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
                 await call('/'+type+'/'+post.dataset.docPost+'/post',{method:'POST',body:'{}'});
-                notify('दस्तावेज़ Post हो गया और स्टॉक अपडेट हो गया।');
+                notify('दस्तावेज़ स्टॉक में दर्ज हो गया।');
                 await loadDocuments(kind);
             }
             if(edit) {
@@ -708,7 +708,7 @@ if (root) {
                 const editing = Boolean(currentDocument);
                 await call('/write-offs'+(editing?'/'+currentDocument.id:''), {method:editing?'PUT':'POST', body:JSON.stringify(data)});
                 close();
-                notify(editing?'Write-off Draft अपडेट हो गया।':'Write-off Draft सेव हो गया।');
+                notify(editing?'खराब / समाप्त माल का अधूरा रिकॉर्ड अपडेट हो गया।':'खराब / समाप्त माल का रिकॉर्ड अभी सेव हो गया है।');
                 currentDocument = null;
                 await loadWriteOffs();
             } catch (error) { notify(error.message, true); }
@@ -748,7 +748,7 @@ if (root) {
                 const editing = Boolean(currentDocument);
                 await call('/adjustments'+(editing?'/'+currentDocument.id:''), {method:editing?'PUT':'POST', body:JSON.stringify(data)});
                 close();
-                notify(editing?'स्टॉक एडजस्टमेंट Draft अपडेट हो गया।':'स्टॉक एडजस्टमेंट Draft सेव हो गया।');
+                notify(editing?'स्टॉक मात्रा सुधार का अधूरा रिकॉर्ड अपडेट हो गया।':'स्टॉक मात्रा सुधार का रिकॉर्ड अभी सेव हो गया है।');
                 currentDocument = null;
                 await loadAdjustments();
             } catch (error) { notify(error.message, true); }
@@ -786,7 +786,7 @@ if (root) {
             const editing=Boolean(currentDocument);
             await call('/'+type+(editing?'/'+currentDocument.id:''),{method:editing?'PUT':'POST',body:JSON.stringify(data)});
             close();
-            notify(editing?'Draft अपडेट हो गया।':'Draft सेव हो गया।');
+            notify(editing?'अधूरा दस्तावेज़ अपडेट हो गया।':'दस्तावेज़ अभी सेव हो गया है।');
             await loadDocuments(currentKind);
         } catch(error) { notify(error.message,true); }
         finally { if(button) button.disabled=false; }

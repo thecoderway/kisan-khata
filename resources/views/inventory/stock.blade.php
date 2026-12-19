@@ -48,51 +48,51 @@
 
     <section class="content-card d-none" data-stock-panel="purchases">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">Draft खरीद को Post करने पर ही स्टॉक बढ़ेगा।</p></div>
+            <div><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">खरीद को स्टॉक में दर्ज करने पर ही उपलब्ध मात्रा बढ़ेगी।</p></div>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
                 <button class="btn btn-primary" type="button" data-stock-create="purchase"><i class="ti ti-plus me-1"></i> नई खरीद</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
+        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">सूची ताज़ा करें</button></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="adjustments">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><h2 class="h3 mb-0">मैनुअल स्टॉक एडजस्टमेंट</h2><p class="text-secondary mb-0 small">भौतिक स्टॉक मिलान के लिए मात्रा बढ़ाएँ या घटाएँ। हर बदलाव का कारण दर्ज होगा।</p></div>
+            <div><h2 class="h3 mb-0">स्टॉक में मात्रा सुधार</h2><p class="text-secondary mb-0 small">भौतिक स्टॉक मिलान के लिए मात्रा बढ़ाएँ या घटाएँ। हर बदलाव का कारण दर्ज होगा।</p></div>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-primary" type="button" data-adjustment-create><i class="ti ti-plus me-1"></i> नया एडजस्टमेंट</button>
+                <button class="btn btn-primary" type="button" data-adjustment-create><i class="ti ti-plus me-1"></i> मात्रा में सुधार दर्ज करें</button>
             @endcan
         </div>
         <div class="p-3 d-flex flex-wrap gap-2">
-            <select class="form-select" style="max-width:180px" data-adjustment-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
-            <button class="btn btn-outline-secondary" type="button" data-adjustment-refresh><i class="ti ti-refresh me-1"></i> रीफ्रेश</button>
+            <select class="form-select" style="max-width:180px" data-adjustment-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
+            <button class="btn btn-outline-secondary" type="button" data-adjustment-refresh><i class="ti ti-refresh me-1"></i> सूची ताज़ा करें</button>
         </div>
         <div class="table-responsive" data-stock-adjustments></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="write-offs">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><h2 class="h3 mb-0">डैमेज / एक्सपायरी रजिस्टर</h2><p class="text-secondary mb-0 small">खराब या समाप्त माल को चुने हुए बैच से अलग दर्ज करें। Post होने पर स्टॉक घटेगा।</p></div>
+            <div><h2 class="h3 mb-0">खराब / समाप्त माल का रिकॉर्ड</h2><p class="text-secondary mb-0 small">खराब या समाप्त माल को चुने हुए बैच से अलग दर्ज करें। स्टॉक में दर्ज करने पर उपलब्ध मात्रा घटेगी।</p></div>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-primary" type="button" data-writeoff-create><i class="ti ti-plus me-1"></i> नया Write-off</button>
+                <button class="btn btn-primary" type="button" data-writeoff-create><i class="ti ti-plus me-1"></i> खराब / समाप्त माल दर्ज करें</button>
             @endcan
         </div>
         <div class="p-3 d-flex flex-wrap gap-2">
-            <select class="form-select" style="max-width:180px" data-writeoff-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
-            <button class="btn btn-outline-secondary" type="button" data-writeoff-refresh><i class="ti ti-refresh me-1"></i> रीफ्रेश</button>
+            <select class="form-select" style="max-width:180px" data-writeoff-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
+            <button class="btn btn-outline-secondary" type="button" data-writeoff-refresh><i class="ti ti-refresh me-1"></i> सूची ताज़ा करें</button>
         </div>
         <div class="table-responsive" data-stock-write-offs></div>
     </section>
 
     <section class="content-card d-none" data-stock-panel="opening">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><h2 class="h3 mb-0">ओपनिंग स्टॉक रजिस्टर</h2><p class="text-secondary mb-0 small">हर Product-Batch का Opening Stock केवल एक बार दर्ज करें।</p></div>
+            <div><h2 class="h3 mb-0">शुरुआती स्टॉक का रिकॉर्ड</h2><p class="text-secondary mb-0 small">हर उत्पाद के बैच का शुरुआती स्टॉक केवल एक बार दर्ज करें।</p></div>
             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-primary" type="button" data-stock-create="opening"><i class="ti ti-plus me-1"></i> ओपनिंग स्टॉक दर्ज करें</button>
+                <button class="btn btn-primary" type="button" data-stock-create="opening"><i class="ti ti-plus me-1"></i> शुरुआती स्टॉक दर्ज करें</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
+        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select><button class="btn btn-outline-secondary" data-stock-refresh type="button">सूची ताज़ा करें</button></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
 
@@ -115,8 +115,8 @@
             @endcan
         </div>
         <div class="p-3 d-flex flex-wrap gap-2">
-            <select class="form-select" style="max-width:180px" data-supplier-return-status><option value="all">सभी स्थितियाँ</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
-            <button class="btn btn-outline-secondary" type="button" data-supplier-return-refresh><i class="ti ti-refresh me-1"></i> रीफ्रेश</button>
+            <select class="form-select" style="max-width:180px" data-supplier-return-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
+            <button class="btn btn-outline-secondary" type="button" data-supplier-return-refresh><i class="ti ti-refresh me-1"></i> सूची ताज़ा करें</button>
         </div>
         <div class="table-responsive" data-supplier-return-table></div>
     </section>
@@ -150,7 +150,7 @@
 
     <section class="content-card d-none" data-stock-panel="movements">
         <div class="content-card-header"><h2 class="h3 mb-0">अपरिवर्तनीय स्टॉक हिसाब</h2></div>
-        <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"><button class="btn btn-outline-secondary" data-stock-refresh type="button">रीफ्रेश</button></div>
+        <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"><button class="btn btn-outline-secondary" data-stock-refresh type="button">सूची ताज़ा करें</button></div>
         <div class="table-responsive" data-stock-movements></div>
     </section>
 
@@ -196,7 +196,7 @@
     <div data-inventory-drawer-content></div>
     <x-slot:footer>
         <button type="button" class="btn btn-outline-secondary" data-drawer-close>बंद करें</button>
-        <button type="submit" form="inventory-stock-document-form" class="btn btn-primary" data-stock-save>Draft सेव करें</button>
+        <button type="submit" form="inventory-stock-document-form" class="btn btn-primary" data-stock-save>अभी सेव करें</button>
     </x-slot:footer>
 </x-ui.action-drawer>
 @endpush
