@@ -25,8 +25,15 @@ if (root) {
 
     function table(headers, rows, empty = 'कोई रिकॉर्ड नहीं मिला।', rightAlignedColumns = []) {
         const rightAligned = new Set(rightAlignedColumns);
+        const labelledRows = rows.map(row => {
+            let column = 0;
+            return row.replace(/<td(?=[\\s>])/g, () => {
+                const label = esc(headers[column++] || '');
+                return '<td data-label="'+label+'"';
+            });
+        });
         return rows.length
-            ? '<table class="table table-vcenter card-table"><thead><tr>' + headers.map((label, index)=>'<th'+(rightAligned.has(index)?' class="text-end"':'')+'>'+label+'</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</table>'
+            ? '<div class="inventory-stock-table"><table class="table table-vcenter card-table"><thead><tr>' + headers.map((label, index)=>'<th'+(rightAligned.has(index)?' class="text-end"':'')+'>'+label+'</th>').join('') + '</tr></thead><tbody>' + labelledRows.join('') + '</tbody></table></div>'
             : '<div class="p-4 text-secondary">' + empty + '</div>';
     }
 
@@ -408,10 +415,36 @@ if (root) {
         await documentForm(kind);
     }
 
-    root.querySelectorAll('[data-stock-tab]').forEach(button => button.addEventListener('click', () => {
-        root.querySelectorAll('[data-stock-tab]').forEach(x=>{x.classList.toggle('btn-primary',x===button);x.classList.toggle('btn-outline-secondary',x!==button);});
-        root.querySelectorAll('[data-stock-panel]').forEach(x=>x.classList.toggle('d-none',x.dataset.stockPanel!==button.dataset.stockTab));
-        refresh(button.dataset.stockTab);
+    function activateStockSection(section) {
+        const button = root.querySelector('[data-stock-section="'+section+'"]');
+        if (!button || button.hidden) return;
+        root.querySelectorAll('[data-stock-section]').forEach(item => {
+            const active = item === button;
+            item.classList.toggle('btn-primary', active);
+            item.classList.toggle('btn-outline-secondary', !active);
+            item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.stockPanel !== section));
+        refresh(section);
+    }
+
+    root.querySelectorAll('[data-stock-group]').forEach(button => button.addEventListener('click', () => {
+        const group = button.dataset.stockGroup;
+        root.querySelectorAll('[data-stock-group]').forEach(item => {
+            const active = item === button;
+            item.classList.toggle('btn-primary', active);
+            item.classList.toggle('btn-outline-secondary', !active);
+            item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        root.querySelectorAll('[data-stock-group-item]').forEach(item => {
+            item.hidden = item.dataset.stockGroupItem !== group;
+        });
+        const firstSection = root.querySelector('[data-stock-group-item="'+group+'"]');
+        if (firstSection) activateStockSection(firstSection.dataset.stockSection);
+    }));
+
+    root.querySelectorAll('[data-stock-section]').forEach(button => button.addEventListener('click', () => {
+        activateStockSection(button.dataset.stockSection);
     }));
     root.querySelectorAll('[data-stock-create]').forEach(button => button.addEventListener('click', () => createDocument(button.dataset.stockCreate).catch(e=>notify(e.message,true))));
 
