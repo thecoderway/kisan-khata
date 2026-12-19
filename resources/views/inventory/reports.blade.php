@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'इन्वेंटरी रिपोर्ट')
-@section('page-title', 'इन्वेंटरी रिपोर्ट')
+@section('title', 'माल का हिसाब')
+@section('page-title', 'माल का हिसाब')
 
 @section('content')
 <div data-inventory-reports data-api-base="{{ url('/api/v1/inventory/reports') }}">
