@@ -84,13 +84,6 @@ class InventoryStockApiTest extends TestCase
             $this->receive($product, $owner, 'LOT-SUM-02', '0.456', null, 902);
             $this->receive($product, $owner, 'LOT-SUM-EXPIRED', '50.000', '2026-12-06', 903);
 
-            $unbatchedProduct = Product::query()->create([
-                'name' => 'बिना बैच वाला उत्पाद',
-                'unit_id' => $product->unit_id,
-                'selling_price' => '100.00',
-                'minimum_stock_qty' => '2',
-                'expiry_applicable' => true,
-            ]);
             Sanctum::actingAs($owner, ['app']);
 
             $this->getJson('/api/v1/inventory/product-stock-summary')
@@ -112,6 +105,13 @@ class InventoryStockApiTest extends TestCase
             [, $owner, $product] = $this->shopAndProduct('5');
             $this->receive($product, $owner, 'LOT-FILTER-ACTIVE', '4.000', '2026-12-20', 951);
             $this->receive($product, $owner, 'LOT-FILTER-EXPIRED', '2.000', '2026-12-06', 952);
+            Product::query()->create([
+                'name' => 'बिना बैच वाला उत्पाद',
+                'unit_id' => $product->unit_id,
+                'selling_price' => '100.00',
+                'minimum_stock_qty' => '2',
+                'expiry_applicable' => true,
+            ]);
             Sanctum::actingAs($owner, ['app']);
 
             $this->getJson('/api/v1/inventory/product-stock-summary?expiry=active&availability=available')
@@ -138,7 +138,7 @@ class InventoryStockApiTest extends TestCase
             $this->getJson('/api/v1/inventory/product-stock-summary?expiry=active&availability=all_products')
                 ->assertOk()
                 ->assertJsonCount(2, 'data')
-                ->assertJsonPath('data.1.available_quantity', '0.000');
+                ->assertJsonFragment(['product_name' => 'बिना बैच वाला उत्पाद', 'available_quantity' => '0.000']);
         } finally {
             Carbon::setTestNow();
         }
