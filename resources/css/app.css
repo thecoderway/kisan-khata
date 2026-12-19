@@ -1643,3 +1643,9 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     [data-stock-panel] .content-card-header { align-items:stretch !important; }
     [data-stock-panel] .content-card-header .inventory-stock-filter-toggle { width:100%; min-height:46px; justify-content:center; }
 }
+/* Ensure collapsed stock filters stay hidden on mobile despite grid layout rules. */
+@media(max-width:767px) {
+    [data-inventory-stock] .content-card > .p-3.d-flex.d-none {
+        display:none !important;
+    }
+}
