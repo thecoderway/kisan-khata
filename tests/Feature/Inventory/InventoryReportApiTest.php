@@ -144,6 +144,7 @@ class InventoryReportApiTest extends TestCase
             $this->postJson($endpoint, [])->assertStatus(405);
         }
     }
+
     public function test_inventory_reports_workspace_uses_shopkeeper_friendly_groups_and_keeps_all_reports(): void
     {
         [, $owner] = $this->context();
@@ -168,5 +169,4 @@ class InventoryReportApiTest extends TestCase
             ->assertSee('खराब / समाप्त माल')
             ->assertSee('और फ़िल्टर');
     }
-
 }
