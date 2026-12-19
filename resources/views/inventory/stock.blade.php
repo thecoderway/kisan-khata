@@ -129,22 +129,23 @@
         <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
         <div class="inventory-stock-filters p-3">
             <div>
-                <label class="form-label" for="stock-batch-expiry">समाप्ति की स्थिति</label>
+                <label class="form-label" for="stock-batch-expiry">बैच की एक्सपायरी तारीख</label>
                 <select class="form-select" id="stock-batch-expiry" data-batch-expiry>
                     <option value="active">अभी इस्तेमाल योग्य बैच</option>
                     <option value="expiring">अगले 30 दिनों में समाप्त होने वाले</option>
                     <option value="expired">समाप्त हो चुके बैच</option>
                     <option value="all">सभी बैच</option>
                 </select>
-                <div class="form-hint">इससे तय होगा कि किस अवधि वाले बैच दिखें।</div>
+                <div class="form-hint">यह फ़िल्टर बैच पर लिखी एक्सपायरी तारीख के अनुसार माल दिखाता है, माल खत्म होने के अनुसार नहीं।</div>
             </div>
             <div>
                 <label class="form-label" for="stock-batch-availability">स्टॉक की स्थिति</label>
                 <select class="form-select" id="stock-batch-availability" data-batch-availability>
                     <option value="available">जिनमें मात्रा बाकी है</option>
                     <option value="all">सभी बैच (खाली बैच सहित)</option>
+                    <option value="all_products">सभी उत्पाद (बिना बैच वाले भी)</option>
                 </select>
-                <div class="form-hint">खाली बैच देखने हों तो दूसरा विकल्प चुनें।</div>
+                <div class="form-hint">तीसरा विकल्प उन उत्पादों को भी दिखाएगा जिनका कोई बैच दर्ज नहीं है।</div>
             </div>
             <div class="inventory-stock-filter-action"><button class="btn btn-outline-secondary" data-stock-refresh type="button"><i class="ti ti-refresh me-1"></i> सूची अपडेट करें</button></div>
         </div>
