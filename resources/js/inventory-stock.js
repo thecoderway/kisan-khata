@@ -460,7 +460,6 @@ if (root) {
     root.querySelectorAll('[data-stock-create]').forEach(button => button.addEventListener('click', () => createDocument(button.dataset.stockCreate).catch(e=>notify(e.message,true))));
 
     root.querySelector('[data-adjustment-create]')?.addEventListener('click', () => adjustmentForm().catch(error => notify(error.message, true)));
-    root.querySelector('[data-adjustment-refresh]')?.addEventListener('click', () => loadAdjustments().catch(error => notify(error.message, true)));
     root.querySelector('[data-adjustment-status]')?.addEventListener('change', () => loadAdjustments().catch(error => notify(error.message, true)));
     root.querySelector('[data-stock-panel="adjustments"]')?.addEventListener('click', async event => {
         const view = event.target.closest('[data-adjustment-view]');
@@ -484,7 +483,6 @@ if (root) {
 
 
     root.querySelector('[data-writeoff-create]')?.addEventListener('click', () => writeOffForm().catch(error => notify(error.message, true)));
-    root.querySelector('[data-writeoff-refresh]')?.addEventListener('click', () => loadWriteOffs().catch(error => notify(error.message, true)));
     root.querySelector('[data-writeoff-status]')?.addEventListener('change', () => loadWriteOffs().catch(error => notify(error.message, true)));
     root.querySelector('[data-stock-panel="write-offs"]')?.addEventListener('click', async event => {
         const view = event.target.closest('[data-writeoff-view]');
@@ -505,8 +503,6 @@ if (root) {
             }
         } catch (error) { notify(error.message, true); }
     });
-
-    root.querySelectorAll('[data-stock-refresh]').forEach(button => button.addEventListener('click', () => refresh()));
     root.querySelector('[data-supplier-add]')?.addEventListener('click', () => supplierForm());
     root.querySelector('[data-supplier-search]')?.addEventListener('input', () => { window.clearTimeout(productSearchTimer); productSearchTimer = window.setTimeout(() => loadSuppliers().catch(e=>notify(e.message,true)),250); });
     root.querySelector('[data-supplier-status]')?.addEventListener('change', () => loadSuppliers().catch(e=>notify(e.message,true)));
