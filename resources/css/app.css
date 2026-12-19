@@ -1517,6 +1517,8 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 .inventory-stock-sections { min-height:52px; align-items:center; padding:10px 12px; border:1px solid #e5eaf0; border-radius:12px; background:#f8fafc; }
 .inventory-stock-groups .btn,
 .inventory-stock-sections .btn { min-height:44px; white-space:normal; }
+.inventory-stock-groups > .btn { flex:1 1 170px; }
+.inventory-stock-groups .btn-primary { box-shadow:0 0 0 1px var(--tblr-primary,#206bc4) inset; }
 .inventory-stock-table { width:100%; }
 .inventory-stock-table .table { margin:0; }
 .inventory-stock-table td { vertical-align:middle; }
@@ -1617,29 +1619,27 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     [data-inventory-reports] .content-card-header + .p-3 label { min-width:0 !important; max-width:none !important; width:100%; margin:0; }
 }
 
-/* Keep infrequent inventory tools visually secondary to the four main tasks. */
-.inventory-stock-other { position:relative; align-self:center; }
-.inventory-stock-other > summary {
-    display:inline-flex;
-    min-height:44px;
+/* Stock task navigation and collapsible per-list filters. */
+.inventory-stock-breadcrumb {
+    display:flex;
+    flex-wrap:wrap;
     align-items:center;
-    padding:8px 14px;
-    border:1px solid #dce2e9;
-    border-radius:8px;
-    color:var(--tblr-secondary,#626976);
+    gap:8px;
+    padding:10px 14px;
+    border:1px solid #e5eaf0;
+    border-radius:10px;
     background:var(--tblr-bg-surface,#fff);
-    cursor:pointer;
-    list-style:none;
+    color:var(--tblr-secondary,#626976);
+    font-size:14px;
 }
-.inventory-stock-other > summary::-webkit-details-marker { display:none; }
-.inventory-stock-other > summary::after { content:"⌄"; margin-left:8px; }
-.inventory-stock-other[open] > summary { border-color:var(--tblr-primary,#206bc4); }
-.inventory-stock-other__menu { padding-top:8px; }
-.inventory-stock-other__menu .btn { min-height:44px; white-space:normal; }
-[data-inventory-reports] details > summary { cursor:pointer; }
-[data-inventory-reports] details > summary::marker { color:var(--tblr-secondary,#626976); }
+.inventory-stock-breadcrumb strong { color:var(--tblr-body-color,#182433); font-weight:700; }
+.inventory-stock-breadcrumb i { color:#94a3b8; }
+[data-stock-panel] .content-card-header { gap:10px; }
+.inventory-stock-filter-toggle { min-height:44px; white-space:nowrap; }
+.inventory-stock-filter-content { border-top:1px solid #e5eaf0; }
+.inventory-stock-filter-content.d-none { display:none !important; }
 @media(max-width:767px) {
-    .inventory-stock-other { width:100%; }
-    .inventory-stock-other > summary { width:100%; justify-content:center; min-height:46px; }
-    .inventory-stock-other__menu .btn { width:100%; min-height:46px; }
+    .inventory-stock-breadcrumb { gap:6px; font-size:13px; }
+    [data-stock-panel] .content-card-header { align-items:stretch !important; }
+    [data-stock-panel] .content-card-header .inventory-stock-filter-toggle { width:100%; min-height:46px; justify-content:center; }
 }
