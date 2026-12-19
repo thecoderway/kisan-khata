@@ -24,7 +24,7 @@ class InventoryStockController extends Controller
         Gate::authorize('viewAny', Product::class);
 
         $filters = $request->validate([
-            'availability' => ['nullable', Rule::in(['available', 'all'])],
+            'availability' => ['nullable', Rule::in(['available', 'all', 'all_products'])],
             'expiry' => ['nullable', Rule::in(['active', 'expired', 'expiring', 'all'])],
         ]);
 
@@ -56,7 +56,7 @@ class InventoryStockController extends Controller
         $products = Product::query()
             ->with(['unit:id,name,unit_code'])
             ->withSum(['batches as available_quantity' => $matchingBatches], 'remaining_qty')
-            ->when($availability !== 'available' || $expiry !== 'active', fn ($query) => $query->whereHas('batches', $matchingBatches))
+            ->when($availability !== 'all_products', fn ($query) => $query->whereHas('batches', $matchingBatches))
             ->orderBy('name')
             ->get();
 
