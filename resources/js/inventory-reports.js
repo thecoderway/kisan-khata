@@ -11,12 +11,12 @@ if (root) {
         batches: ['बैच स्टॉक', 'बैच के अनुसार उपलब्ध मात्रा, लागत और एक्सपायरी।'],
         'low-stock': ['कम स्टॉक', 'न्यूनतम सीमा पर या उससे कम उपलब्ध स्टॉक वाले उत्पाद।'],
         expiry: ['एक्सपायरी', 'एक्सपायरी हो चुके और जल्द समाप्त होने वाले बैच।'],
-        purchases: ['खरीद रजिस्टर', 'Draft और Posted खरीद दस्तावेज़।'],
-        'stock-movements': ['स्टॉक हिसाब', 'Immutable stock movement history।'],
-        'customer-returns': ['ग्राहक वापसी', 'दर्ज ग्राहक वापसी और उसके persisted financial amounts।'],
-        'supplier-returns': ['सप्लायर वापसी', 'Purchase batch से दर्ज stock-only supplier returns।'],
-        adjustments: ['स्टॉक एडजस्टमेंट', 'दर्ज inward और outward stock adjustments।'],
-        'write-offs': ['डैमेज / एक्सपायरी', 'डैमेज और एक्सपायरी write-off रिकॉर्ड।'],
+        purchases: ['खरीद का रिकॉर्ड', 'दर्ज और अधूरे खरीद दस्तावेज़।'],
+        'stock-movements': ['आवक-जावक का हिसाब', 'माल आने और जाने का रिकॉर्ड।'],
+        'customer-returns': ['ग्राहक से वापसी', 'दर्ज ग्राहक वापसी का रिकॉर्ड।'],
+        'supplier-returns': ['सप्लायर को वापसी', 'खरीदे गए बैच से सप्लायर को लौटाए माल का रिकॉर्ड।'],
+        adjustments: ['स्टॉक मात्रा सुधार', 'स्टॉक में दर्ज मात्रा सुधार का रिकॉर्ड।'],
+        'write-offs': ['खराब / समाप्त माल', 'खराब और एक्सपायरी माल का रिकॉर्ड।'],
     };
     const $ = (selector) => root.querySelector(selector);
     const esc = (value) => String(value ?? '—').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
@@ -32,14 +32,14 @@ if (root) {
         target.className = error ? 'alert alert-danger' : 'small text-secondary';
         target.textContent = message;
     };
-    const statusLabel = (value) => ({ posted: 'Posted', draft: 'Draft', POSTED: 'Posted', active: 'सक्रिय', inactive: 'निष्क्रिय', expired: 'Expired', expiring_soon: 'जल्द समाप्त', adequate: 'पर्याप्त', low: 'कम', not_configured: 'तय नहीं' })[value] || value || '—';
+    const statusLabel = (value) => ({ posted: 'दर्ज', draft: 'अधूरा', POSTED: 'दर्ज', active: 'सक्रिय', inactive: 'निष्क्रिय', expired: 'समाप्त', expiring_soon: 'जल्द समाप्त', adequate: 'पर्याप्त', low: 'कम', not_configured: 'तय नहीं' })[value] || value || '—';
     const columns = {
         'product-stock': [['product_name','उत्पाद'],['product_code','कोड'],['unit.name','इकाई'],['available_quantity','उपलब्ध मात्रा','qty'],['minimum_stock_qty','न्यूनतम स्टॉक','qty'],['stock_status','स्टॉक स्थिति','status'],['is_active','स्थिति','active']],
         batches: [['product.name','उत्पाद'],['batch_code','बैच'],['received_at','प्राप्ति','date'],['expiry_date','एक्सपायरी','date'],['remaining_qty','शेष मात्रा','qty'],['product.unit.name','इकाई'],['unit_cost','प्रति इकाई लागत','money'],['expiry_status','एक्सपायरी स्थिति','status']],
         'low-stock': [['product_name','उत्पाद'],['product_code','कोड'],['unit.name','इकाई'],['available_quantity','उपलब्ध मात्रा','qty'],['minimum_stock_qty','न्यूनतम मात्रा','qty'],['shortage_quantity','कमी','qty']],
         expiry: [['product.name','उत्पाद'],['batch_code','बैच'],['expiry_date','एक्सपायरी','date'],['remaining_qty','मात्रा','qty'],['product.unit.name','इकाई'],['status','स्थिति','status']],
         purchases: [['document_number','दस्तावेज़'],['purchase_date','तारीख','date'],['supplier.name','सप्लायर'],['status','स्थिति','status'],['items_count','आइटम'],['invoice_total','बिल राशि','money'],['itc_eligible','ITC','boolean'],['creator.name','दर्ज किया','text']],
-        'stock-movements': [['effective_at','तारीख / समय','date'],['product.name','उत्पाद'],['batch.batch_code','बैच'],['movement_type','मूवमेंट'],['direction','दिशा','direction'],['quantity','मात्रा','qty'],['source_type','स्रोत'],['source_id','स्रोत ID'],['actor.name','कर्मचारी']],
+        'stock-movements': [['effective_at','तारीख / समय','date'],['product.name','उत्पाद'],['batch.batch_code','बैच'],['movement_type','मूवमेंट'],['direction','दिशा','direction'],['quantity','मात्रा','qty'],['source_type','स्रोत'],['actor.name','कर्मचारी']],
         'customer-returns': [['return_number','वापसी नंबर'],['return_date','तारीख','date'],['sale.number','बिक्री नंबर'],['customer.name','ग्राहक'],['return_amount','वापसी राशि','money'],['cash_refund_amount','नकद वापसी','money'],['credit_adjustment_amount','उधार समायोजन','money'],['status','स्थिति','status'],['items_count','आइटम']],
         'supplier-returns': [['document_number','वापसी नंबर'],['return_date','तारीख','date'],['supplier.name','सप्लायर'],['status','स्थिति','status'],['items_count','आइटम'],['creator.name','दर्ज किया']],
         adjustments: [['document_number','दस्तावेज़'],['adjustment_date','तारीख','date'],['reason','कारण'],['status','स्थिति','status'],['items_count','आइटम'],['creator.name','दर्ज किया']],
@@ -93,8 +93,8 @@ if (root) {
             lastPage = Math.max(1, Number(meta.last_page || 1));
             const fields = columns[report];
             $('[data-report-table]').innerHTML = rows.length
-                ? '<table class="table table-vcenter"><thead><tr>' + fields.map((field) => '<th>' + esc(field[1]) + '</th>').join('') + '</tr></thead><tbody>' +
-                    rows.map((row) => '<tr>' + fields.map((field) => '<td>' + cell(row, field) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+                ? '<div class="inventory-report-table"><table class="table table-vcenter"><thead><tr>' + fields.map((field) => '<th>' + esc(field[1]) + '</th>').join('') + '</tr></thead><tbody>' +
+                    rows.map((row) => '<tr>' + fields.map((field) => '<td data-label="' + esc(field[1]) + '">' + cell(row, field) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'
                 : '<div class="empty-state p-4"><h3>कोई रिकॉर्ड नहीं मिला</h3><p class="text-secondary mb-0">चुने गए फ़िल्टर के अनुसार कोई रिकॉर्ड उपलब्ध नहीं है।</p></div>';
             const entries = summaryEntries(meta.summary);
             $('[data-report-summary]').innerHTML = entries.length
@@ -134,6 +134,20 @@ if (root) {
         statusSelect.value = ['purchases','supplier-returns','adjustments','write-offs','customer-returns'].includes(report) ? 'posted' : 'all';
         load();
     };
+    root.querySelectorAll('[data-report-group]').forEach((button) => button.addEventListener('click', () => {
+        const group = button.dataset.reportGroup;
+        root.querySelectorAll('[data-report-group]').forEach((item) => {
+            const active = item === button;
+            item.classList.toggle('btn-primary', active);
+            item.classList.toggle('btn-outline-secondary', !active);
+            item.setAttribute('aria-pressed', String(active));
+        });
+        root.querySelectorAll('[data-report-group-item]').forEach((item) => {
+            item.hidden = item.dataset.reportGroupItem !== group;
+        });
+        const first = root.querySelector('[data-report-group-item="'+group+'"]');
+        if (first) setReport(first.dataset.report);
+    }));
     root.addEventListener('click', (event) => {
         const tab = event.target.closest('[data-report]');
         if (tab) setReport(tab.dataset.report);
