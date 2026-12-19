@@ -261,7 +261,7 @@ class InventoryDocumentApiTest extends TestCase
             ->assertSee('माल दर्ज करें')
             ->assertSee('वापसी या खराब माल')
             ->assertSee('स्टॉक मिलाएँ')
-            ->assertSee('अन्य काम')
+            ->assertSee('इतिहास, सप्लायर और सेटिंग')
             ->assertSee('नई खरीद')
             ->assertSee('स्टॉक मिलान');
 
