@@ -14,8 +14,12 @@
         <a href="{{ route('inventory.products') }}" class="btn btn-outline-secondary"><i class="ti ti-package me-1"></i> उत्पाद</a>
     </div>
 
-    <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन के मुख्य काम">
-        <div class="inventory-stock-groups" role="group" aria-label="स्टॉक प्रबंधन के मुख्य काम">
+    <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन">
+        <button class="btn btn-outline-primary inventory-stock-change" type="button" data-stock-change aria-expanded="false" aria-controls="stock-task-chooser">
+            <i class="ti ti-switch-horizontal me-1" aria-hidden="true"></i> दूसरा काम चुनें
+        </button>
+        <div class="inventory-stock-chooser d-none" id="stock-task-chooser" data-stock-chooser>
+        <div class="inventory-stock-groups" role="group" aria-label="काम चुनें">
             <button class="btn btn-primary" type="button" data-stock-group="status" aria-pressed="true">माल देखें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="inward" aria-pressed="false">माल दर्ज करें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="returns" aria-pressed="false">वापसी या खराब माल</button>
@@ -37,6 +41,7 @@
                 <button class="btn btn-outline-secondary" type="button" data-stock-section="settings" data-stock-group-item="other" aria-pressed="false" hidden>स्टॉक सेटिंग</button>
             @endcan
         </div>
+        </div>
     </nav>
     <div class="inventory-stock-breadcrumb mb-3" data-stock-breadcrumb aria-live="polite">
         <span>स्टॉक प्रबंधन</span><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>माल देखें</strong><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>उपलब्ध माल</strong>
@@ -55,7 +60,7 @@
                 <button class="btn btn-primary" type="button" data-stock-create="purchase"><i class="ti ti-plus me-1"></i> नई खरीद</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
 
@@ -66,7 +71,7 @@
                 <button class="btn btn-primary" type="button" data-adjustment-create><i class="ti ti-plus me-1"></i> मात्रा में सुधार दर्ज करें</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2">
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
             <select class="form-select" style="max-width:180px" data-adjustment-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
         </div>
         <div class="table-responsive" data-stock-adjustments></div>
@@ -79,7 +84,7 @@
                 <button class="btn btn-primary" type="button" data-writeoff-create><i class="ti ti-plus me-1"></i> खराब / समाप्त माल दर्ज करें</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2">
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
             <select class="form-select" style="max-width:180px" data-writeoff-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
         </div>
         <div class="table-responsive" data-stock-write-offs></div>
@@ -92,7 +97,7 @@
                 <button class="btn btn-primary" type="button" data-stock-create="opening"><i class="ti ti-plus me-1"></i> शुरुआती स्टॉक दर्ज करें</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2"><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
 
@@ -103,7 +108,7 @@
                 <button type="button" class="btn btn-primary" data-supplier-add><i class="ti ti-plus me-1"></i> नया सप्लायर</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" style="max-width:320px" type="search" placeholder="सप्लायर खोजें" data-supplier-search><select class="form-select" style="max-width:180px" data-supplier-status><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="all">सभी</option></select></div>
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><input class="form-control" style="max-width:320px" type="search" placeholder="सप्लायर खोजें" data-supplier-search><select class="form-select" style="max-width:180px" data-supplier-status><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="all">सभी</option></select></div>
         <div class="table-responsive" data-stock-suppliers></div>
     </section>
 
@@ -114,7 +119,7 @@
                 <button type="button" class="btn btn-primary" data-supplier-return-create><i class="ti ti-plus me-1"></i> नई सप्लायर वापसी</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2">
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
             <select class="form-select" style="max-width:180px" data-supplier-return-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
         </div>
         <div class="table-responsive" data-supplier-return-table></div>
@@ -122,7 +127,7 @@
 
     <section class="content-card" data-stock-panel="batches">
         <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
-        <div class="inventory-stock-filters p-3">
+        <div class="inventory-stock-filters p-3" data-stock-filter-content>
             <div>
                 <label class="form-label" for="stock-batch-expiry">बैच की एक्सपायरी तारीख</label>
                 <select class="form-select" id="stock-batch-expiry" data-batch-expiry>
@@ -150,7 +155,7 @@
 
     <section class="content-card d-none" data-stock-panel="movements">
         <div class="content-card-header"><h2 class="h3 mb-0">अपरिवर्तनीय स्टॉक हिसाब</h2></div>
-        <div class="p-3 d-flex flex-wrap gap-2"><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"></div>
+        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"></div>
         <div class="table-responsive" data-stock-movements></div>
     </section>
 
@@ -158,7 +163,7 @@
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">स्टॉक मिलान</h2><p class="small text-secondary mb-0">स्टॉक हिसाब और उपलब्ध मात्रा का मिलान करें।</p></div>
         </div>
-        <div class="p-3"><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
+        <div class="p-3" data-stock-filter-content><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
         <div class="p-3" data-stock-reconciliation></div>
     </section>
 
