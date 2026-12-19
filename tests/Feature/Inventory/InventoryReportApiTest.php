@@ -144,4 +144,29 @@ class InventoryReportApiTest extends TestCase
             $this->postJson($endpoint, [])->assertStatus(405);
         }
     }
+
+    public function test_inventory_reports_workspace_uses_shopkeeper_friendly_groups_and_keeps_all_reports(): void
+    {
+        [, $owner] = $this->context();
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->get('/inventory/reports')
+            ->assertOk()
+            ->assertSee('माल का हिसाब')
+            ->assertSee('दुकान में कितना माल है?')
+            ->assertSee('किस माल पर ध्यान देना है?')
+            ->assertSee('माल कब आया और कब निकला?')
+            ->assertSee('कितना माल वापस या खराब हुआ?')
+            ->assertSee('उत्पाद और स्टॉक')
+            ->assertSee('बैच का स्टॉक')
+            ->assertSee('कम स्टॉक')
+            ->assertSee('एक्सपायरी वाला माल')
+            ->assertSee('खरीद का रिकॉर्ड')
+            ->assertSee('आवक-जावक का हिसाब')
+            ->assertSee('ग्राहक से वापसी')
+            ->assertSee('सप्लायर को वापसी')
+            ->assertSee('स्टॉक मात्रा सुधार')
+            ->assertSee('खराब / समाप्त माल')
+            ->assertSee('और फ़िल्टर');
+    }
 }
