@@ -15,17 +15,12 @@
     </div>
 
     <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन के मुख्य काम">
-        <div class="inventory-stock-groups" role="group" aria-label="आप क्या करना चाहते हैं?">
+        <div class="inventory-stock-groups" role="group" aria-label="स्टॉक प्रबंधन के मुख्य काम">
             <button class="btn btn-primary" type="button" data-stock-group="status" aria-pressed="true">माल देखें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="inward" aria-pressed="false">माल दर्ज करें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="returns" aria-pressed="false">वापसी या खराब माल</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-group="correction" aria-pressed="false">स्टॉक मिलाएँ</button>
-            <details class="inventory-stock-other">
-                <summary>अन्य काम</summary>
-                <div class="inventory-stock-other__menu">
-                    <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">इतिहास, सप्लायर और सेटिंग</button>
-                </div>
-            </details>
+            <button class="btn btn-outline-secondary" type="button" data-stock-group="other" aria-pressed="false">इतिहास, सप्लायर और सेटिंग</button>
         </div>
         <div class="inventory-stock-sections" role="group" aria-label="इस काम के विकल्प">
             <button class="btn btn-primary" type="button" data-stock-section="batches" data-stock-group-item="status" aria-pressed="true">उपलब्ध माल</button>
@@ -43,6 +38,9 @@
             @endcan
         </div>
     </nav>
+    <div class="inventory-stock-breadcrumb mb-3" data-stock-breadcrumb aria-live="polite">
+        <span>स्टॉक प्रबंधन</span><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>माल देखें</strong><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>उपलब्ध माल</strong>
+    </div>
 
     <div id="stock-feedback" class="mb-3" role="status" aria-live="polite"></div>
     <section class="content-card d-none" data-stock-panel="alerts">
@@ -159,8 +157,8 @@
     <section class="content-card d-none" data-stock-panel="reconciliation">
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">स्टॉक मिलान</h2><p class="small text-secondary mb-0">स्टॉक हिसाब और उपलब्ध मात्रा का मिलान करें।</p></div>
-            <label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label>
         </div>
+        <div class="p-3"><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
         <div class="p-3" data-stock-reconciliation></div>
     </section>
 
