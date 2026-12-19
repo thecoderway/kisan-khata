@@ -19,20 +19,44 @@ use Illuminate\Validation\Rule;
 
 class InventoryStockController extends Controller
 {
-    public function productStockSummary(): JsonResponse
+    public function productStockSummary(Request $request, InventoryAlertQueryService $alerts): JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
 
+        $filters = $request->validate([
+            'availability' => ['nullable', Rule::in(['available', 'all'])],
+            'expiry' => ['nullable', Rule::in(['active', 'expired', 'expiring', 'all'])],
+        ]);
+
+        $availability = $filters['availability'] ?? 'available';
+        $expiry = $filters['expiry'] ?? 'active';
         $today = CarbonImmutable::now($this->shopTimezone())->toDateString();
+        $expiringBatchIds = $expiry === 'expiring'
+            ? $alerts->expiryAlerts()
+                ->filter(fn (array $alert): bool => $alert['status'] === 'expiring_soon')
+                ->map(fn (array $alert): int => (int) $alert['batch']->id)
+                ->all()
+            : [];
+
+        $matchingBatches = function ($query) use ($availability, $expiry, $today, $expiringBatchIds): void {
+            if ($availability === 'available') {
+                $query->where('remaining_qty', '>', 0);
+            }
+
+            if ($expiry === 'active') {
+                $query->where(fn ($batchQuery) => $batchQuery->whereNull('expiry_date')
+                    ->orWhereDate('expiry_date', '>=', $today));
+            } elseif ($expiry === 'expired') {
+                $query->whereDate('expiry_date', '<', $today);
+            } elseif ($expiry === 'expiring') {
+                $query->whereIn('id', $expiringBatchIds);
+            }
+        };
+
         $products = Product::query()
             ->with(['unit:id,name,unit_code'])
-            ->withSum(['batches as available_quantity' => function ($query) use ($today): void {
-                $query->where('remaining_qty', '>', 0)
-                    ->where(function ($batchQuery) use ($today): void {
-                        $batchQuery->whereNull('expiry_date')
-                            ->orWhereDate('expiry_date', '>=', $today);
-                    });
-            }], 'remaining_qty')
+            ->withSum(['batches as available_quantity' => $matchingBatches], 'remaining_qty')
+            ->when($availability !== 'available' || $expiry !== 'active', fn ($query) => $query->whereHas('batches', $matchingBatches))
             ->orderBy('name')
             ->get();
 

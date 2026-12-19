@@ -98,6 +98,39 @@ class InventoryStockApiTest extends TestCase
         }
     }
 
+    public function test_product_stock_summary_respects_batch_expiry_and_availability_filters(): void
+    {
+        Carbon::setTestNow('2026-12-07 12:00:00');
+        try {
+            [, $owner, $product] = $this->shopAndProduct('5');
+            $this->receive($product, $owner, 'LOT-FILTER-ACTIVE', '4.000', '2026-12-20', 951);
+            $this->receive($product, $owner, 'LOT-FILTER-EXPIRED', '2.000', '2026-12-06', 952);
+            Sanctum::actingAs($owner, ['app']);
+
+            $this->getJson('/api/v1/inventory/product-stock-summary?expiry=active&availability=available')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.available_quantity', '4.000');
+
+            $this->getJson('/api/v1/inventory/product-stock-summary?expiry=expired&availability=available')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.available_quantity', '2.000');
+
+            $this->getJson('/api/v1/inventory/product-stock-summary?expiry=all&availability=available')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.available_quantity', '6.000');
+
+            $this->getJson('/api/v1/inventory/product-stock-summary?expiry=active&availability=all')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.available_quantity', '4.000');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_staff_can_read_batches_and_immutable_stock_movements(): void
     {
         [$shop, $owner, $product] = $this->shopAndProduct();
