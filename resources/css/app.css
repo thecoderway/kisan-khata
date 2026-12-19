@@ -1437,3 +1437,74 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-ledger-card__amounts strong { font-size:13px; }
     .financial-ledger-card__balance strong { font-size:17px; }
 }
+
+
+/* Inventory Product Master: desktop table, mobile product cards, and consistent controls. */
+.inventory-list-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+.inventory-list-toolbar .inventory-search-field { flex:1 1 280px; min-width:220px; margin:0; }
+.inventory-list-toolbar .inventory-status-field { flex:0 1 210px; min-width:180px; margin:0; }
+.inventory-list-toolbar .form-label { display:block; margin-bottom:6px; color:#475569; font-size:12px; font-weight:750; }
+.inventory-list-toolbar .form-control,.inventory-list-toolbar .form-select { min-height:44px; }
+.inventory-refresh-button { min-height:44px; }
+.inventory-products-mobile,.inventory-master-mobile { display:none; }
+.inventory-product-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.inventory-product-actions .btn { min-height:38px; }
+.inventory-product-form { gap:16px !important; }
+.inventory-form-section { display:grid; gap:14px; padding:16px; border:1px solid #e5eaf0; border-radius:12px; background:#fff; }
+.inventory-form-section h3 { margin:0; color:#172033; font-size:15px; font-weight:800; }
+.inventory-form-section>p { margin:-8px 0 0; color:#64748b; font-size:13px; }
+.inventory-form-section .form-control,.inventory-form-section .form-select { min-height:44px; }
+.inventory-product-optional { border:1px solid #e5eaf0; border-radius:12px; background:#fbfcfd; }
+.inventory-product-optional>summary { display:flex; align-items:center; justify-content:space-between; min-height:50px; padding:0 15px; color:#334155; font-weight:750; cursor:pointer; list-style:none; }
+.inventory-product-optional>summary::-webkit-details-marker { display:none; }
+.inventory-product-optional>summary::after { content:'+'; font-size:20px; }
+.inventory-product-optional[open]>summary::after { content:'−'; }
+.inventory-product-optional__fields { display:grid; gap:14px; padding:0 15px 16px; }
+.inventory-product-optional__fields .form-control,.inventory-product-optional__fields .form-select { min-height:44px; }
+.inventory-master-card { display:grid; gap:12px; padding:14px 15px; border-bottom:1px solid #e8edf2; }
+.inventory-master-card>div:first-child { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.inventory-master-card>div:first-child strong { min-width:0; overflow-wrap:anywhere; }
+.inventory-master-card dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.inventory-master-card dl div { min-width:0; }
+.inventory-master-card dt { color:#64748b; font-size:11px; font-weight:700; }
+.inventory-master-card dd { margin:3px 0 0; overflow-wrap:anywhere; }
+.inventory-product-card { min-width:0; padding:15px 16px; border-bottom:1px solid #e8edf2; background:var(--tblr-bg-surface,#fff); }
+.inventory-product-card__top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.inventory-product-card__identity { min-width:0; }
+.inventory-product-card__identity h3 { margin:0; color:#172033; font-size:16px; font-weight:800; line-height:1.4; overflow-wrap:anywhere; }
+.inventory-product-card__identity>span { display:block; margin-top:3px; color:#64748b; font-size:12px; }
+.inventory-product-card__facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:13px; }
+.inventory-product-card__facts>div { min-width:0; padding:10px 11px; border:1px solid #e8edf2; border-radius:9px; }
+.inventory-product-card__facts span { display:block; color:#64748b; font-size:11px; font-weight:700; }
+.inventory-product-card__facts strong { display:block; margin-top:3px; color:#172033; font-size:16px; overflow-wrap:anywhere; }
+.inventory-product-card__code { margin-top:10px; color:#64748b; font-size:12px; overflow-wrap:anywhere; }
+.inventory-product-card__actions { margin-top:13px; }
+.inventory-product-card__actions .inventory-product-actions { justify-content:flex-start; }
+.inventory-product-card__actions .btn { min-height:42px; }
+@media(max-width:767px) {
+    .inventory-list-toolbar { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; padding:14px !important; }
+    .inventory-list-toolbar .inventory-search-field,.inventory-list-toolbar .inventory-status-field { min-width:0; width:100%; }
+    .inventory-refresh-button { width:100%; justify-content:center; }
+    .inventory-products-desktop,.inventory-master-desktop { display:none; }
+    .inventory-products-mobile,.inventory-master-mobile { display:block; }
+    .inventory-product-card { padding:14px 13px; }
+    .inventory-product-card__actions .inventory-product-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .inventory-product-card__actions .inventory-product-actions .btn:last-child:nth-child(odd) { grid-column:1/-1; }
+    .inventory-master-card .inventory-product-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .inventory-master-card .inventory-product-actions .btn { min-height:44px; }
+    .inventory-product-form { gap:13px !important; }
+    .inventory-form-section { padding:13px; }
+    .inventory-form-section .form-control,.inventory-form-section .form-select,
+    .inventory-product-optional__fields .form-control,.inventory-product-optional__fields .form-select { min-height:48px; font-size:16px; }
+    .inventory-product-optional>summary { min-height:54px; }
+    .inventory-master-card dl { gap:8px; }
+    .inventory-product-actions .btn { min-height:42px; }
+}
+@media(max-width:380px) {
+    .inventory-product-card__facts { gap:7px; }
+    .inventory-product-card__facts>div { padding:9px 8px; }
+    .inventory-product-card__facts strong { font-size:14px; }
+    .inventory-product-card__actions .inventory-product-actions { grid-template-columns:minmax(0,1fr); }
+    .inventory-product-card__actions .inventory-product-actions .btn:last-child:nth-child(odd) { grid-column:auto; }
+    .inventory-master-card .inventory-product-actions { grid-template-columns:minmax(0,1fr); }
+}
