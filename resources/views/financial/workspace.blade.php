@@ -163,7 +163,7 @@
                 @if ($section === 'audit')
                     <div><label class="form-label" for="financial-action">कार्रवाई</label><input class="form-control" id="financial-action" placeholder="कार्रवाई का नाम"></div>
                 @endif
-                @if ($section !== 'interest-history')
+                @if (! in_array($section, ['interest-history', 'ledger'], true))
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="financial-refresh" type="button"><i class="ti ti-refresh me-1"></i> रिफ्रेश</button></div>
                 @endif
             </div>
