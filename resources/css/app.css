@@ -1813,3 +1813,46 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-history-page-size { justify-content:flex-end; width:100%; }
     .financial-history-page-size .form-select { min-height:44px; }
 }
+
+
+/* Late-fee calculation detail stays readable inside its dedicated side drawer. */
+#interest-history-detail-drawer.kk-action-drawer {
+    width: min(760px, 100vw);
+}
+.financial-history-drawer-content,
+.financial-history-detail {
+    min-width: 0;
+    max-width: 100%;
+}
+.financial-history-drawer-content .financial-history-detail {
+    padding: 0 !important;
+}
+.financial-history-drawer-items {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+.financial-history-drawer-items .financial-history-item {
+    min-width: 0;
+    margin: 0;
+}
+.financial-history-drawer-content .financial-history-item__top > strong {
+    max-width: 42%;
+    white-space: normal;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.financial-history-drawer-content .financial-history-item__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.financial-history-drawer-content .financial-history-policy {
+    overflow-wrap: anywhere;
+}
+@media(max-width:767px) {
+    #interest-history-detail-drawer.kk-action-drawer {
+        width: 100vw;
+    }
+    .financial-history-drawer-content .financial-history-item__facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

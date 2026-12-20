@@ -27,6 +27,8 @@ class LateFeeHistoryWorkspaceTest extends TestCase
             ->assertSee('interest-history-customer-search')
             ->assertSee('interest-history-refresh')
             ->assertSee('financial-history-filters')
+            ->assertSee('interest-history-detail-drawer')
+            ->assertSee('interest-run-detail')
             ->assertDontSee('open-shop-policy-drawer')
             ->assertDontSee('shop-policy-form');
     }
