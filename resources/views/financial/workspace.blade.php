@@ -163,9 +163,6 @@
                 @if ($section === 'audit')
                     <div><label class="form-label" for="financial-action">किस तरह का बदलाव?</label><select class="form-select" id="financial-action"><option value="">सभी बदलाव</option><option value="financial.shop_interest_policy_updated">दुकान की लेट फीस नीति बदली</option><option value="financial.customer_interest_policy_updated">ग्राहक की विशेष दर बदली</option><option value="financial.customer_projection_repaired">खाते के शेष में सुधार</option></select></div>
                 @endif
-                @if (! in_array($section, ['interest-history', 'ledger', 'reconciliation', 'audit'], true))
-                <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="financial-refresh" type="button"><i class="ti ti-refresh me-1"></i> रिफ्रेश</button></div>
-                @endif
             </div>
         </div>
         @if ($section === 'ledger')
