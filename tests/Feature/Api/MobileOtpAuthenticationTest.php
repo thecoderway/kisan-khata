@@ -64,7 +64,17 @@ class MobileOtpAuthenticationTest extends TestCase
             ->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('id', $user->id)
-            ->assertJsonPath('shop.id', $shop->id);
+            ->assertJsonPath('name', $user->name)
+            ->assertJsonPath('email', $user->email)
+            ->assertJsonPath('mobile', $user->mobile)
+            ->assertJsonPath('role', $user->role)
+            ->assertJsonPath('shop.id', $shop->id)
+            ->assertJsonPath('shop.name', $shop->name)
+            ->assertJsonMissingPath('password')
+            ->assertJsonMissingPath('remember_token')
+            ->assertJsonMissingPath('must_change_password')
+            ->assertJsonMissingPath('created_at')
+            ->assertJsonMissingPath('updated_at');
     }
 
     public function test_unknown_mobile_gets_generic_response_without_creating_challenge(): void

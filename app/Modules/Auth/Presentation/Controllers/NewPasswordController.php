@@ -5,6 +5,7 @@ namespace App\Modules\Auth\Presentation\Controllers;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -28,13 +29,27 @@ class NewPasswordController
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user, $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'must_change_password' => false,
-                    'remember_token' => Str::random(60),
-                ])->save();
+                DB::transaction(function () use ($user, $password): void {
+                    $user->forceFill([
+                        'password' => $password,
+                        'must_change_password' => false,
+                        'remember_token' => Str::random(60),
+                    ])->save();
 
-                event(new PasswordReset($user));
+                    // A password reset invalidates every previously issued mobile/API token.
+                    $user->tokens()->delete();
+
+                    // The application uses database sessions by default. Remove every
+                    // authenticated browser session for this account as well.
+                    if (config('session.driver') === 'database') {
+                        DB::connection(config('session.connection'))
+                            ->table(config('session.table', 'sessions'))
+                            ->where('user_id', $user->getAuthIdentifier())
+                            ->delete();
+                    }
+
+                    event(new PasswordReset($user));
+                });
             }
         );
 
