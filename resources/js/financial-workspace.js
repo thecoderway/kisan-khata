@@ -17,6 +17,8 @@ const section = config?.section;
 const api = config?.api;
 const csrf = config?.csrf;
 const filtersForm = document.getElementById('financial-filters');
+const financialFilterDetails = document.getElementById('financial-filter-details');
+if (financialFilterDetails && window.matchMedia('(min-width: 768px)').matches) financialFilterDetails.open = true;
 const getDrawerRoot = () => document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
 let customers = [];
 let currentShopPolicy = null;
@@ -284,7 +286,7 @@ const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्�
         root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
         return;
     }
-    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : section === 'ledger' ? ' financial-ledger-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+    root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : section === 'cash-movements' ? ' financial-cash-movements-desktop' : section === 'ledger' ? ' financial-ledger-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
         headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
         '</tr></thead><tbody>' + rows.map((item) => {
             const row = Array.isArray(item) ? item : item.cells;
@@ -813,11 +815,32 @@ const loadPayments = async (signal) => {
 
 const renderCashMovementsSummary = (summary) => {
     if (!summaryRoot) return;
-    summaryRoot.innerHTML = '<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">' +
-        summaryCard('कुल नकद आवक', money(summary.cash_in), 'नकद माध्यम से पोस्ट की गई जमा') +
-        summaryCard('कुल नकद जावक', money(summary.cash_out), 'भुगतान रिवर्सल और ग्राहक नकद वापसी') +
-        summaryCard('शुद्ध नकद बदलाव', money(summary.net_cash_movement), (summary.movement_count || 0) + ' नकद प्रविष्टियाँ') +
-        '</div><p class="text-secondary small mb-0 mt-2">उधारी समायोजन नकद जावक में शामिल नहीं है।</p>';
+    summaryRoot.innerHTML = '<div class="row financial-cash-summary-grid">' +
+        summaryCard('नकद आया', money(summary.cash_in), 'नकद में मिली रकम') +
+        summaryCard('नकद गया', money(summary.cash_out), 'रिवर्सल और ग्राहक वापसी') +
+        summaryCard('बाकी नकद बदलाव', money(summary.net_cash_movement), (summary.movement_count || 0) + ' प्रविष्टियाँ') +
+        '</div><p class="text-secondary small mb-0 mt-2">उधारी की जमा या कटौती इसमें शामिल नहीं है।</p>';
+};
+const renderCashMovementsMobileCards = (movements = []) => {
+    if (!movements.length) return;
+    const cards = movements.map((movement) => {
+        const isCashIn = movement.direction === 'CASH_IN';
+        const direction = isCashIn ? 'नकद आया' : 'नकद गया';
+        const source = movement.source_type === 'CUSTOMER_RETURN'
+            ? 'ग्राहक को नकद वापसी'
+            : movement.source_type === 'PAYMENT_REVERSAL' ? 'जमा रिवर्सल' : 'नकद जमा';
+        const customer = movement.customer_name_hi || movement.customer_name || 'ग्राहक उपलब्ध नहीं';
+        return '<article class="financial-cash-movement-card">' +
+            '<div class="financial-cash-movement-card__top"><span class="badge bg-' + (isCashIn ? 'success' : 'danger') + '-lt">' + direction + '</span><time>' + date(movement.movement_date) + '</time></div>' +
+            '<div class="financial-cash-movement-card__customer">' + esc(customer) + '</div>' +
+            '<div class="financial-cash-movement-card__amount financial-cash-movement-card__amount--' + (isCashIn ? 'in' : 'out') + '"><span>' + source + '</span><strong>' + (isCashIn ? '+' : '−') + money(movement.amount) + '</strong></div>' +
+            '<div class="financial-cash-movement-card__meta">' +
+            '<span>नंबर: ' + esc(movement.reference_number || '—') + '</span>' +
+            (movement.sale_number ? '<span>बिक्री: ' + esc(movement.sale_number) + '</span>' : '') +
+            (movement.description ? '<p>' + esc(movement.description) + '</p>' : '') +
+            '</div></article>';
+    }).join('');
+    root.insertAdjacentHTML('afterbegin', '<div class="financial-cash-movements-mobile" aria-label="नकद आवक-जावक सूची">' + cards + '</div>');
 };
 const loadCashMovements = async (signal) => {
     const payload = await request('/registers/cash-movements?' + reportQuery().toString(), { signal });
@@ -832,6 +855,7 @@ const loadCashMovements = async (signal) => {
         esc(movement.sale_number || '—'),
         esc(movement.description || '—'),
     ]));
+    renderCashMovementsMobileCards(payload.data || []);
     renderPagination(payload.meta);
 };
 const loadLedger = async (signal) => {
