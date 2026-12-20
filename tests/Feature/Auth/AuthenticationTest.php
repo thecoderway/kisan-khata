@@ -198,4 +198,72 @@ class AuthenticationTest extends TestCase
         $this->assertFalse($user->fresh()->must_change_password);
         $this->get(route('dashboard'))->assertOk();
     }
+
+    public function test_login_failures_are_limited_per_account_across_different_ips(): void
+    {
+        $shop = Shop::factory()->create();
+        User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => User::ROLE_OWNER,
+            'email' => 'protected@example.com',
+            'password' => Hash::make('CorrectPass123'),
+            'is_active' => true,
+        ]);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$attempt])
+                ->from(route('login'))
+                ->post(route('login'), [
+                    'email' => 'PROTECTED@example.com',
+                    'password' => 'WrongPass123',
+                ])->assertRedirect(route('login'))
+                ->assertSessionHasErrors('email');
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.25'])
+            ->from(route('login'))
+            ->post(route('login'), [
+                'email' => 'protected@example.com',
+                'password' => 'WrongPass123',
+            ])->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_password_reset_revokes_all_api_tokens_and_database_sessions(): void
+    {
+        $shop = Shop::factory()->create();
+        $user = User::factory()->create([
+            'shop_id' => $shop->id,
+            'role' => User::ROLE_OWNER,
+            'email' => 'reset-security@example.com',
+            'password' => Hash::make('OldPass123'),
+            'is_active' => true,
+        ]);
+
+        $token = $user->createToken('old-device');
+        $sessionId = 'old-browser-session';
+        DB::table(config('session.table', 'sessions'))->insert([
+            'id' => $sessionId,
+            'user_id' => $user->id,
+            'ip_address' => '192.0.2.10',
+            'user_agent' => 'Security test',
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $resetToken = app('auth.password.broker')->createToken($user);
+
+        $this->post(route('password.store'), [
+            'token' => $resetToken,
+            'email' => $user->email,
+            'password' => 'NewSecure123',
+            'password_confirmation' => 'NewSecure123',
+        ])->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check('NewSecure123', $user->fresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertDatabaseMissing(config('session.table', 'sessions'), ['id' => $sessionId]);
+        $this->withToken($token->plainTextToken)->getJson('/api/user')->assertUnauthorized();
+    }
+
 }
