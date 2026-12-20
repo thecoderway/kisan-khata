@@ -61,7 +61,7 @@ export function registerUserDirectory() {
         activeController = controller;
 
         results.setAttribute('aria-busy', 'true');
-        if (statusRegion) statusRegion.textContent = 'यूज़र सूची अपडेट हो रही है…';
+        if (statusRegion) statusRegion.textContent = 'स्टाफ सूची अपडेट हो रही है…';
 
         try {
             const response = await fetch(requestUrl, {
@@ -75,7 +75,7 @@ export function registerUserDirectory() {
             const payload = await response.json().catch(() => ({}));
 
             if (!response.ok || typeof payload.html !== 'string') {
-                throw new Error(payload.message || 'यूज़र सूची लोड नहीं हो सकी। कृपया दोबारा प्रयास करें।');
+                throw new Error(payload.message || 'स्टाफ सूची लोड नहीं हो सकी। कृपया दोबारा प्रयास करें।');
             }
 
             const requestedPage = Number(pageUrl.searchParams.get('page') || 1);
@@ -97,12 +97,12 @@ export function registerUserDirectory() {
             if (statusRegion) {
                 const total = Number(payload.meta?.total ?? 0);
                 statusRegion.textContent = total === 1
-                    ? '1 यूज़र मिला।'
-                    : total + ' यूज़र मिले।';
+                    ? '1 स्टाफ सदस्य मिला।'
+                    : total + ' स्टाफ सदस्य मिले।';
             }
         } catch (error) {
             if (error.name !== 'AbortError' && statusRegion) {
-                statusRegion.textContent = error.message || 'यूज़र सूची अपडेट नहीं हो सकी।';
+                statusRegion.textContent = error.message || 'स्टाफ सूची अपडेट नहीं हो सकी।';
             }
         } finally {
             if (activeController === controller) {
