@@ -1740,3 +1740,76 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-cash-summary-grid .col:last-child { grid-column: auto; }
     .financial-cash-movement-card__amount strong { font-size: 19px; }
 }
+
+
+/* Late fee history: mobile-first cards and progressive disclosure. */
+.financial-history-filters { border-bottom:1px solid #e8edf2; }
+.financial-history-filters > summary { display:flex; align-items:center; justify-content:space-between; min-height:50px; padding:10px 16px; color:#334155; font-weight:750; cursor:pointer; list-style:none; }
+.financial-history-filters > summary::-webkit-details-marker { display:none; }
+.financial-history-filters[open] > summary { border-bottom:1px solid #e8edf2; }
+.financial-history-filter-chevron { transition:transform .15s ease; }
+.financial-history-filters[open] .financial-history-filter-chevron { transform:rotate(180deg); }
+.financial-history-filters .financial-toolbar { padding:14px 16px; }
+.financial-history-filters .form-control,.financial-history-filters .form-select { min-height:44px; }
+.financial-history-prompt { display:grid; justify-items:center; gap:8px; padding:38px 20px; text-align:center; }
+.financial-history-prompt > i { color:#64748b; font-size:30px; }
+.financial-history-prompt h3 { margin:0; font-size:17px; font-weight:800; }
+.financial-history-prompt p { max-width:420px; margin:0; color:#64748b; }
+.financial-history-mobile,.financial-history-items-mobile { display:none; }
+.financial-history-card { display:grid; gap:13px; padding:15px 16px; border-bottom:1px solid #e8edf2; background:var(--tblr-bg-surface,#fff); }
+.financial-history-card__top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.financial-history-card__top > div { display:grid; gap:2px; min-width:0; }
+.financial-history-card__top strong { font-size:15px; }
+.financial-history-card__top .badge { flex:0 0 auto; }
+.financial-history-card__amount { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; border-radius:10px; background:#f0fdf4; color:#166534; }
+.financial-history-card__amount span { font-size:13px; font-weight:650; }
+.financial-history-card__amount strong { font-size:23px; font-weight:850; overflow-wrap:anywhere; }
+.financial-history-card__facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.financial-history-card__facts > div { display:grid; gap:3px; padding:10px 11px; border:1px solid #e8edf2; border-radius:9px; }
+.financial-history-card__facts span,.financial-history-item__facts span { color:#64748b; font-size:11px; font-weight:700; }
+.financial-history-card__facts strong { font-size:15px; }
+.financial-history-cause { display:grid; gap:6px; font-size:13px; }
+.financial-history-cause > strong { color:#334155; }
+.financial-history-cause .interest-history-payment { padding:9px 10px; border:1px solid #e8edf2; border-radius:9px; }
+.financial-history-card__detail { min-height:44px; white-space:normal; }
+.financial-history-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; }
+.financial-history-pagination .btn { min-height:42px; }
+.financial-history-item { display:grid; gap:12px; padding:14px; border:1px solid #e8edf2; border-radius:11px; background:#fff; }
+.financial-history-item + .financial-history-item { margin-top:10px; }
+.financial-history-item__top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.financial-history-item__top > div { display:grid; gap:3px; min-width:0; }
+.financial-history-item__top > strong { color:#166534; font-size:18px; white-space:nowrap; }
+.financial-history-item__facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.financial-history-item__facts > div { min-width:0; display:grid; gap:3px; padding:9px 10px; border-radius:8px; background:#f8fafc; }
+.financial-history-item__facts strong { font-size:13px; overflow-wrap:anywhere; }
+.financial-history-item__facts small { color:#64748b; font-size:10px; }
+.financial-history-policy { border-top:1px solid #e8edf2; padding-top:10px; }
+.financial-history-policy > summary { min-height:40px; display:flex; align-items:center; color:#475569; font-size:13px; font-weight:700; cursor:pointer; }
+@media(max-width:767px) {
+    .financial-history-filters > summary { min-height:52px; padding:10px 13px; }
+    .financial-history-filters .financial-toolbar { padding:13px; }
+    .financial-history-filters .financial-filter-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+    .financial-history-filters .form-control,.financial-history-filters .form-select { min-height:48px; font-size:16px; }
+    .financial-history-filters .financial-filter-action .btn { width:100%; min-height:46px; justify-content:center; }
+    .financial-history-mobile,.financial-history-items-mobile { display:block; }
+    .financial-history-desktop,.financial-history-items-desktop { display:none; }
+    .financial-history-pagination { align-items:stretch; padding:13px; }
+    .financial-history-pagination > div { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+    .financial-history-pagination > div > span { grid-column:1/-1; grid-row:1; text-align:center; }
+    .financial-history-pagination .btn { min-height:46px; white-space:normal; }
+    .financial-history-detail { padding:13px !important; }
+    .financial-history-detail > .d-flex { align-items:flex-start !important; }
+}
+@media(max-width:380px) {
+    .financial-history-card { padding:13px 11px; }
+    .financial-history-item { padding:11px; }
+    .financial-history-item__facts { gap:7px; }
+    .financial-history-card__amount strong { font-size:21px; }
+}
+
+.financial-history-page-size { display:flex; align-items:center; gap:8px; }
+.financial-history-page-size .form-select { width:76px; min-height:40px; }
+@media(max-width:767px) {
+    .financial-history-page-size { justify-content:flex-end; width:100%; }
+    .financial-history-page-size .form-select { min-height:44px; }
+}

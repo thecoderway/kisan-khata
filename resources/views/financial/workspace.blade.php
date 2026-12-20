@@ -11,7 +11,7 @@
         'cash-movements' => ['नकद आवक-जावक रजिस्टर', 'नकद प्राप्ति, भुगतान रिवर्सल और ग्राहक वापसी की नकद निकासी देखें।'],
         'ledger' => ['ग्राहक खाता-बही', 'ग्राहक चुनकर मूलधन और लेट फीस (लेट फीस) का चलता शेष देखें।'],
         'interest' => ['लेट फीस की सेटिंग', 'दुकान की प्रभावी तिथि से लागू लेट फीस नीति और ग्राहक विशेष दरें नियंत्रित करें।'],
-        'interest-history' => ['लेट फीस गणना का इतिहास', 'ग्राहक चुनकर पहले की गई लेट फीस गणनाओं और उनके पूरे विवरण देखें।'],
+        'interest-history' => ['लेट फीस इतिहास', 'ग्राहक चुनकर पहले लगी लेट फीस का हिसाब देखें।'],
         'reconciliation' => ['लेखा मिलान', 'खाता-बही और खाते का शेष में अंतर जाँचें; सुधार केवल दुकान मालिक कर सकता है।'],
         'audit' => ['वित्तीय ऑडिट', 'वित्तीय नीतियों, सुधारों और खाते के शेष में बदलाव का अपरिवर्तनीय इतिहास।'],
     ];
@@ -48,34 +48,28 @@
         </div>
     @endif
     @if ($section === 'interest-history')
-        <div class="financial-toolbar">
-            <div class="financial-filter-grid">
-                <div><label class="form-label" for="interest-history-customer-search">ग्राहक</label><input class="form-control" type="search" id="interest-history-customer-search" data-customer-filter-search data-customer-select="interest-history-customer" placeholder="ग्राहक खोजें या चुनें…" autocomplete="off"><select class="visually-hidden" id="interest-history-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select></div>
-                <div>
-                    <label class="form-label" for="financial-period">तारीख की अवधि</label>
-                    <select class="form-select" id="financial-period">
-                        <option value="today">आज</option>
-                        <option value="this_month">इस माह</option>
-                        <option value="last_3_months">पिछले 3 माह</option>
-                        <option value="last_6_months" selected>पिछले 6 माह</option>
-                        <option value="this_year">इस साल</option>
-                        <option value="last_2_years">पिछले 2 साल</option>
-                        <option value="custom">कस्टम तारीख</option>
-                    </select>
+        <details class="financial-history-filters" open>
+            <summary><span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> ग्राहक और तारीख चुनें</span><i class="ti ti-chevron-down financial-history-filter-chevron" aria-hidden="true"></i></summary>
+            <div class="financial-toolbar">
+                <div class="financial-filter-grid">
+                    <div>
+                        <label class="form-label" for="interest-history-customer-search">ग्राहक का नाम</label>
+                        <input class="form-control" type="search" id="interest-history-customer-search" data-customer-filter-search data-customer-select="interest-history-customer" placeholder="ग्राहक का नाम लिखें…" autocomplete="off">
+                        <select class="visually-hidden" id="interest-history-customer" data-customer-filter-select aria-hidden="true" tabindex="-1"><option value="">ग्राहक चुनें</option></select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="financial-period">कितने समय का हिसाब?</label>
+                        <select class="form-select" id="financial-period">
+                            <option value="today">आज</option><option value="this_month">इस माह</option><option value="last_3_months">पिछले 3 माह</option><option value="last_6_months" selected>पिछले 6 माह</option><option value="this_year">इस साल</option><option value="last_2_years">पिछले 2 साल</option><option value="custom">अपनी तारीख चुनें</option>
+                        </select>
+                    </div>
+                    <div data-financial-custom-date hidden><label class="form-label" for="financial-from">किस तारीख से</label><input class="form-control" type="date" id="financial-from"></div>
+                    <div data-financial-custom-date hidden><label class="form-label" for="financial-to">किस तारीख तक</label><input class="form-control" type="date" id="financial-to"></div>
+                    <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="interest-history-refresh" type="button"><i class="ti ti-refresh me-1" aria-hidden="true"></i> हिसाब फिर से देखें</button></div>
                 </div>
-                <div data-financial-custom-date hidden>
-                    <label class="form-label" for="financial-from">गणना की तारीख से</label>
-                    <input class="form-control" type="date" id="financial-from">
-                </div>
-                <div data-financial-custom-date hidden>
-                    <label class="form-label" for="financial-to">गणना की तारीख तक</label>
-                    <input class="form-control" type="date" id="financial-to">
-                </div>
-                <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="interest-history-refresh" type="button"><i class="ti ti-refresh me-1"></i> इतिहास ताज़ा करें</button></div>
             </div>
-        </div>
-    @endif
-    @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
+        </details>
+    @endif   @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
         <details id="financial-filter-details" class="financial-filter-details" open>
             <summary>
                 <span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> फ़िल्टर</span>
