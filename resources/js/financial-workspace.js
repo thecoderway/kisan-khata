@@ -1263,10 +1263,29 @@ const loadReconciliation = async (signal) => {
 };
 const loadAudit = async (signal) => {
     const payload = await request('/financial-audit?' + buildQuery(), { signal });
-    renderTable(['समय', 'स्टाफ', 'कार्रवाई', 'रिकॉर्ड', 'कारण'], (payload.data || []).map((audit) => [
-        date(audit.created_at), esc(audit.user?.name || 'प्रणाली'), esc(String(audit.action || '').replace(/interest/gi, 'लेट फीस').replaceAll('_', ' ')),
-        esc(audit.entity_type + ' #' + audit.entity_id), esc(audit.reason || '—'),
-    ]));
+    const records = payload.data || [];
+    const labels = {
+        'financial.shop_interest_policy_updated': 'दुकान की लेट फीस नीति बदली',
+        'financial.customer_interest_policy_updated': 'ग्राहक की विशेष दर बदली',
+        'financial.customer_projection_repaired': 'खाते के शेष में सुधार',
+    };
+    const cards = records.map((audit) => {
+        const action = labels[audit.action] || String(audit.action || 'वित्तीय बदलाव').replace(/^financial\\./, '').replaceAll('_', ' ');
+        const actor = audit.user?.name || 'प्रणाली';
+        const record = (audit.entity_type || 'रिकॉर्ड').replaceAll('_', ' ') + ' #' + audit.entity_id;
+        return '<article class="financial-audit-card"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><strong>' + esc(action) + '</strong><span class="text-secondary small">' + date(audit.created_at) + '</span></div>' +
+            '<dl class="financial-audit-card__details"><div><dt>किसने किया</dt><dd>' + esc(actor) + '</dd></div><div><dt>किस रिकॉर्ड में</dt><dd>' + esc(record) + '</dd></div></dl>' +
+            '<div class="financial-audit-card__reason"><span class="text-secondary small">कारण</span><p>' + esc(audit.reason || 'कारण दर्ज नहीं है') + '</p></div></article>';
+    }).join('');
+    const rows = records.map((audit) => [
+        date(audit.created_at), esc(audit.user?.name || 'प्रणाली'),
+        esc(labels[audit.action] || String(audit.action || '').replace(/^financial\\./, '').replaceAll('_', ' ')),
+        esc((audit.entity_type || 'रिकॉर्ड').replaceAll('_', ' ') + ' #' + audit.entity_id), esc(audit.reason || '—'),
+    ]);
+    if (!records.length) renderTable([], [], 'कोई ऑडिट रिकॉर्ड नहीं मिला', 'तारीख या बदलाव का फ़िल्टर बदलकर देखें।');
+    else root.innerHTML = '<div class="financial-audit-cards d-md-none">' + cards + '</div><div class="d-none d-md-block"><div class="kk-data-table-wrap" role="region" aria-label="वित्तीय ऑडिट रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
+        ['समय', 'किसने किया', 'क्या बदलाव हुआ', 'रिकॉर्ड', 'कारण'].map((header) => '<th scope="col">' + esc(header) + '</th>').join('') +
+        '</tr></thead><tbody>' + rows.map((row) => '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>';
     renderPagination(payload.meta);
 };
 const loaders = { sales: loadSales, payments: loadPayments, 'cash-movements': loadCashMovements, ledger: loadLedger, interest: loadInterest, 'interest-history': loadInterestHistory, reconciliation: loadReconciliation, audit: loadAudit };
@@ -2147,7 +2166,7 @@ if (filtersForm) {
         refresh({ history: 'replace', skipUnchanged: true });
     });
     const actionFilter = document.getElementById('financial-action');
-    actionFilter?.addEventListener('input', () => {
+    actionFilter?.addEventListener('change', () => {
         window.clearTimeout(debounceTimer);
         debounceTimer = window.setTimeout(() => {
             currentPage = 1;
@@ -2155,7 +2174,7 @@ if (filtersForm) {
         }, 375);
     });
 }
-document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
+if (section !== 'audit') document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
 document.getElementById('interest-history-customer')?.addEventListener('change', () => { interestHistoryPage = 1; refresh(); });
 document.getElementById('interest-history-refresh')?.addEventListener('click', () => { interestHistoryPage = 1; refresh(); });
 (document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('change', (event) => {
