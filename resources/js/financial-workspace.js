@@ -1100,13 +1100,9 @@ const loadInterest = async (signal) => {
         root.innerHTML = '<div class="empty-state"><i class="ti ti-percentage" aria-hidden="true"></i><h3>दुकान की लेट फीस नीति अभी निर्धारित नहीं है</h3><p>इस पुरानी दुकान के लिए पहले “नई दुकान की लेट फीस नीति” से पहली नीति बनाएँ। कोई लेट फीस दर अपने-आप लागू नहीं की जाएगी।</p></div>';
         return;
     }
-    renderTable(['संस्करण', 'लागू तारीख', 'मासिक दर', 'छूट अवधि', 'मूलधन में जोड़ना', 'जमा समायोजन क्रम', 'वार्षिक हिसाब की तारीखें'],
-        versions.map((version) => [
-            esc(version.version_number), date(version.effective_from), esc(version.monthly_rate_percent) + '%',
-            esc(version.grace_days) + ' दिन', version.capitalization_enabled ? 'चालू' : 'बंद',
-            esc(waterfallLabel(version.payment_waterfall)),
-            esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2),
-        ]));
+    const policyCards = versions.map((version) => '<article class="interest-policy-card"><div class="interest-policy-card__top"><div><span>नीति संस्करण</span><strong>#' + esc(version.version_number) + '</strong></div><div><span>लागू होने की तारीख</span><strong>' + date(version.effective_from) + '</strong></div></div><div class="interest-policy-card__rate"><span>मासिक लेट फीस दर</span><strong>' + esc(version.monthly_rate_percent) + '%</strong></div><dl class="interest-policy-card__facts"><div><dt>बिना लेट फीस के दिन</dt><dd>' + esc(version.grace_days) + ' दिन</dd></div><div><dt>लेट फीस मूलधन में जोड़ना</dt><dd>' + (version.capitalization_enabled ? 'चालू' : 'बंद') + '</dd></div><div><dt>जमा राशि का क्रम</dt><dd>' + esc(waterfallLabel(version.payment_waterfall)) + '</dd></div><div><dt>सालाना हिसाब की तारीखें</dt><dd>' + esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2) + '</dd></div></dl></article>').join('');
+    const policyRows = versions.map((version) => '<tr><td>' + esc(version.version_number) + '</td><td>' + date(version.effective_from) + '</td><td>' + esc(version.monthly_rate_percent) + '%</td><td>' + esc(version.grace_days) + ' दिन</td><td>' + (version.capitalization_enabled ? 'चालू' : 'बंद') + '</td><td>' + esc(waterfallLabel(version.payment_waterfall)) + '</td><td>' + esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2) + '</td></tr>').join('');
+    root.innerHTML = '<div class="interest-policy-cards">' + policyCards + '</div><div class="interest-policy-desktop kk-data-table-wrap"><table class="table table-vcenter financial-table"><thead><tr><th>संस्करण</th><th>लागू तारीख</th><th>मासिक दर</th><th>छूट अवधि</th><th>मूलधन में जोड़ना</th><th>जमा समायोजन क्रम</th><th>वार्षिक हिसाब की तारीखें</th></tr></thead><tbody>' + policyRows + '</tbody></table></div>';
 };
 const loadInterestHistory = async (signal) => {
     const target = section === 'interest-history' ? root : document.getElementById('interest-history-results');
@@ -2237,7 +2233,7 @@ document.getElementById('open-shop-policy-drawer')?.addEventListener('click', ()
         const capitalization = form.elements.namedItem('capitalization_enabled');
         if (capitalization) capitalization.value = defaults.capitalization_enabled ? '1' : '0';
     }
-    openInterestDrawer('shop-interest-policy-drawer', 'नई दुकान की लेट फीस नीति');
+    openInterestDrawer('shop-interest-policy-drawer', currentShopPolicy ? 'दुकान की लेट फीस नीति बदलें' : 'दुकान की पहली लेट फीस नीति बनाएँ');
 });
 document.getElementById('open-customer-policy-drawer')?.addEventListener('click', () => {
     const button = document.getElementById('open-customer-policy-drawer');
@@ -2249,7 +2245,7 @@ document.getElementById('open-customer-policy-drawer')?.addEventListener('click'
     }
     const history = document.getElementById('customer-policy-history');
     if (history) history.innerHTML = '';
-    openInterestDrawer('customer-interest-override-drawer', 'ग्राहक की लेट फीस की विशेष दर');
+    openInterestDrawer('customer-interest-override-drawer', 'ग्राहक की विशेष लेट फीस दर');
 });
 document.getElementById('interest-customer')?.addEventListener('change', async (event) => {
     const id = event.target.value;
@@ -2262,10 +2258,10 @@ document.getElementById('interest-customer')?.addEventListener('change', async (
         const payload = await request('/customers/' + id + '/interest-policy');
         const versions = payload.data || [];
         target.innerHTML = versions.length
-            ? '<h3 class="h4 mb-3">ग्राहक की विशेष दर history</h3><div class="kk-data-table-wrap" role="region" aria-label="ग्राहक की विशेष दर history" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr><th>Version</th><th>Effective from</th><th>Effective to</th><th>Rate</th><th>मूलधन में जोड़ना</th></tr></thead><tbody>' +
-                versions.map((version) => '<tr><td>' + esc(version.version_number) + '</td><td>' + date(version.effective_from) + '</td><td>' + date(version.effective_to) + '</td><td>' + esc(version.monthly_rate_percent ?? 'दुकान की सामान्य दर') + '</td><td>' + (version.capitalization_enabled === null ? 'दुकान की सामान्य दर' : (version.capitalization_enabled ? 'चालू' : 'बंद')) + '</td></tr>').join('') +
-                '</tbody></table></div>'
-            : '<p class="text-secondary small mb-0">इस ग्राहक पर कोई विशेष दर नहीं है।</p>';
+            ? '<h3 class="h4 mb-3">इस ग्राहक की विशेष दर का इतिहास</h3><div class="interest-override-history-list">' +
+                versions.map((version) => '<article class="interest-override-history-card"><div><span>संस्करण</span><strong>#' + esc(version.version_number) + '</strong></div><div><span>लागू होने की तारीख</span><strong>' + date(version.effective_from) + '</strong></div><div><span>समाप्ति की तारीख</span><strong>' + date(version.effective_to) + '</strong></div><div><span>मासिक दर</span><strong>' + esc(version.monthly_rate_percent ?? 'दुकान की सामान्य दर') + '</strong></div><div><span>मूलधन में जोड़ना</span><strong>' + (version.capitalization_enabled === null ? 'दुकान की सामान्य नीति' : (version.capitalization_enabled ? 'चालू' : 'बंद')) + '</strong></div></article>').join('') +
+                '</div>'
+            : '<p class="text-secondary small mb-0">इस ग्राहक पर कोई विशेष दर नहीं है। दुकान की सामान्य नीति लागू है।</p>';
     } catch (error) { target.textContent = error.message; }
 });
 document.getElementById('projection-repair-form')?.addEventListener('submit', async (event) => {

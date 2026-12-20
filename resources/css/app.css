@@ -2240,3 +2240,85 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .shop-profile-form .form-section-heading p { font-size: 11px; }
     .shop-profile-form .form-actions { margin-top: 20px; }
 }
+
+
+/* Late-fee policy workspace and all related drawers: shopkeeper-first mobile layout. */
+.interest-policy-header { align-items:flex-start; gap:18px; }
+.interest-policy-heading-copy { min-width:0; }
+.interest-policy-heading-copy h2 { margin:0 0 5px; font-size:17px; font-weight:800; }
+.interest-policy-heading-copy p { max-width:620px; margin:0; color:var(--kk-muted); font-size:13px; line-height:1.6; }
+.interest-policy-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:9px; }
+.interest-policy-actions .btn { min-height:46px; padding:0 14px; font-size:13px; font-weight:750; }
+.interest-policy-form { gap:18px 16px; padding:2px 0 8px; }
+.interest-policy-form .form-label { margin-bottom:7px; color:#334155; font-size:13px; font-weight:750; line-height:1.45; }
+.interest-policy-form .form-control,.interest-policy-form .form-select { min-height:47px; font-size:15px; }
+.interest-policy-form .form-hint { margin-top:6px; font-size:12px; line-height:1.5; }
+.interest-policy-form-intro { padding:13px 14px; border:1px solid #dbeafe; border-radius:10px; background:#eff6ff; }
+.interest-policy-form-intro strong { display:block; color:#1e3a8a; font-size:14px; font-weight:800; }
+.interest-policy-form-intro p { margin:4px 0 0; color:#475569; font-size:12px; line-height:1.55; }
+.interest-policy-form-section { padding-top:5px; border-top:1px solid var(--tblr-border-color,#e5e7eb); }
+.interest-policy-form-section strong { display:block; padding-top:12px; color:var(--tblr-body-color,#172033); font-size:13px; font-weight:800; }
+.interest-policy-history { min-width:0; padding-top:14px; border-top:1px solid var(--tblr-border-color,#e5e7eb); }
+.interest-policy-history h3 { font-size:14px; font-weight:800; }
+#shop-interest-policy-drawer .kk-drawer-body,#customer-interest-override-drawer .kk-drawer-body { padding:20px; }
+#shop-interest-policy-drawer .kk-drawer-footer,#customer-interest-override-drawer .kk-drawer-footer { gap:10px; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+#shop-interest-policy-drawer .kk-drawer-footer .btn,#customer-interest-override-drawer .kk-drawer-footer .btn { min-height:46px; font-size:13px; font-weight:750; }
+#interest-history-detail-drawer .kk-drawer-body { padding:18px; }
+#interest-history-detail-drawer .financial-history-drawer-content { overflow-wrap:anywhere; }
+@media(max-width:767px) {
+    .interest-policy-header { align-items:stretch; flex-direction:column; gap:13px; padding:14px; }
+    .interest-policy-heading-copy h2 { font-size:16px; }
+    .interest-policy-actions { display:grid; grid-template-columns:minmax(0,1fr); width:100%; gap:8px; }
+    .interest-policy-actions .btn { width:100%; min-height:49px; justify-content:center; font-size:14px; }
+    #shop-interest-policy-drawer.kk-action-drawer,#customer-interest-override-drawer.kk-action-drawer { width:100vw; max-width:100vw; }
+    #shop-interest-policy-drawer .kk-drawer-header,#customer-interest-override-drawer .kk-drawer-header,#interest-history-detail-drawer .kk-drawer-header { min-height:60px; padding:12px 15px; }
+    #shop-interest-policy-drawer .kk-drawer-title,#customer-interest-override-drawer .kk-drawer-title,#interest-history-detail-drawer .kk-drawer-title { font-size:16px; line-height:1.4; }
+    #shop-interest-policy-drawer .kk-drawer-body,#customer-interest-override-drawer .kk-drawer-body { padding:15px 14px calc(20px + env(safe-area-inset-bottom)); }
+    .interest-policy-form { grid-template-columns:minmax(0,1fr); gap:15px; }
+    .interest-policy-form .financial-form-wide { grid-column:auto; }
+    .interest-policy-form .form-control,.interest-policy-form .form-select { min-height:49px; font-size:16px; }
+    .interest-policy-form .d-flex.gap-2 > .form-control { min-width:0; }
+    #shop-interest-policy-drawer .kk-drawer-footer,#customer-interest-override-drawer .kk-drawer-footer { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+    #shop-interest-policy-drawer .kk-drawer-footer .btn,#customer-interest-override-drawer .kk-drawer-footer .btn { min-height:49px; white-space:normal; }
+    #customer-interest-override-drawer .interest-policy-history .kk-data-table-wrap { overflow:visible; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table { width:100%; min-width:0; table-layout:fixed; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table tbody { display:grid; gap:9px; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table tbody tr { display:block; padding:9px 11px; border:1px solid var(--tblr-border-color,#e5e7eb); border-radius:9px; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table tbody td { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border:0; text-align:right; overflow-wrap:anywhere; }
+    #customer-interest-override-drawer .interest-policy-history .financial-table tbody td::before { content:attr(data-label); color:var(--kk-muted); font-size:11px; font-weight:700; text-align:left; }
+    #interest-history-detail-drawer.kk-action-drawer { width:100vw; max-width:100vw; }
+    #interest-history-detail-drawer .kk-drawer-body { padding:14px; }
+}
+@media(max-width:380px) {
+    #shop-interest-policy-drawer .kk-drawer-footer,#customer-interest-override-drawer .kk-drawer-footer { grid-template-columns:minmax(0,1fr); }
+}
+
+
+.interest-policy-cards { display:none; }
+.interest-policy-card { min-width:0; padding:15px; border:1px solid var(--tblr-border-color,#e5e7eb); border-radius:11px; background:var(--tblr-bg-surface,#fff); }
+.interest-policy-card__top { display:flex; justify-content:space-between; gap:12px; }
+.interest-policy-card__top > div { display:grid; gap:3px; min-width:0; }
+.interest-policy-card__top span,.interest-policy-card__rate span { color:var(--kk-muted); font-size:11px; }
+.interest-policy-card__top strong { font-size:13px; overflow-wrap:anywhere; }
+.interest-policy-card__rate { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:13px; padding:12px; border-radius:9px; background:var(--kk-green-soft); }
+.interest-policy-card__rate strong { color:var(--kk-green); font-size:23px; font-weight:850; }
+.interest-policy-card__facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:13px 0 0; }
+.interest-policy-card__facts > div { min-width:0; }
+.interest-policy-card__facts dt { color:var(--kk-muted); font-size:11px; }
+.interest-policy-card__facts dd { margin:3px 0 0; font-size:13px; font-weight:750; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+    .interest-policy-cards { display:grid; gap:10px; padding:13px; }
+    .interest-policy-desktop { display:none; }
+    .interest-policy-card__facts { grid-template-columns:minmax(0,1fr); }
+}
+
+
+.interest-override-history-list { display:grid; gap:9px; }
+.interest-override-history-card { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; padding:12px; border:1px solid var(--tblr-border-color,#e5e7eb); border-radius:9px; background:var(--tblr-bg-surface,#fff); }
+.interest-override-history-card > div { display:grid; gap:3px; min-width:0; }
+.interest-override-history-card span { color:var(--kk-muted); font-size:11px; }
+.interest-override-history-card strong { font-size:12px; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+    .interest-override-history-card { grid-template-columns:minmax(0,1fr); }
+}
