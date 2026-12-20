@@ -1944,3 +1944,13 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 @media(max-width:360px) {
     .financial-reconciliation-item__values { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Financial audit responsive read-only cards. */
+.financial-audit-cards { display:grid; gap:.75rem; padding:1rem; }
+.financial-audit-card { min-width:0; padding:1rem; border:1px solid var(--tblr-border-color); border-radius:.75rem; background:var(--tblr-bg-surface); }
+.financial-audit-card__details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin:.85rem 0; }
+.financial-audit-card__details dt { color:var(--tblr-secondary); font-size:.75rem; }
+.financial-audit-card__details dd { margin:.15rem 0 0; overflow-wrap:anywhere; font-weight:600; }
+.financial-audit-card__reason { padding-top:.7rem; border-top:1px solid var(--tblr-border-color); }
+.financial-audit-card__reason p { margin:.2rem 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width: 575.98px) { .financial-audit-card__details { grid-template-columns:minmax(0,1fr); } }
