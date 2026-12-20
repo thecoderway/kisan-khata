@@ -1816,7 +1816,7 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 
 
 /* Late-fee calculation detail stays readable inside its dedicated side drawer. */
-.kk-action-drawer:has(#interest-history-detail-drawer) {
+#interest-history-detail-drawer.kk-action-drawer {
     width: min(760px, 100vw);
 }
 .financial-history-drawer-content,
@@ -1849,7 +1849,7 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     overflow-wrap: anywhere;
 }
 @media(max-width:767px) {
-    .kk-action-drawer:has(#interest-history-detail-drawer) {
+    #interest-history-detail-drawer.kk-action-drawer {
         width: 100vw;
     }
     .financial-history-drawer-content .financial-history-item__facts {
