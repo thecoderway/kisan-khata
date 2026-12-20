@@ -100,9 +100,9 @@ class FinancialVillageFilterViewTest extends TestCase
 
         $interestHistoryResponse = $this->get(route('financial.workspace', ['section' => 'interest-history']));
         $interestHistoryResponse->assertOk()
-            ->assertSee('for="financial-period">तारीख की अवधि', false)
+            ->assertSee('for="financial-period">कितने समय का हिसाब?', false)
             ->assertSee('option value="last_6_months" selected>पिछले 6 माह', false)
-            ->assertSee('option value="custom">कस्टम तारीख', false)
+            ->assertSee('option value="custom">अपनी तारीख चुनें', false)
             ->assertSee('data-financial-custom-date hidden', false)
             ->assertSee('interest-history-customer', false);
 
