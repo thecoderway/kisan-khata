@@ -279,9 +279,9 @@ const syncUrl = (mode = 'replace') => {
     if (mode === 'push') window.history.pushState({}, '', url);
     else if (mode === 'replace') window.history.replaceState({}, '', url);
 };
-const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्ड नहीं मिला') => {
+const renderTable = (headers, rows, emptyTitle = 'कोई रिकॉर्ड नहीं मिला', emptyDescription = 'चुने गए फ़िल्टर के अनुसार कोई डेटा उपलब्ध नहीं है।') => {
     if (!rows.length) {
-        root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>चुने गए filter के अनुसार कोई डेटा उपलब्ध नहीं है।</p></div>';
+        root.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" aria-hidden="true"></i><h3>' + esc(emptyTitle) + '</h3><p>' + esc(emptyDescription) + '</p></div>';
         return;
     }
     root.innerHTML = '<div class="kk-data-table-wrap' + (section === 'sales' ? ' financial-sales-desktop' : section === 'payments' ? ' financial-payments-desktop' : section === 'cash-movements' ? ' financial-cash-movements-desktop' : section === 'ledger' ? ' financial-ledger-desktop' : '') + '" role="region" aria-label="वित्तीय रिकॉर्ड" tabindex="0"><table class="table table-vcenter financial-table"><thead><tr>' +
@@ -816,7 +816,7 @@ const renderCashMovementsSummary = (summary) => {
     summaryRoot.innerHTML = '<div class="row financial-cash-summary-grid">' +
         summaryCard('नकद आया', money(summary.cash_in), 'नकद में मिली रकम') +
         summaryCard('नकद गया', money(summary.cash_out), 'रिवर्सल और ग्राहक वापसी') +
-        summaryCard('बाकी नकद बदलाव', money(summary.net_cash_movement), (summary.movement_count || 0) + ' प्रविष्टियाँ') +
+        summaryCard('शुद्ध नकद बदलाव', money(summary.net_cash_movement), 'नकद आया में से नकद गया घटाकर') +
         '</div><p class="text-secondary small mb-0 mt-2">उधारी की जमा या कटौती इसमें शामिल नहीं है।</p>';
 };
 const renderCashMovementsMobileCards = (movements = []) => {
@@ -845,14 +845,14 @@ const loadCashMovements = async (signal) => {
     renderCashMovementsSummary(payload.summary || {});
     renderTable(['तारीख', 'प्रकार', 'ग्राहक', 'राशि', 'संदर्भ', 'संबंधित बिक्री', 'विवरण'], (payload.data || []).map((movement) => [
         date(movement.movement_date),
-        '<span class="badge bg-' + (movement.direction === 'CASH_IN' ? 'success' : 'danger') + '-lt">' + (movement.direction === 'CASH_IN' ? 'नकद आवक' : 'नकद जावक') + '</span>' +
+        '<span class="badge bg-' + (movement.direction === 'CASH_IN' ? 'success' : 'danger') + '-lt">' + (movement.direction === 'CASH_IN' ? 'नकद आया' : 'नकद गया') + '</span>' +
             '<div class="text-secondary small">' + (movement.source_type === 'CUSTOMER_RETURN' ? 'ग्राहक वापसी' : movement.source_type === 'PAYMENT_REVERSAL' ? 'जमा रिवर्सल' : 'नकद जमा') + '</div>',
         esc(movement.customer_name_hi || movement.customer_name || '—'),
         '<strong class="' + (movement.direction === 'CASH_IN' ? 'text-success' : 'text-danger') + '">' + (movement.direction === 'CASH_IN' ? '+' : '−') + money(movement.amount) + '</strong>',
         esc(movement.reference_number || '—'),
         esc(movement.sale_number || '—'),
         esc(movement.description || '—'),
-    ]));
+    ]), 'इस अवधि में नकद आवक-जावक नहीं मिली', 'दूसरी तारीख की अवधि चुनें या खोज और फ़िल्टर बदलकर देखें।');
     renderCashMovementsMobileCards(payload.data || []);
     renderPagination(payload.meta);
 };
