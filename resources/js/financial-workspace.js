@@ -816,7 +816,7 @@ const renderCashMovementsSummary = (summary) => {
     summaryRoot.innerHTML = '<div class="row financial-cash-summary-grid">' +
         summaryCard('नकद आया', money(summary.cash_in), 'नकद में मिली रकम') +
         summaryCard('नकद गया', money(summary.cash_out), 'रिवर्सल और ग्राहक वापसी') +
-        summaryCard('शुद्ध नकद बदलाव', money(summary.net_cash_movement), 'नकद आया में से नकद गया घटाकर') +
+        summaryCard('शुद्ध नकद बदलाव', money(summary.net_cash_movement), (summary.movement_count || 0) + ' प्रविष्टियाँ · नकद आया में से नकद गया घटाकर') +
         '</div><p class="text-secondary small mb-0 mt-2">उधारी की जमा या कटौती इसमें शामिल नहीं है।</p>';
 };
 const renderCashMovementsMobileCards = (movements = []) => {
