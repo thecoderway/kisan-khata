@@ -225,6 +225,11 @@
             </x-slot:footer>
         </x-ui.action-drawer>
     @endif
+    @if ($section === 'interest-history')
+        <x-ui.action-drawer id="interest-history-detail-drawer" title="लेट फीस का पूरा हिसाब" width="wide">
+            <div id="interest-run-detail" class="financial-history-drawer-content" aria-live="polite"></div>
+        </x-ui.action-drawer>
+    @endif
     @if (in_array($section, ['sales', 'payments', 'ledger'], true))
         <x-ui.action-drawer id="financial-action-drawer" title="वित्तीय कार्रवाई" width="wide">
             <x-slot:footer>
