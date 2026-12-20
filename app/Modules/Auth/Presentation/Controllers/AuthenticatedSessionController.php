@@ -24,16 +24,19 @@ class AuthenticatedSessionController
             'password' => ['required', 'string'],
         ]);
 
-        $key = Str::transliterate(Str::lower((string) $request->input('email')).'|'.$request->ip());
+        // Key failed attempts by normalized account identity, not email + IP.
+        // This prevents distributed attempts from resetting the account's failure bucket.
+        $account = Str::transliterate(Str::lower(trim((string) $credentials['email'])));
+        $key = 'login:account:'.hash('sha256', $account);
 
-        if ($limiter->tooManyAttempts('login:'.$key, 5)) {
+        if ($limiter->tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
                 'email' => 'बहुत बार प्रयास किया गया। कृपया एक मिनट बाद दोबारा प्रयास करें।',
             ]);
         }
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            $limiter->hit('login:'.$key, 60);
+            $limiter->hit($key, 60);
 
             throw ValidationException::withMessages([
                 'email' => 'ईमेल या पासवर्ड सही नहीं है।',
@@ -51,7 +54,7 @@ class AuthenticatedSessionController
             ]);
         }
 
-        $limiter->clear('login:'.$key);
+        $limiter->clear($key);
         $request->session()->regenerate();
 
         return $user->must_change_password
