@@ -126,7 +126,7 @@ class UserManagementWebTest extends TestCase
         $this->actingAs($owner)
             ->get(route('users.audit'))
             ->assertOk()
-            ->assertSee('यूज़र ऑडिट हिस्ट्री');
+            ->assertSee('स्टाफ गतिविधि इतिहास');
 
         $this->actingAs($manager)
             ->get(route('users.audit'))
