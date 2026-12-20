@@ -2322,3 +2322,31 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
 @media(max-width:767px) {
     .interest-override-history-card { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Categories page: clear actions, readable cards, and shopkeeper-friendly drawer. */
+.inventory-categories-page .page-heading { gap:16px; }
+.inventory-categories-page .page-heading p { max-width:560px; line-height:1.6; }
+.inventory-category-form { display:grid; gap:18px; }
+.inventory-category-form__intro { padding:14px; border:1px solid #e5eaf0; border-radius:11px; background:#f8fafc; }
+.inventory-category-form__intro strong { display:block; color:#172033; font-size:15px; font-weight:800; }
+.inventory-category-form__intro p { margin:5px 0 0; color:#64748b; font-size:13px; line-height:1.55; }
+.inventory-category-form .form-control { min-height:48px; }
+.inventory-category-card { gap:14px; }
+.inventory-category-card__heading { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
+.inventory-category-card__heading strong { min-width:0; color:#172033; font-size:15px; line-height:1.45; overflow-wrap:anywhere; }
+.inventory-category-card .inventory-product-actions { justify-content:flex-start; }
+.inventory-category-card .inventory-product-actions .btn { min-height:42px; }
+@media(max-width:767px) {
+    .inventory-categories-page .page-heading { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; }
+    .inventory-categories-page .page-heading .btn { width:100%; min-height:50px; justify-content:center; }
+    .inventory-categories-page .content-card { overflow:hidden; }
+    .inventory-categories-page .content-card-header { border-bottom:1px solid #e8edf2; }
+    .inventory-categories-page .inventory-master-card { padding:15px 14px; gap:13px; }
+    .inventory-categories-page .inventory-category-card .inventory-product-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .inventory-categories-page .inventory-category-card .inventory-product-actions .btn { min-height:46px; white-space:normal; }
+    .inventory-category-form__intro { padding:13px; }
+}
+@media(max-width:380px) {
+    .inventory-categories-page .inventory-category-card .inventory-product-actions { grid-template-columns:minmax(0,1fr); }
+}
