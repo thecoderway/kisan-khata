@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Auth\MobileOtpController;
 use App\Http\Controllers\Api\Auth\TokenController;
 use App\Http\Controllers\Api\Users\ShopUserLifecycleController;
 use App\Http\Controllers\Api\Users\UserAuditHistoryController;
+use App\Http\Resources\UserResource;
 use App\Modules\Customers\Presentation\Controllers\Api\CustomerController;
 use App\Modules\Customers\Presentation\Controllers\CustomerLifecycleController;
 use App\Modules\Financial\Presentation\Controllers\Api\CustomerLedgerController;
@@ -46,7 +47,9 @@ Route::middleware(['auth:sanctum', 'abilities:first-login'])->group(function ():
 Route::middleware(['auth:sanctum', 'abilities:app'])->group(function (): void {
     Route::middleware('tenant')->group(function (): void {
         Route::get('/user', function (Request $request) {
-            return $request->user()->load('shop:id,name');
+            $user = $request->user()->load('shop:id,name');
+
+            return response()->json(UserResource::make($user)->resolve($request));
         });
 
         Route::get('/shop/users/audit-logs', UserAuditHistoryController::class);
