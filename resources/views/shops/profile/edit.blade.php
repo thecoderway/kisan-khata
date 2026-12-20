@@ -31,7 +31,7 @@
         @csrf
         @method('PUT')
 
-        <section>
+        <section class="shop-profile-section">
             <div class="form-section-heading">
                 <i class="ti ti-building-store"></i>
                 <div>
@@ -42,34 +42,34 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label for="name" class="form-label">दुकान का नाम <span class="text-danger">*</span></label>
-                    <input id="name" name="name" value="{{ old('name', $shop->name) }}" class="form-control" maxlength="255" required>
+                    <input id="name" name="name" autocomplete="organization" value="{{ old('name', $shop->name) }}" class="form-control" maxlength="255" required>
                 </div>
                 <div class="col-md-6">
                     <label for="owner_name" class="form-label">मालिक का नाम <span class="text-danger">*</span></label>
-                    <input id="owner_name" name="owner_name" value="{{ old('owner_name', $shop->owner_name) }}" class="form-control" maxlength="255" required>
+                    <input id="owner_name" name="owner_name" autocomplete="name" value="{{ old('owner_name', $shop->owner_name) }}" class="form-control" maxlength="255" required>
                 </div>
                 <div class="col-md-6">
                     <label for="mobile" class="form-label">मोबाइल नंबर <span class="text-danger">*</span></label>
-                    <input id="mobile" name="mobile" value="{{ old('mobile', $shop->mobile) }}" class="form-control" maxlength="20" required>
+                    <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" value="{{ old('mobile', $shop->mobile) }}" class="form-control" maxlength="20" required>
                 </div>
                 <div class="col-md-6">
                     <label for="email" class="form-label">ईमेल</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', $shop->email) }}" class="form-control" maxlength="255">
+                    <input id="email" type="email" name="email" autocomplete="email" value="{{ old('email', $shop->email) }}" class="form-control" maxlength="255">
                 </div>
                 <div class="col-md-8">
                     <label for="address" class="form-label">दुकान का पता</label>
-                    <input id="address" name="address" value="{{ old('address', $shop->address) }}" class="form-control" maxlength="255">
+                    <input id="address" name="address" autocomplete="street-address" value="{{ old('address', $shop->address) }}" class="form-control" maxlength="255">
                 </div>
                 <div class="col-md-4">
                     <label for="pincode" class="form-label">पिन कोड</label>
-                    <input id="pincode" name="pincode" value="{{ old('pincode', $shop->pincode) }}" class="form-control" maxlength="12">
+                    <input id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" value="{{ old('pincode', $shop->pincode) }}" class="form-control" maxlength="12">
                 </div>
             </div>
         </section>
 
         <hr class="my-4">
 
-        <section
+        <section class="shop-profile-section shop-location-section"
             x-data="{
                 stateCode: @js(old('state_code', $shop->state_code)),
                 districtCode: @js(old('district_code', $shop->district_code)),
