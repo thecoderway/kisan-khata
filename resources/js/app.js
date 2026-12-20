@@ -341,6 +341,21 @@ Alpine.data('actionDrawer', () => ({
 
 Alpine.start();
 
+// Password visibility controls in dynamically loaded staff drawers.
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-password-toggle]');
+    if (!toggle) return;
+
+    const input = document.getElementById(toggle.dataset.passwordToggle || '');
+    if (!(input instanceof HTMLInputElement) || !['password', 'text'].includes(input.type)) return;
+
+    const isVisible = input.type === 'password';
+    input.type = isVisible ? 'text' : 'password';
+    toggle.textContent = isVisible ? 'पासवर्ड छिपाएँ' : 'पासवर्ड दिखाएँ';
+    toggle.setAttribute('aria-pressed', String(isVisible));
+});
+
+
 document.addEventListener('click', async (event) => {
     const closeButton = event.target.closest('[data-drawer-close]');
     if (closeButton) {
