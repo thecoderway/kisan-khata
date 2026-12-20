@@ -8,8 +8,12 @@
     @csrf
     @if ($action === 'role') @method('PATCH') @endif
     <input type="hidden" name="drawer_context" value="1">
-    <div class="mb-3"><div class="text-secondary small mb-1">स्टाफ</div><strong>{{ $member->name }}</strong><div class="text-secondary small">{{ $member->role === 'manager' ? 'प्रबंधक' : 'कर्मचारी' }} · {{ $member->is_active ? 'सक्रिय' : 'निष्क्रिय' }}</div></div>
+    <div class="staff-lifecycle-person">
+        <span class="member-avatar">{{ mb_substr($member->name, 0, 1) }}</span>
+        <div><strong>{{ $member->name }}</strong><span>{{ $member->role === 'manager' ? 'प्रबंधक' : 'कर्मचारी' }} · {{ $member->is_active ? 'अभी सक्रिय' : 'अभी निष्क्रिय' }}</span></div>
+    </div>
     @if ($action === 'role')
+        <div class="staff-lifecycle-explainer"><strong>इस स्टाफ की जिम्मेदारी चुनें</strong><p>प्रबंधक को दुकान के काम संभालने की अधिक अनुमति होती है। कर्मचारी की अनुमति सीमित रहती है।</p></div>
         <div class="mb-3">
             <label for="user-new-role" class="form-label">नई भूमिका <span class="text-danger">*</span></label>
             <select id="user-new-role" name="role" class="form-select" required>
@@ -17,12 +21,13 @@
                 <option value="staff" @selected($member->role === 'staff')>कर्मचारी</option>
             </select>
         </div>
+    @elseif ($action === 'deactivate')
+        <div class="staff-lifecycle-explainer staff-lifecycle-explainer--warning"><strong>क्या इस स्टाफ को निष्क्रिय करना है?</strong><p>निष्क्रिय करने के बाद यह व्यक्ति लॉगिन नहीं कर पाएगा। उसका पुराना हिसाब और रिकॉर्ड सुरक्षित रहेंगे।</p></div>
     @else
-        <p>{{ $action === 'deactivate' ? 'इस खाते की सभी मोबाइल टोकन और डेटाबेस सत्र निरस्त कर दी जाएँगी।' : 'यह खाता फिर से सक्रिय हो जाएगा और क्षमता सीमा लागू रहेंगी।' }}</p>
+        <div class="staff-lifecycle-explainer"><strong>क्या इस स्टाफ को फिर से सक्रिय करना है?</strong><p>सक्रिय करने के बाद यह व्यक्ति फिर से लॉगिन कर सकेगा। दुकान की स्टाफ सीमा लागू रहेगी।</p></div>
     @endif
     <div class="mb-3">
-        <label for="user-lifecycle-reason" class="form-label">कारण (वैकल्पिक)</label>
-        <textarea id="user-lifecycle-reason" name="reason" class="form-control" rows="3" maxlength="500" placeholder="इस बदलाव का कारण दर्ज करें">{{ old('reason') }}</textarea>
+        <label for="user-lifecycle-reason" class="form-label">कारण (ज़रूरी नहीं)</label>
+        <textarea id="user-lifecycle-reason" name="reason" class="form-control" rows="3" maxlength="500" placeholder="चाहें तो बदलाव का कारण लिखें">{{ old('reason') }}</textarea>
     </div>
-    <div class="alert alert-warning py-2 mb-0" role="note">कार्रवाई सर्वर की अनुमति जाँच, दुकान का डेटा अलगाव और क्षमता जाँच के अधीन होगी। लेखा-जाँच रिकॉर्ड केवल जोड़ा जा सकने वाला रहेगा।</div>
 </form>
