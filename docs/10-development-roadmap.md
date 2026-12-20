@@ -1064,7 +1064,7 @@ Green CI is necessary but not sufficient for merge. The Product Owner must expli
 
 ---
 
-## 27. Inventory Initiative — separate workstream status (2026-12-07)
+## 27. Inventory Initiative — separate workstream status (updated 2026-12-20)
 
 The Inventory Initiative uses its own phase numbering and does not replace or renumber the official Kisan Khata roadmap phases above.
 
@@ -1075,9 +1075,9 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 | Phase 3 | Stock Ledger, Purchase and Batch Management | **COMPLETE / accepted for delivered scope on 2026-12-10** — see `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md` and Project Status §42 |
 | Phase 4 | Existing Sale Form Integration | **COMPLETE / Product Owner accepted on 2026-12-10** — optional Product Sale lines, totals/discount cap, FEFO stock-out, controlled Product-line revisions and compensating stock movements; see Project Status §42 |
 | Phase 5 | Mobile Camera Barcode Scanner | **COMPLETE / Product Owner manually accepted on 2026-12-17** — mobile direct camera scan adds products to the active New Sale; scanner controls are disabled on laptop/desktop; no laptop-mobile pairing or QR relay. See Project Status §45. |
-| Phase 6 | Returns, Adjustments and Old Sale Revision | **IN PROGRESS (2026-12-11)** — Adjustment and Damage/Expiry Write-off APIs + workspace UI delivered; Supplier Return backend/API delivered; Sale Revision regression tests expanded. Supplier Return UI, consolidated regression review and Product Owner browser acceptance remain. See `docs/inventory/04-phase-6-implementation-specification.md`. |
-| Phase 7 | Inventory Reports and UI | Not started |
-| Phase 8 | Regression Testing and Final Release | Not started |
+| Phase 6 | Returns, Adjustments and Old Sale Revision | **IN PROGRESS** — Adjustment, Damage/Expiry Write-off and Supplier Return backend/API + workspace UI and Draft Save controls are delivered; Product Owner has now confirmed Inventory UX manual testing, including Stock Management. Consolidated end-to-end posting/history acceptance and Inventory–Financial regression review (including Customer Return and Sale Revision interactions) remain open. See `docs/inventory/04-phase-6-implementation-specification.md` and Project Status §46. |
+| Phase 7 | Inventory Reports and UI | **COMPLETE / ACCEPTED / CLOSED (2026-12-12)** — ten read-only report views; exact-head CI and Product Owner browser acceptance recorded in `docs/inventory/06-phase-7-acceptance-closeout.md`. Product Owner reconfirmed Inventory Reports manual testing on 2026-12-20. |
+| Phase 8 | Regression Testing and Final Release | **PENDING** — complete the consolidated Inventory + Financial regression/acceptance gate and release-readiness checks; the application-wide mobile-first UX audit is separately complete (Project Status §46). No production release is claimed. |
 
 ### Completion evidence and boundaries
 
@@ -1123,3 +1123,30 @@ This section supersedes the earlier Section 43 statement that Supplier Return wa
 - Phase 6 remains **IN PROGRESS** and is not declared complete.
 
 No production migration, production data mutation, deployment or release is claimed.
+
+
+## 28. Application-wide Mobile-First UX initiative — accepted (2026-12-20)
+
+**Status: COMPLETE / Product Owner manually accepted.** This is a cross-cutting UX workstream, not a new official roadmap phase and not a change to the approved business rules.
+
+The Product Owner confirmed the final mobile-first audit across Customer, Sales, Payment, Customer Ledger, financial reconciliation/audit and drawers, late-fee workflows, Staff management/activity, Shop Profile and Inventory management pages. Inventory manual testing was explicitly confirmed for Units, Categories, Product Master, Stock Management and Inventory Reports. The existing Tabler theme was retained.
+
+### Merged implementation evidence
+
+Recent merged PRs include #123 and #149–#160:
+- #123 — Sale detail, return and revision drawers.
+- #149–#152 — Customer Ledger, reconciliation and financial audit UX.
+- #153–#155 — Staff management, password visibility fix and staff activity history.
+- #156 — Shop Profile.
+- #157–#158 — Late-fee settings/drawers and redundant financial refresh control removal.
+- #159–#160 — Inventory Categories and Units.
+
+The authoritative PR links, exact merged status and acceptance boundary are recorded in [Project Status §46](PROJECT-STATUS.md) and [Mobile-First Acceptance Closeout](ui/08-mobile-first-acceptance-closeout.md).
+
+### Separation of acceptance gates
+
+- Mobile-first presentation/usability acceptance is complete for the manually tested scope.
+- Inventory Phase 6 business-workflow acceptance remains open until posting/history and Inventory–Financial regression behavior are explicitly accepted.
+- Inventory Phase 7 Reports is accepted and closed.
+- Official roadmap Phases 12–15 remain future work; official Phase 10 remains deferred.
+- No production deployment or release is implied.
