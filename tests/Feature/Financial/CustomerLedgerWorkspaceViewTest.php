@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature\\Financial;
+namespace Tests\Feature\Financial;
 
-use App\\Models\\Shop;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\Shop;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class CustomerLedgerWorkspaceViewTest extends TestCase
 {
