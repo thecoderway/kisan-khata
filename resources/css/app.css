@@ -1406,6 +1406,20 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     #financial-action-drawer .financial-payment-revisions .financial-table tbody td + td { border-top:1px solid #f1f5f9; }
 }
 
+/* Customer ledger: compact, collapsible filters on phones. */
+.financial-ledger-filter-details > summary { display:none; }
+.financial-ledger-filter-details > summary::-webkit-details-marker { display:none; }
+.financial-ledger-filter-details > summary:focus-visible { outline:2px solid var(--kk-green-strong); outline-offset:3px; border-radius:6px; }
+.financial-ledger-filter-details[open] > summary .financial-ledger-filter-chevron { transform:rotate(180deg); }
+.financial-ledger-filter-chevron { transition:transform .15s ease; }
+@media(max-width:767px) {
+    .financial-ledger-filter-details > summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; min-height:52px; padding:9px 14px; color:var(--kk-green); font-size:14px; font-weight:750; cursor:pointer; list-style:none; border-bottom:1px solid #edf1f5; }
+    .financial-ledger-filter-details > summary small { min-width:0; overflow:hidden; color:#64748b; font-size:11px; font-weight:600; text-align:right; text-overflow:ellipsis; white-space:nowrap; }
+    .financial-ledger-filter-details > .financial-toolbar { margin:0; border-top:0; padding:13px; }
+    .financial-ledger-filter-details .financial-filter-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+    .financial-ledger-filter-details .form-control,.financial-ledger-filter-details .form-select { min-height:48px; font-size:16px; }
+}
+
 /* Customer ledger: preserve the desktop register and use readable transaction cards on phones. */
 .financial-ledger-mobile { display:none; }
 .financial-ledger-card { min-width:0; padding:15px 16px; border-bottom:1px solid #e8edf2; background:var(--tblr-bg-surface,#fff); }
