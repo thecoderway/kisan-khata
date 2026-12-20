@@ -41,6 +41,7 @@ Status: Complete — design system, frontend foundation, and reviewed UI prototy
 - PAGE-LAYOUTS.md
 - ACCESSIBILITY.md
 - UI-IMPLEMENTATION-GUIDE.md
+- 08-mobile-first-acceptance-closeout.md — Product Owner-confirmed application-wide mobile-first UX acceptance (2026-12-20)
 
 ## Reviewed prototypes
 - prototypes/dashboard.html
