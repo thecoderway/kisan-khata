@@ -27,7 +27,8 @@ class CustomerLedgerWorkspaceViewTest extends TestCase
             ->assertSee('financial-ledger-filter-details')
             ->assertSee('financial-ledger-filter-summary')
             ->assertSee('financial-customer-search')
-            ->assertSee('financial-period');
+            ->assertSee('financial-period')
+            ->assertDontSee('financial-refresh');
     }
 
     public function test_staff_can_open_customer_ledger_with_the_same_read_only_filters(): void
@@ -43,6 +44,7 @@ class CustomerLedgerWorkspaceViewTest extends TestCase
             ->get(route('financial.workspace', ['section' => 'ledger']))
             ->assertOk()
             ->assertSee('financial-ledger-filter-details')
-            ->assertSee('financial-ledger-filter-summary');
+            ->assertSee('financial-ledger-filter-summary')
+            ->assertDontSee('financial-refresh');
     }
 }
