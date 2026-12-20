@@ -163,7 +163,7 @@
                 @if ($section === 'audit')
                     <div><label class="form-label" for="financial-action">कार्रवाई</label><input class="form-control" id="financial-action" placeholder="कार्रवाई का नाम"></div>
                 @endif
-                @if (! in_array($section, ['interest-history', 'ledger'], true))
+                @if (! in_array($section, ['interest-history', 'ledger', 'reconciliation'], true))
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="financial-refresh" type="button"><i class="ti ti-refresh me-1"></i> रिफ्रेश</button></div>
                 @endif
             </div>
@@ -192,11 +192,27 @@
 
 
 @if ($section === 'reconciliation')
-    <div class="content-card mt-3">
-        <div class="content-card-header"><div><h2>खाते के शेष में सुधार</h2><p>केवल तब उपयोग करें जब लेखा मिलान में अंतर पुष्टि हो। सुधार से पहले और बाद का परिणाम लेखा-जाँच अभिलेख में दर्ज होगा।</p></div></div>
+    <div class="content-card mt-3 financial-reconciliation-repair" id="projection-repair-card" hidden>
+        <div class="content-card-header">
+            <div>
+                <h2>खाते के शेष में सुधार</h2>
+                <p class="mb-0">यह विकल्प तभी इस्तेमाल करें जब ऊपर अंतर दिखाई दे और उसकी जाँच कर ली हो। सुधार से पहले और बाद का परिणाम लेखा-जाँच अभिलेख में दर्ज होगा।</p>
+            </div>
+        </div>
         <form id="projection-repair-form" class="financial-form-grid p-3">
-            <div class="financial-form-wide"><label class="form-label">सुधार का कारण (अनिवार्य)</label><textarea class="form-control" name="reason" minlength="10" maxlength="500" required rows="2"></textarea></div>
-            <div class="financial-form-submit"><button class="btn btn-outline-danger" type="submit">खाते के शेष में सुधार करें</button></div>
+            <div class="financial-reconciliation-repair__warning financial-form-wide" role="note">
+                <strong>ध्यान दें</strong>
+                <span>यह केवल खाते के शेष और उससे जुड़े projection को दोबारा बनाता है। बिक्री, जमा और मूल खाता-बही प्रविष्टियाँ नहीं बदलता।</span>
+            </div>
+            <div class="financial-form-wide">
+                <label class="form-label" for="projection-repair-reason">सुधार का कारण (अनिवार्य)</label>
+                <textarea class="form-control" id="projection-repair-reason" name="reason" minlength="10" maxlength="500" required rows="3" placeholder="कम से कम 10 अक्षरों में कारण लिखें"></textarea>
+                <div class="form-hint">उदाहरण: मिलान में खाते का शेष अलग मिला।</div>
+            </div>
+            <div class="financial-form-submit">
+                <button class="btn btn-outline-danger" type="submit">खाते के शेष में सुधार करें</button>
+            </div>
+            <div id="projection-repair-feedback" class="financial-form-wide" aria-live="polite"></div>
         </form>
     </div>
 @endif

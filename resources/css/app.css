@@ -1870,3 +1870,77 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+
+/* Reconciliation: readable status and discrepancy cards without horizontal scrolling. */
+.financial-reconciliation-prompt {
+    display:grid;
+    justify-items:center;
+    gap:9px;
+    padding:38px 20px;
+    text-align:center;
+}
+.financial-reconciliation-prompt > i { color:#64748b; font-size:32px; }
+.financial-reconciliation-prompt h3 { margin:0; font-size:18px; font-weight:800; }
+.financial-reconciliation-prompt p { max-width:430px; margin:0; color:#64748b; }
+.financial-reconciliation-result {
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    margin:14px;
+    padding:16px;
+    border:1px solid #dbeafe;
+    border-radius:12px;
+    background:#eff6ff;
+}
+.financial-reconciliation-result--ok { border-color:#bbf7d0; background:#f0fdf4; }
+.financial-reconciliation-result--warning { border-color:#fecaca; background:#fff7f7; }
+.financial-reconciliation-result__icon {
+    display:grid;
+    flex:0 0 42px;
+    width:42px;
+    height:42px;
+    place-items:center;
+    border-radius:50%;
+    background:#dcfce7;
+    color:#15803d;
+    font-size:22px;
+}
+.financial-reconciliation-result--warning .financial-reconciliation-result__icon { background:#fee2e2; color:#b91c1c; }
+.financial-reconciliation-result h2 { margin:7px 0 4px; font-size:17px; font-weight:800; }
+.financial-reconciliation-result p { margin:0; color:#64748b; font-size:13px; }
+.financial-reconciliation-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 14px 14px; }
+.financial-reconciliation-item { min-width:0; padding:14px; border:1px solid #e5eaf0; border-radius:11px; background:var(--tblr-bg-surface,#fff); }
+.financial-reconciliation-item__top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.financial-reconciliation-item__top h3 { margin:7px 0 0; font-size:14px; font-weight:800; line-height:1.4; overflow-wrap:anywhere; }
+.financial-reconciliation-item__number { color:#94a3b8; font-size:12px; font-weight:700; }
+.financial-reconciliation-item__reference { margin:8px 0 0; color:#64748b; font-size:12px; overflow-wrap:anywhere; }
+.financial-reconciliation-item__values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.financial-reconciliation-item__values > div { display:grid; gap:4px; min-width:0; padding:10px; border-radius:8px; background:#f8fafc; }
+.financial-reconciliation-item__values span,
+.financial-reconciliation-values span { color:#64748b; font-size:11px; font-weight:650; }
+.financial-reconciliation-item__values strong,
+.financial-reconciliation-values strong { font-size:13px; overflow-wrap:anywhere; }
+.financial-reconciliation-values { display:grid; gap:5px; }
+.financial-reconciliation-values > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; }
+.financial-reconciliation-repair[hidden] { display:none !important; }
+.financial-reconciliation-repair__warning { display:grid; gap:4px; padding:12px; border:1px solid #fed7aa; border-radius:9px; background:#fff7ed; color:#9a3412; font-size:13px; }
+.financial-reconciliation-repair__warning strong { font-size:14px; }
+#projection-repair-form .form-control { min-height:48px; }
+#projection-repair-form [type=submit] { min-height:46px; white-space:normal; }
+@media(max-width:767px) {
+    .financial-reconciliation-result { margin:12px; padding:13px; gap:10px; }
+    .financial-reconciliation-result__icon { flex-basis:36px; width:36px; height:36px; font-size:19px; }
+    .financial-reconciliation-result h2 { font-size:16px; }
+    .financial-reconciliation-list { grid-template-columns:minmax(0,1fr); gap:9px; padding:0 12px 12px; }
+    .financial-reconciliation-item { padding:13px; }
+    .financial-reconciliation-item__values { gap:7px; }
+    .financial-reconciliation-item__values > div { padding:9px; }
+    .financial-reconciliation-repair .content-card-header { align-items:flex-start; }
+    #projection-repair-form { grid-template-columns:minmax(0,1fr); padding:13px !important; }
+    #projection-repair-form .financial-form-submit { grid-column:auto; }
+    #projection-repair-form .financial-form-submit .btn { width:100%; }
+}
+@media(max-width:360px) {
+    .financial-reconciliation-item__values { grid-template-columns:minmax(0,1fr); }
+}

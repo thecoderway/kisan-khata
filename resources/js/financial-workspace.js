@@ -1163,17 +1163,103 @@ const loadInterestRunDetail = async (runId) => {
         target.innerHTML = '<div class="alert alert-danger mb-0" role="alert">' + esc(error.message || 'गणना का विवरण लोड नहीं हो सका।') + '</div>';
     }
 };
+let reconciliationReport = null;
+const reconciliationTypeLabels = {
+    missing_account_projection: 'ग्राहक का खाता-शेष रिकॉर्ड नहीं मिला',
+    account_projection_mismatch: 'खाते के मौजूदा शेष में अंतर',
+    last_financial_event_mismatch: 'आखिरी वित्तीय लेन-देन की तारीख अलग',
+    interest_checkpoint_mismatch: 'लेट फीस हिसाब की आखिरी तारीख अलग',
+    sale_payment_status_mismatch: 'बिक्री की जमा स्थिति अलग',
+    missing_balance_snapshot: 'इस तारीख का पुराना शेष रिकॉर्ड नहीं मिला',
+    balance_snapshot_mismatch: 'पुराने शेष में अंतर',
+    balance_snapshot_source_mismatch: 'पुराने शेष का स्रोत रिकॉर्ड अलग',
+    payment_allocation_missing: 'जमा का बँटवारा रिकॉर्ड नहीं मिला',
+    allocation_header_mismatch: 'जमा के कुल बँटवारे में अंतर',
+    allocation_items_mismatch: 'जमा के हिस्सों के कुल में अंतर',
+    payment_allocation_component_unknown: 'जमा का हिस्सा पहचाना नहीं गया',
+    payment_allocation_ledger_mismatch: 'जमा का बँटवारा और खाता-बही अलग',
+    customer_return_credit_ledger_mismatch: 'ग्राहक वापसी का उधारी समायोजन अलग',
+    customer_return_cash_refund_allocation_mismatch: 'ग्राहक वापसी की नकद रकम अलग',
+    customer_return_settlement_mismatch: 'ग्राहक वापसी का सेटलमेंट अलग',
+    sale_ledger_source_mismatch: 'बिक्री की रकम और खाता-बही अलग',
+    payment_ledger_source_mismatch: 'जमा की रकम और खाता-बही अलग',
+};
+const reconciliationFieldLabels = {
+    principal_balance: 'मूलधन बाकी',
+    interest_balance: 'लेट फीस बाकी',
+    total_payable: 'कुल बाकी',
+    last_financial_event_at: 'आखिरी लेन-देन',
+    last_interest_cutoff_date: 'लेट फीस हिसाब की तारीख',
+    payment_status: 'जमा स्थिति',
+    source_ledger_entry_id: 'खाता-बही रिकॉर्ड क्रमांक',
+    sale_id: 'बिक्री क्रमांक',
+    payment_id: 'जमा क्रमांक',
+    customer_return_id: 'वापसी क्रमांक',
+    settlement_type: 'सेटलमेंट का प्रकार',
+    component_type: 'खाते का हिस्सा',
+};
+const reconciliationMoneyKeys = /balance|payable|amount|allocated|debit|credit|interest|principal|total/i;
+const reconciliationValue = (value, key = '') => {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'object' && !Array.isArray(value)) {
+        const entries = Object.entries(value);
+        return entries.length
+            ? '<div class="financial-reconciliation-values">' + entries.map(([name, item]) =>
+                '<div><span>' + esc(reconciliationFieldLabels[name] || name.replaceAll('_', ' ')) + '</span><strong>' + reconciliationValue(item, name) + '</strong></div>'
+            ).join('') + '</div>'
+            : '—';
+    }
+    if (typeof value === 'number' || (typeof value === 'string' && /^-?\\d+\\.\\d{2}$/.test(value) && reconciliationMoneyKeys.test(key))) {
+        if (reconciliationMoneyKeys.test(key)) return money(value);
+    }
+    const labels = {
+        UNPAID: 'उधार', PARTIALLY_PAID: 'आंशिक जमा', PAID: 'जमा पूरी',
+        PRINCIPAL: 'मूलधन', INTEREST: 'लेट फीस',
+        CASH_REFUND: 'नकद वापसी', CREDIT_ADJUSTMENT: 'उधारी समायोजन',
+    };
+    return esc(labels[value] || String(value));
+};
+const reconciliationReference = (item) => {
+    const refs = [
+        item.sale_id ? 'बिक्री #' + item.sale_id : '',
+        item.payment_id ? 'जमा #' + item.payment_id : '',
+        item.customer_return_id ? 'वापसी #' + item.customer_return_id : '',
+        item.as_of_date ? 'तारीख ' + date(item.as_of_date) : '',
+        item.field ? reconciliationFieldLabels[item.field] || item.field.replaceAll('_', ' ') : '',
+    ].filter(Boolean);
+    return refs.join(' · ');
+};
+const renderReconciliationDiscrepancy = (item, index) => {
+    const title = reconciliationTypeLabels[item.type] || String(item.type || 'अन्य अंतर').replaceAll('_', ' ');
+    const reference = reconciliationReference(item);
+    return '<article class="financial-reconciliation-item"><div class="financial-reconciliation-item__top"><div><span class="badge bg-danger-lt text-danger">अंतर मिला</span><h3>' + esc(title) + '</h3></div><span class="financial-reconciliation-item__number">#' + (index + 1) + '</span></div>' +
+        (reference ? '<p class="financial-reconciliation-item__reference">' + esc(reference) + '</p>' : '') +
+        '<div class="financial-reconciliation-item__values"><div><span>सही होना चाहिए</span><strong>' + reconciliationValue(item.expected, item.field || item.type) + '</strong></div><div><span>अभी दर्ज है</span><strong>' + reconciliationValue(item.actual, item.field || item.type) + '</strong></div></div></article>';
+};
 const loadReconciliation = async (signal) => {
     const id = document.getElementById('financial-customer')?.value;
-    if (!id) { root.innerHTML = '<div class="empty-state"><i class="ti ti-user-search"></i><h3>ग्राहक चुनें</h3><p>खाते के शेष का मिलान देखने के लिए ग्राहक चुनें।</p></div>'; return; }
-    const payload = await request('/reconciliation/customers/' + id, { signal });
-    const result = payload.data;
-    renderTable(['स्थिति', 'फ़ील्ड / तारीख', 'अपेक्षित', 'वास्तविक'], (result.discrepancies || []).map((item) => [
-        '<span class="badge bg-secondary-lt">' + esc(item.type) + '</span>',
-        esc(String(item.field || item.as_of_date || item.sale_id || item.payment_id || '—').replace(/interest/gi, 'लेट फीस').replaceAll('_', ' ')),
-        esc(JSON.stringify(item.expected ?? '—')), esc(JSON.stringify(item.actual ?? '—')),
-    ]));
-    showMessage(result.consistent ? 'खाता-बही और खाते के शेष में कोई अंतर नहीं मिला।' : result.discrepancies.length + ' discrepancy मिली।', result.consistent ? 'success' : 'error');
+    const repairCard = document.getElementById('projection-repair-card');
+    if (!id) {
+        reconciliationReport = null;
+        if (repairCard) repairCard.hidden = true;
+        root.innerHTML = '<div class="financial-reconciliation-prompt"><i class="ti ti-user-search" aria-hidden="true"></i><h3>पहले ग्राहक चुनें</h3><p>ग्राहक का नाम खोजें। फिर उसके खाते का मिलान अपने-आप होगा।</p></div>';
+        return;
+    }
+    const payload = await request('/reconciliation/customers/' + encodeURIComponent(id), { signal });
+    const result = payload.data || {};
+    const discrepancies = result.discrepancies || [];
+    reconciliationReport = result;
+    if (repairCard) repairCard.hidden = Boolean(result.consistent);
+    if (result.consistent) {
+        root.innerHTML = '<section class="financial-reconciliation-result financial-reconciliation-result--ok"><div class="financial-reconciliation-result__icon"><i class="ti ti-check" aria-hidden="true"></i></div><div><span class="badge bg-success-lt text-success">मिलान सही है</span><h2>खाता-बही और खाते का शेष बराबर है</h2><p>इस ग्राहक के खाते में जाँच के समय कोई अंतर नहीं मिला।</p></div></section>';
+        showMessage('खाता-बही और खाते के शेष में कोई अंतर नहीं मिला।', 'success');
+        return;
+    }
+    const customer = customers.find((item) => String(item.id) === String(id));
+    const customerName = customer?.name_hi || customer?.name_original || customer?.name_en || 'चुना हुआ ग्राहक';
+    root.innerHTML = '<section class="financial-reconciliation-result financial-reconciliation-result--warning"><div class="financial-reconciliation-result__icon"><i class="ti ti-alert-triangle" aria-hidden="true"></i></div><div><span class="badge bg-danger-lt text-danger">जाँच ज़रूरी</span><h2>' + esc(customerName) + ' के खाते में अंतर मिला</h2><p>कुल <strong>' + discrepancies.length + '</strong> अंतर मिले हैं। नीचे एक-एक करके देखें।</p></div></section>' +
+        '<div class="financial-reconciliation-list">' + discrepancies.map(renderReconciliationDiscrepancy).join('') + '</div>';
+    showMessage(discrepancies.length + ' अंतर मिले हैं। सुधार से पहले हर अंतर की जाँच करें।', 'error');
 };
 const loadAudit = async (signal) => {
     const payload = await request('/financial-audit?' + buildQuery(), { signal });
@@ -2165,15 +2251,29 @@ document.getElementById('interest-customer')?.addEventListener('change', async (
 });
 document.getElementById('projection-repair-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const id = document.getElementById('financial-customer')?.value;
+    const submit = form.querySelector('[type="submit"]');
+    const repairFeedback = document.getElementById('projection-repair-feedback');
     if (!id) return showMessage('पहले ग्राहक चुनें।', 'error');
-    if (!window.confirm('Projection rebuild करने से पहले/बाद का अंतर audit log में दर्ज होगा। क्या आगे बढ़ें?')) return;
+    if (!reconciliationReport || reconciliationReport.consistent) return showMessage('इस खाते में सुधार की जरूरत नहीं है।', 'error');
+    if (!form.reportValidity()) return;
+    if (!window.confirm('खाते के शेष का projection दोबारा बनाया जाएगा। सुधार से पहले और बाद का परिणाम लेखा-जाँच अभिलेख में दर्ज होगा। क्या आपने अंतर जाँच लिया है और आगे बढ़ना चाहते हैं?')) return;
+    const originalLabel = submit?.textContent;
+    if (submit) { submit.disabled = true; submit.textContent = 'सुधार हो रहा है…'; }
+    if (repairFeedback) repairFeedback.textContent = '';
     try {
-        const data = Object.fromEntries(new FormData(event.currentTarget).entries());
-        const result = await request('/reconciliation/customers/' + id + '/repair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        showMessage(result.data.consistent ? 'Projection repair के बाद reconciliation consistent है।' : 'Repair के बाद भी discrepancy मौजूद है।', result.data.consistent ? 'success' : 'error');
+        const data = Object.fromEntries(new FormData(form).entries());
+        const result = await request('/reconciliation/customers/' + encodeURIComponent(id) + '/repair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        form.reset();
+        showMessage(result.data.consistent ? 'सुधार पूरा हुआ। अब खाते का मिलान सही है।' : 'सुधार के बाद भी अंतर मौजूद है।', result.data.consistent ? 'success' : 'error');
         await refresh();
-    } catch (error) { showMessage(error.message, 'error'); }
+    } catch (error) {
+        if (repairFeedback) repairFeedback.innerHTML = '<div class="alert alert-danger mb-0" role="alert">' + esc(error.message || 'खाते के शेष में सुधार नहीं हो सका।') + '</div>';
+        showMessage(error.message || 'सुधार नहीं हो सका।', 'error');
+    } finally {
+        if (submit) { submit.disabled = false; submit.textContent = originalLabel || 'खाते के शेष में सुधार करें'; }
+    }
 });
 
 if (root) {
