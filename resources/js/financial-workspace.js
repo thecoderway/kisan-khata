@@ -347,6 +347,23 @@ const customerSelectIds = () => ['ledger', 'reconciliation'].includes(section)
     ? ['financial-customer']
     : section === 'interest' ? ['interest-customer']
         : section === 'interest-history' ? ['interest-history-customer'] : [];
+const updateLedgerFilterSummary = () => {
+    if (section !== 'ledger') return;
+    const summary = document.getElementById('financial-ledger-filter-summary');
+    const customer = document.getElementById('financial-customer');
+    const period = document.getElementById('financial-period');
+    if (!summary || !period) return;
+
+    const customerLabel = customer?.selectedOptions?.[0]?.textContent?.trim() || 'ग्राहक नहीं चुना';
+    const periodLabel = period.selectedOptions?.[0]?.textContent?.trim() || 'अवधि नहीं चुनी';
+    const from = document.getElementById('financial-from')?.value;
+    const to = document.getElementById('financial-to')?.value;
+    const rangeLabel = period.value === 'custom'
+        ? [from ? date(from) : 'शुरुआत', to ? date(to) : 'आज तक'].join(' – ')
+        : periodLabel;
+
+    summary.textContent = customerLabel + ' · ' + rangeLabel;
+};
 const customerOptionMarkup = (records, mode) => {
     const labels = customerDisplayLabels(records, { includeStatus: mode !== 'transaction' });
     return records.map((customer, index) =>
@@ -367,6 +384,7 @@ const loadCustomers = async () => {
             select.innerHTML = '<option value="">ग्राहक चुनें</option>' + customerOptionMarkup(customers, mode);
         }
     });
+    updateLedgerFilterSummary();
 };
 const customerOptions = () => customerOptionMarkup(customers, 'transaction');
 
@@ -921,28 +939,28 @@ const loadLedger = async (signal) => {
             '<article class="financial-ledger-card">' +
                 '<div class="financial-ledger-card__top"><span>' + row[0] + '</span><span>' + componentLabel + '</span></div>' +
                 '<div class="financial-ledger-card__label">' + mobileTransactionLabel + '</div>' +
-                '<div class="financial-ledger-card__amounts"><div><span>जमा (डेबिट)</span><strong>' + row[3] +
-                '</strong></div><div><span>प्राप्ति (क्रेडिट)</span><strong>' + row[4] + '</strong></div></div>' +
+                '<div class="financial-ledger-card__amounts"><div><span>बकाया बढ़ा</span><strong>' + row[3] +
+                '</strong></div><div><span>जमा मिली</span><strong>' + row[4] + '</strong></div></div>' +
                 '<div class="financial-ledger-card__balance"><span>बाकी</span><strong>' + row[5] + '</strong></div>' +
                 mobileFeeDetails + '</article>'
         );
         return [mainRow];
     });
-    renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'जमा (डेबिट)', 'प्राप्ति (क्रेडिट)', 'बाकी'], rows);
+    renderTable(['तारीख', 'लेन-देन', 'खाते का भाग', 'बकाया बढ़ा', 'जमा मिली', 'बाकी'], rows);
     if (mobileCards.length) {
         root.insertAdjacentHTML('afterbegin', '<div class="financial-ledger-mobile" aria-label="ग्राहक खाता-बही">' + mobileCards.join('') + '</div>');
     }
     const current = payload.meta?.current_balance;
     if (current) {
         root.insertAdjacentHTML('afterbegin', '<section class="alert alert-primary mx-3 mt-3 mb-0" aria-label="वर्तमान बकाया">' +
-            '<div class="small text-secondary">वर्तमान कुल बकाया</div>' +
+            '<div class="small text-secondary">आज तक कुल बकाया</div>' +
             '<div class="h2 mb-2">' + money(current.total) + '</div>' +
             '<div class="d-flex flex-wrap gap-3 small"><span>मूलधन: <strong>' + money(current.principal) + '</strong></span>' +
             '<span>लेट फीस: <strong>' + money(current.interest) + '</strong></span></div></section>');
     }
     const opening = payload.meta?.opening_balance;
     if (opening) {
-        root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">प्रारंभिक शेष — मूलधन: <strong>' +
+        root.insertAdjacentHTML('afterbegin', '<div class="alert alert-info mx-3 mt-3 mb-0" role="status">चुनी अवधि की शुरुआत में बकाया — मूलधन: <strong>' +
             money(opening.principal) + '</strong> · लेट फीस: <strong>' + money(opening.interest) + '</strong> · कुल: <strong>' + money(opening.total) + '</strong></div>');
     }
     renderPagination(payload.meta);
@@ -1044,11 +1062,11 @@ const printCustomerLedger = async () => {
             '<header class="header"><div><div class="muted">' + esc(config.shopName || 'Kisan Khata') + '</div><h1>ग्राहक खाता-बही</h1><div>' + esc(customerName) + '</div></div>' +
             '<div class="muted">प्रिंट दिनांक: ' + esc(new Date().toLocaleString('en-IN')) + '</div></header>' +
             '<section class="meta"><div>ग्राहक<strong>' + esc(customerName) + '</strong></div><div>अवधि<strong>' + esc(rangeLabel) + '</strong></div><div>कुल लेन-देन<strong>' + rows.length + '</strong></div></section>' +
-            '<section class="balances"><div class="balance">प्रारंभिक मूलधन<strong>' + esc(money(opening.principal)) + '</strong></div><div class="balance">प्रारंभिक लेट फीस<strong>' + esc(money(opening.interest)) + '</strong></div><div class="balance">प्रारंभिक कुल<strong>' + esc(money(opening.total)) + '</strong></div></section>' +
-            '<table><thead><tr><th>तारीख</th><th>लेन-देन</th><th>खाता</th><th class="number">जमा (डेबिट)</th><th class="number">प्राप्ति (क्रेडिट)</th><th class="number">मूलधन बाकी</th><th class="number">लेट फीस बाकी</th><th class="number">कुल बाकी</th></tr></thead>' +
+            '<section class="balances"><div class="balance">अवधि की शुरुआत में मूलधन<strong>' + esc(money(opening.principal)) + '</strong></div><div class="balance">अवधि की शुरुआत में लेट फीस<strong>' + esc(money(opening.interest)) + '</strong></div><div class="balance">अवधि की शुरुआत में कुल<strong>' + esc(money(opening.total)) + '</strong></div></section>' +
+            '<table><thead><tr><th>तारीख</th><th>लेन-देन</th><th>खाता</th><th class="number">बकाया बढ़ा</th><th class="number">जमा मिली</th><th class="number">मूलधन बाकी</th><th class="number">लेट फीस बाकी</th><th class="number">कुल बाकी</th></tr></thead>' +
             '<tbody>' + (tableRows || '<tr><td colspan="8" style="text-align:center;padding:18px">इस अवधि में कोई लेन-देन नहीं है।</td></tr>') + '</tbody>' +
-            '<tfoot><tr><td colspan="3">कुल</td><td class="number">' + esc(moneyFromCents(totalDebit)) + '</td><td class="number">' + esc(moneyFromCents(totalCredit)) + '</td><td colspan="3">समापन शेष: ' + esc(money(closing.total)) + '</td></tr></tfoot></table>' +
-            '<section class="balances" style="margin-top:14px"><div class="balance">समापन मूलधन<strong>' + esc(money(closing.principal)) + '</strong></div><div class="balance">समापन लेट फीस<strong>' + esc(money(closing.interest)) + '</strong></div><div class="balance">समापन कुल<strong>' + esc(money(closing.total)) + '</strong></div></section>' +
+            '<tfoot><tr><td colspan="3">कुल</td><td class="number">' + esc(moneyFromCents(totalDebit)) + '</td><td class="number">' + esc(moneyFromCents(totalCredit)) + '</td><td colspan="3">अवधि के अंत का शेष: ' + esc(money(closing.total)) + '</td></tr></tfoot></table>' +
+            '<section class="balances" style="margin-top:14px"><div class="balance">अवधि के अंत में मूलधन<strong>' + esc(money(closing.principal)) + '</strong></div><div class="balance">अवधि के अंत में लेट फीस<strong>' + esc(money(closing.interest)) + '</strong></div><div class="balance">अवधि के अंत में कुल<strong>' + esc(money(closing.total)) + '</strong></div></section>' +
             '<div class="footer"><span>यह विवरण Kisan Khata के ग्राहक खाता-बही से तैयार किया गया है।</span><span>पृष्ठ डेटा: ' + rows.length + ' रिकॉर्ड · ' + pages + ' पेज लोड</span></div>' +
             '</body></html>';
 
@@ -1971,6 +1989,15 @@ const applyFilters = () => {
     currentPage = 1;
     refresh({ history: 'replace', skipUnchanged: true });
 };
+const ledgerFilterDetails = document.getElementById('financial-ledger-filter-details');
+if (ledgerFilterDetails) {
+    const mobileLedgerFilters = window.matchMedia('(max-width: 767px)');
+    const syncLedgerFilterDisclosure = () => {
+        ledgerFilterDetails.open = !mobileLedgerFilters.matches;
+    };
+    syncLedgerFilterDisclosure();
+    mobileLedgerFilters.addEventListener?.('change', syncLedgerFilterDisclosure);
+}
 const financialFilterDetails = document.getElementById('financial-filter-details');
 if (financialFilterDetails) {
     const mobileFilters = window.matchMedia('(max-width: 767px)');
@@ -2020,6 +2047,7 @@ if (filtersForm) {
 } else {
     ['from', 'to'].forEach((name) => {
         document.getElementById('financial-' + name)?.addEventListener('change', () => {
+            updateLedgerFilterSummary();
             currentPage = 1;
             if (section === 'interest-history') interestHistoryPage = 1;
             refresh({ history: 'replace', skipUnchanged: true });
@@ -2027,6 +2055,7 @@ if (filtersForm) {
     });
     document.getElementById('financial-period')?.addEventListener('change', () => {
         updatePeriodDateFields();
+        updateLedgerFilterSummary();
         currentPage = 1;
         if (section === 'interest-history') interestHistoryPage = 1;
         refresh({ history: 'replace', skipUnchanged: true });
@@ -2060,7 +2089,7 @@ document.getElementById('interest-history-refresh')?.addEventListener('click', (
     const run = event.target.closest('[data-interest-run]');
     if (run) loadInterestRunDetail(run.dataset.interestRun);
 });
-document.getElementById('financial-customer')?.addEventListener('change', () => { currentPage = 1; refresh({ history: 'replace' }); });
+document.getElementById('financial-customer')?.addEventListener('change', () => { updateLedgerFilterSummary(); currentPage = 1; refresh({ history: 'replace' }); });
 window.addEventListener('popstate', () => { readUrlState(); refresh(); });
 window.addEventListener('kk-drawer:success', () => refresh());
 

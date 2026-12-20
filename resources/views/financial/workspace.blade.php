@@ -122,6 +122,14 @@
             </form>
         </details>
     @else
+        @if ($section === 'ledger')
+            <details id="financial-ledger-filter-details" class="financial-ledger-filter-details" open>
+                <summary>
+                    <span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> फ़िल्टर</span>
+                    <small id="financial-ledger-filter-summary">ग्राहक नहीं चुना · पिछले 6 माह</small>
+                    <i class="ti ti-chevron-down financial-ledger-filter-chevron" aria-hidden="true"></i>
+                </summary>
+        @endif
         <div class="financial-toolbar">
             <div class="financial-filter-grid">
                 @if (in_array($section, ['ledger', 'reconciliation'], true))
@@ -160,6 +168,9 @@
                 @endif
             </div>
         </div>
+        @if ($section === 'ledger')
+            </details>
+        @endif
     @endif
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
         <div class="financial-summary-toggle px-3 pt-3">
