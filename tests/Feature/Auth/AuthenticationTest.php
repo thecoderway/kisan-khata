@@ -265,5 +265,4 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseMissing(config('session.table', 'sessions'), ['id' => $sessionId]);
         $this->withToken($token->plainTextToken)->getJson('/api/user')->assertUnauthorized();
     }
-
 }
