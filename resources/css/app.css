@@ -1649,3 +1649,94 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         display:none !important;
     }
 }
+
+
+/* Cash movements register: concise mobile cards, with the full table retained on larger screens. */
+.financial-cash-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+.financial-cash-summary-grid .col { min-width: 0; }
+.financial-cash-summary-grid .col > .border {
+    height: 100%;
+    padding: 14px !important;
+    border-color: #e2e8f0 !important;
+    border-radius: 11px;
+    background: #fff;
+}
+.financial-cash-summary-grid .col > .border .h2 {
+    overflow-wrap: anywhere;
+    font-size: clamp(18px, 2vw, 24px);
+    font-weight: 800;
+}
+.financial-cash-movements-mobile { display: none; }
+.financial-cash-movement-card {
+    min-width: 0;
+    padding: 15px 16px;
+    border-bottom: 1px solid #e8edf2;
+    background: #fff;
+}
+.financial-cash-movement-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.financial-cash-movement-card__top time {
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.financial-cash-movement-card__customer {
+    margin-top: 9px;
+    color: #172033;
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.financial-cash-movement-card__amount {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 11px 12px;
+    border-radius: 9px;
+}
+.financial-cash-movement-card__amount--in { background: #f0fdf4; color: #166534; }
+.financial-cash-movement-card__amount--out { background: #fff1f2; color: #be123c; }
+.financial-cash-movement-card__amount span { font-size: 12px; font-weight: 600; }
+.financial-cash-movement-card__amount strong {
+    font-size: 21px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+.financial-cash-movement-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 14px;
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 12px;
+}
+.financial-cash-movement-card__meta p {
+    flex: 1 0 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+@media(max-width:767px) {
+    .financial-cash-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .financial-cash-summary-grid .col:last-child { grid-column: 1 / -1; }
+    .financial-cash-summary-grid .col > .border { padding: 12px !important; }
+    .financial-cash-movements-desktop { display: none; }
+    .financial-cash-movements-mobile { display: block; }
+    .financial-cash-movement-card { padding: 14px 13px; }
+}
+@media(max-width:380px) {
+    .financial-cash-summary-grid { grid-template-columns: 1fr; }
+    .financial-cash-summary-grid .col:last-child { grid-column: auto; }
+    .financial-cash-movement-card__amount strong { font-size: 19px; }
+}

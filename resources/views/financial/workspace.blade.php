@@ -78,7 +78,7 @@
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
         <details id="financial-filter-details" class="financial-filter-details" open>
             <summary>
-                <span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> फ़िल्टर खोलें / बंद करें</span>
+                <span><i class="ti ti-adjustments-horizontal me-1" aria-hidden="true"></i> फ़िल्टर</span>
                 <i class="ti ti-chevron-down financial-filter-chevron" aria-hidden="true"></i>
             </summary>
             <form id="financial-filters" class="financial-toolbar" role="search">
