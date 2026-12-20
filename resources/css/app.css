@@ -2312,3 +2312,13 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .interest-policy-desktop { display:none; }
     .interest-policy-card__facts { grid-template-columns:minmax(0,1fr); }
 }
+
+
+.interest-override-history-list { display:grid; gap:9px; }
+.interest-override-history-card { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; padding:12px; border:1px solid var(--tblr-border-color,#e5e7eb); border-radius:9px; background:var(--tblr-bg-surface,#fff); }
+.interest-override-history-card > div { display:grid; gap:3px; min-width:0; }
+.interest-override-history-card span { color:var(--kk-muted); font-size:11px; }
+.interest-override-history-card strong { font-size:12px; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+    .interest-override-history-card { grid-template-columns:minmax(0,1fr); }
+}
