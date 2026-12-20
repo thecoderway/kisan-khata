@@ -2174,7 +2174,7 @@ if (filtersForm) {
         }, 375);
     });
 }
-if (section !== 'audit') if (section !== 'audit') document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
+if (section !== 'audit') document.getElementById('financial-refresh')?.addEventListener('click', () => refresh());
 document.getElementById('interest-history-customer')?.addEventListener('change', () => { interestHistoryPage = 1; refresh(); });
 document.getElementById('interest-history-refresh')?.addEventListener('click', () => { interestHistoryPage = 1; refresh(); });
 (document.getElementById('interest-history-results') || (section === 'interest-history' ? root : null))?.addEventListener('change', (event) => {
