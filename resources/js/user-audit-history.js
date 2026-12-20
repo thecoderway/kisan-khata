@@ -50,7 +50,7 @@ export function registerUserAuditHistory() {
         activeController = controller;
 
         results.setAttribute('aria-busy', 'true');
-        if (statusRegion) statusRegion.textContent = 'Audit history अपडेट हो रही है…';
+        if (statusRegion) statusRegion.textContent = 'स्टाफ गतिविधियों की सूची अपडेट हो रही है…';
 
         try {
             const response = await fetch(requestUrl, {
@@ -61,7 +61,7 @@ export function registerUserAuditHistory() {
             const payload = await response.json().catch(() => ({}));
 
             if (!response.ok || typeof payload.html !== 'string') {
-                throw new Error(payload.message || 'Audit history लोड नहीं हो सकी। कृपया दोबारा प्रयास करें।');
+                throw new Error(payload.message || 'स्टाफ गतिविधियों की सूची नहीं खुल सकी। कृपया फिर कोशिश करें।');
             }
 
             const requestedPage = Number(pageUrl.searchParams.get('page') || 1);
@@ -79,11 +79,11 @@ export function registerUserAuditHistory() {
 
             if (statusRegion) {
                 const total = Number(payload.meta?.total ?? 0);
-                statusRegion.textContent = total + (total === 1 ? ' audit record मिला।' : ' audit records मिले।');
+                statusRegion.textContent = 'कुल ' + total + ' गतिविधि रिकॉर्ड मिले।';
             }
         } catch (error) {
             if (error.name !== 'AbortError' && statusRegion) {
-                statusRegion.textContent = error.message || 'Audit history अपडेट नहीं हो सकी।';
+                statusRegion.textContent = error.message || 'स्टाफ गतिविधियों की सूची अपडेट नहीं हो सकी।';
             }
         } finally {
             if (activeController === controller) {
