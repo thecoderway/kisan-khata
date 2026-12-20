@@ -1806,3 +1806,10 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .financial-history-item__facts { gap:7px; }
     .financial-history-card__amount strong { font-size:21px; }
 }
+
+.financial-history-page-size { display:flex; align-items:center; gap:8px; }
+.financial-history-page-size .form-select { width:76px; min-height:40px; }
+@media(max-width:767px) {
+    .financial-history-page-size { justify-content:flex-end; width:100%; }
+    .financial-history-page-size .form-select { min-height:44px; }
+}
