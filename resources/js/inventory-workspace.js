@@ -289,7 +289,7 @@ if (page) {
         }catch(err){notify(err.message,'danger');}
     });
     page.querySelector('[data-inventory-categories]')?.addEventListener('click',async e=>{
-        const edit=e.target.closest('[data-edit-cat]');if(edit){simpleForm('category',categories.find(x=>Number(x.id)===Number(edit.dataset.editCat)));return;}
+        const edit=e.target.closest('[data-edit-cat]');if(edit){simpleForm('category',masterRows.find(x=>Number(x.id)===Number(edit.dataset.editCat)) || null);return;}
         const b=e.target.closest('[data-cat]');if(!b)return;
         try{const active=b.dataset.active==='1';await call('/product-categories/'+b.dataset.cat+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});notify(active?'श्रेणी बंद कर दी गई।':'श्रेणी चालू कर दी गई।');await refresh();}catch(err){notify(err.message,'danger');}
     });
