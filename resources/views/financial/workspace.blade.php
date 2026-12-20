@@ -167,21 +167,15 @@
         </div>
     @endif
     @if (in_array($section, ['sales', 'payments', 'cash-movements'], true))
-        @if (in_array($section, ['sales', 'payments'], true))
-            <div class="financial-summary-toggle px-3 pt-3">
-                <button type="button" id="financial-summary-toggle" class="btn btn-link p-0" aria-controls="financial-summary" aria-expanded="false">
-                    <i class="ti ti-chart-bar me-1" aria-hidden="true"></i>
-                    <span>{{ $section === 'payments' ? 'जमा रिपोर्ट देखें' : 'रिपोर्ट देखें' }}</span>
-                </button>
-            </div>
-            <div id="financial-summary" class="p-3 border-bottom" aria-live="polite" hidden>
-                <div class="text-secondary small">सारांश लोड हो रहा है…</div>
-            </div>
-        @else
-            <div id="financial-summary" class="p-3 border-bottom" aria-live="polite">
-                <div class="text-secondary small">सारांश लोड हो रहा है…</div>
-            </div>
-        @endif
+        <div class="financial-summary-toggle px-3 pt-3">
+            <button type="button" id="financial-summary-toggle" class="btn btn-link p-0" aria-controls="financial-summary" aria-expanded="false">
+                <i class="ti ti-chart-bar me-1" aria-hidden="true"></i>
+                <span>{{ $section === 'payments' ? 'जमा रिपोर्ट देखें' : 'रिपोर्ट देखें' }}</span>
+            </button>
+        </div>
+        <div id="financial-summary" class="p-3 border-bottom" aria-live="polite" hidden>
+            <div class="text-secondary small">सारांश लोड हो रहा है…</div>
+        </div>
     @endif
     <div id="financial-feedback" class="px-3 pt-3" aria-live="polite"></div>
     <div id="financial-results" aria-live="polite" aria-busy="true">
