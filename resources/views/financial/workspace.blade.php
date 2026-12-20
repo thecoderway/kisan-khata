@@ -65,7 +65,6 @@
                     </div>
                     <div data-financial-custom-date hidden><label class="form-label" for="financial-from">किस तारीख से</label><input class="form-control" type="date" id="financial-from"></div>
                     <div data-financial-custom-date hidden><label class="form-label" for="financial-to">किस तारीख तक</label><input class="form-control" type="date" id="financial-to"></div>
-                    <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="interest-history-refresh" type="button"><i class="ti ti-refresh me-1" aria-hidden="true"></i> हिसाब फिर से देखें</button></div>
                 </div>
             </div>
         </details>
@@ -156,7 +155,9 @@
                 @if ($section === 'audit')
                     <div><label class="form-label" for="financial-action">कार्रवाई</label><input class="form-control" id="financial-action" placeholder="कार्रवाई का नाम"></div>
                 @endif
+                @if ($section !== 'interest-history')
                 <div class="financial-filter-action"><button class="btn btn-outline-secondary" id="financial-refresh" type="button"><i class="ti ti-refresh me-1"></i> रिफ्रेश</button></div>
+                @endif
             </div>
         </div>
     @endif
