@@ -17,8 +17,6 @@ const section = config?.section;
 const api = config?.api;
 const csrf = config?.csrf;
 const filtersForm = document.getElementById('financial-filters');
-const financialFilterDetails = document.getElementById('financial-filter-details');
-if (financialFilterDetails) financialFilterDetails.open = window.matchMedia('(min-width: 768px)').matches;
 const getDrawerRoot = () => document.querySelector('#financial-action-drawer')?.closest('.kk-drawer-root');
 let customers = [];
 let currentShopPolicy = null;
