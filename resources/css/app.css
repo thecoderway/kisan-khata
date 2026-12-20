@@ -2132,3 +2132,111 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .staff-audit-card__details { grid-template-columns:minmax(0,1fr); }
     .staff-audit-pagination-controls { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Shop profile: mobile-first form layout */
+.shop-profile-form {
+    width: 100%;
+    max-width: 960px;
+    min-width: 0;
+    padding: 22px;
+}
+.shop-profile-form .shop-profile-section { min-width: 0; }
+.shop-profile-form .form-section-heading {
+    align-items: flex-start;
+    gap: 11px;
+    margin-bottom: 20px;
+}
+.shop-profile-form .form-section-heading > i {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+}
+.shop-profile-form .form-section-heading > div { min-width: 0; }
+.shop-profile-form .form-section-heading h2 {
+    font-size: 16px;
+    line-height: 1.45;
+}
+.shop-profile-form .form-section-heading p {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.shop-profile-form .form-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+}
+.shop-profile-form .form-control,
+.shop-profile-form .form-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-color: #dbe3ec;
+    border-radius: 9px;
+    font-size: 14px;
+}
+.shop-profile-form .form-control:focus,
+.shop-profile-form .form-select:focus {
+    border-color: var(--kk-green);
+    box-shadow: 0 0 0 3px #15803d18;
+}
+.shop-profile-form .alert {
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.shop-profile-form hr {
+    margin: 26px 0 !important;
+    border-color: #e8eef3;
+    opacity: 1;
+}
+.shop-profile-form .form-actions {
+    align-items: stretch;
+    margin-top: 24px;
+}
+.shop-profile-form .form-actions .btn {
+    min-height: 46px;
+    font-size: 13px;
+}
+.shop-profile-form .status-pill { flex: 0 0 auto; }
+
+@media (max-width: 767px) {
+    .shop-profile-form {
+        padding: 18px 14px;
+        border-radius: 12px;
+    }
+    .shop-profile-form .form-section-heading {
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .shop-profile-form .form-section-heading > i {
+        flex-basis: 36px;
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+    }
+    .shop-profile-form .form-section-heading h2 { font-size: 15px; }
+    .shop-profile-form .row { --tblr-gutter-y: 14px; }
+    .shop-profile-form .form-actions {
+        flex-direction: column-reverse;
+        gap: 10px;
+        padding-top: 16px;
+    }
+    .shop-profile-form .form-actions .btn {
+        width: 100%;
+        min-height: 48px;
+    }
+    .shop-profile-form .status-pill {
+        align-self: flex-start;
+        white-space: normal;
+    }
+}
+@media (max-width: 420px) {
+    .shop-profile-form { padding: 16px 12px; }
+    .shop-profile-form .form-section-heading p { font-size: 11px; }
+    .shop-profile-form .form-actions { margin-top: 20px; }
+}
