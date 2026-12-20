@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-10  
-**Status Snapshot Base:** `main` at `9b9de2549309aca2a22e46ed973d3d34a339defc` (Inventory Phase 4 Sale Integration implementation and regression fix).  
+**Last Updated:** 2026-12-20  
+**Status Snapshot Base:** `main` at `fd31327187a54c595e3dc19bfec3b473a8c9ddf4` (PR #160; latest verified local sync on 2026-12-20).  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** Phases 5–9 and 11 are accepted for their delivered scopes, with a later product-scope change: the Financial Report Centre was retired on 2026-12-03 (commit `b92db45`). Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. Dashboard Financial Summary Cards were merged through PR #116. No production deployment or release is claimed.
+**Project Status:** The delivered financial phases and Inventory Phases 1–5 and 7 are accepted for their documented scopes; Inventory Phase 6 remains in progress pending consolidated posting/history and Inventory–Financial regression acceptance. The application-wide mobile-first UX initiative has been merged and manually accepted by the Product Owner across Inventory, Customer, Sales, Payment, Ledger, Financial and Staff workflows (evidence: `docs/ui/08-mobile-first-acceptance-closeout.md`). The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -338,6 +338,9 @@ This section is the current action list; dated delivery notes later in this file
 - The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
 - Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
 - Phases 12–15 remain future work: subscription system, API finalization/Android readiness, production readiness and Android application.
+- Inventory Phase 6 remains open for consolidated end-to-end acceptance of posting, history, Customer Return, Supplier Return, adjustments, write-offs, Sale Revision and reconciliation interactions; do not infer that the mobile-first UX audit closes this business-workflow gate.
+- Inventory Phase 7 Reports is accepted and closed; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
+- Application-wide mobile-first UX manual acceptance is complete for the scope listed in `docs/ui/08-mobile-first-acceptance-closeout.md`.
 - Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
 - No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
 - Keep production SMS provider integration deferred until final integration/release readiness.
@@ -1052,3 +1055,68 @@ No production migration, production data mutation, deployment or release is clai
 - No production deployment, production migration or release is claimed.
 
 **Phase 5 is closed.** Subsequent work may proceed to the separately tracked Mobile-First UX initiative; it is not included in this scanner completion.
+
+
+---
+
+## 46. Application-wide mobile-first UX and Inventory UX acceptance closeout (2026-12-20)
+
+**Verified repository baseline:** `main` at `fd31327187a54c595e3dc19bfec3b473a8c9ddf4` (PR #160 merged). The Product Owner confirmed local synchronization and production asset verification on 2026-12-20:
+- `main` fast-forwarded to `origin/main`; `git rev-list --left-right --count main...origin/main` returned `0 0`.
+- Only local branch: `main`.
+- `bootstrap/app.php` retains the expected local-only Cloudflare trusted-proxy configuration (`trustProxies`); expected local status is `M bootstrap/app.php`. This local change is not part of the repository documentation or feature commits and must not be committed.
+- Vite production build succeeded; `public/hot` is absent and `public/build/manifest.json` exists.
+- Laravel `php artisan optimize:clear` succeeded.
+
+### Application-wide mobile-first UX — COMPLETE / Product Owner manually accepted
+
+The Product Owner explicitly confirmed completion of the final mobile-first audit across:
+- Customer pages and customer detail/action drawers.
+- Sales pages and sale detail, return and revision drawers.
+- Deposit/Payment workflows and drawers.
+- Customer Ledger and financial reconciliation/audit workflows.
+- Late-fee settings/history and financial drawers.
+- Staff management, staff activity history and related drawers.
+- Shop Profile.
+- Inventory Category and Unit management.
+
+The existing Tabler theme was retained. This acceptance is for responsive presentation, usability, labels, touch targets, layout and drawer behavior; it does not authorize or imply changes to financial calculations, inventory posting rules, permissions or other business logic.
+
+### Inventory UX manual testing — COMPLETE / Product Owner confirmed
+
+The Product Owner explicitly confirmed manual testing of:
+- Units.
+- Categories.
+- Product Master.
+- Stock Management.
+- Inventory Reports.
+
+Inventory Reports also has its separate Phase 7 acceptance record in `docs/inventory/06-phase-7-acceptance-closeout.md`.
+
+### Merged implementation evidence
+
+The following merged PRs provide the implementation trail for the current mobile-first and related UX pass:
+- [PR #123](https://github.com/thecoderway/kisan-khata/pull/123) — Sale detail, return and revision drawers.
+- [PR #149](https://github.com/thecoderway/kisan-khata/pull/149) — Customer Ledger labels and mobile filters.
+- [PR #150](https://github.com/thecoderway/kisan-khata/pull/150) — Remove redundant Customer Ledger refresh button.
+- [PR #151](https://github.com/thecoderway/kisan-khata/pull/151) — Ledger reconciliation mobile-first.
+- [PR #152](https://github.com/thecoderway/kisan-khata/pull/152) — Financial audit mobile-first.
+- [PR #153](https://github.com/thecoderway/kisan-khata/pull/153) — Staff management mobile-first.
+- [PR #154](https://github.com/thecoderway/kisan-khata/pull/154) — Staff password visibility toggle fix.
+- [PR #155](https://github.com/thecoderway/kisan-khata/pull/155) — Staff activity history mobile-first.
+- [PR #156](https://github.com/thecoderway/kisan-khata/pull/156) — Shop Profile mobile-first.
+- [PR #157](https://github.com/thecoderway/kisan-khata/pull/157) — Late-fee settings and drawers mobile-first.
+- [PR #158](https://github.com/thecoderway/kisan-khata/pull/158) — Remove redundant financial refresh button.
+- [PR #159](https://github.com/thecoderway/kisan-khata/pull/159) — Inventory Categories mobile-first.
+- [PR #160](https://github.com/thecoderway/kisan-khata/pull/160) — Inventory Units mobile-first.
+
+Additional customer, sales, payment, financial and inventory presentation work merged before this closeout remains part of the application baseline; this list identifies the recent evidence trail and is not an exhaustive list of every historical UX commit.
+
+### Acceptance boundary and remaining work
+
+- The Product Owner's manual confirmations are recorded as acceptance evidence; this document does not claim an independent third-party usability study or automated visual-regression coverage.
+- Inventory Phase 6 remains **IN PROGRESS** until consolidated end-to-end posting, history and Inventory–Financial regression acceptance is explicitly completed. The mobile-first audit does not close that separate gate.
+- Official roadmap Phases 12–15 remain future work as listed in Section 4; Phase 10 Crop-Season Settlement remains deferred.
+- No production deployment, production migration, production data mutation or commercial release is claimed.
+
+**Detailed acceptance matrix:** `docs/ui/08-mobile-first-acceptance-closeout.md`.
