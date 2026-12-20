@@ -1100,13 +1100,9 @@ const loadInterest = async (signal) => {
         root.innerHTML = '<div class="empty-state"><i class="ti ti-percentage" aria-hidden="true"></i><h3>दुकान की लेट फीस नीति अभी निर्धारित नहीं है</h3><p>इस पुरानी दुकान के लिए पहले “नई दुकान की लेट फीस नीति” से पहली नीति बनाएँ। कोई लेट फीस दर अपने-आप लागू नहीं की जाएगी।</p></div>';
         return;
     }
-    renderTable(['संस्करण', 'लागू तारीख', 'मासिक दर', 'छूट अवधि', 'मूलधन में जोड़ना', 'जमा समायोजन क्रम', 'वार्षिक हिसाब की तारीखें'],
-        versions.map((version) => [
-            esc(version.version_number), date(version.effective_from), esc(version.monthly_rate_percent) + '%',
-            esc(version.grace_days) + ' दिन', version.capitalization_enabled ? 'चालू' : 'बंद',
-            esc(waterfallLabel(version.payment_waterfall)),
-            esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2),
-        ]));
+    const policyCards = versions.map((version) => '<article class="interest-policy-card"><div class="interest-policy-card__top"><div><span>नीति संस्करण</span><strong>#' + esc(version.version_number) + '</strong></div><div><span>लागू होने की तारीख</span><strong>' + date(version.effective_from) + '</strong></div></div><div class="interest-policy-card__rate"><span>मासिक लेट फीस दर</span><strong>' + esc(version.monthly_rate_percent) + '%</strong></div><dl class="interest-policy-card__facts"><div><dt>बिना लेट फीस के दिन</dt><dd>' + esc(version.grace_days) + ' दिन</dd></div><div><dt>लेट फीस मूलधन में जोड़ना</dt><dd>' + (version.capitalization_enabled ? 'चालू' : 'बंद') + '</dd></div><div><dt>जमा राशि का क्रम</dt><dd>' + esc(waterfallLabel(version.payment_waterfall)) + '</dd></div><div><dt>सालाना हिसाब की तारीखें</dt><dd>' + esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2) + '</dd></div></dl></article>').join('');
+    const policyRows = versions.map((version) => '<tr><td>' + esc(version.version_number) + '</td><td>' + date(version.effective_from) + '</td><td>' + esc(version.monthly_rate_percent) + '%</td><td>' + esc(version.grace_days) + ' दिन</td><td>' + (version.capitalization_enabled ? 'चालू' : 'बंद') + '</td><td>' + esc(waterfallLabel(version.payment_waterfall)) + '</td><td>' + esc(version.annual_settlement_month_1 + '/' + version.annual_settlement_day_1 + ' · ' + version.annual_settlement_month_2 + '/' + version.annual_settlement_day_2) + '</td></tr>').join('');
+    root.innerHTML = '<div class="interest-policy-cards">' + policyCards + '</div><div class="interest-policy-desktop kk-data-table-wrap"><table class="table table-vcenter financial-table"><thead><tr><th>संस्करण</th><th>लागू तारीख</th><th>मासिक दर</th><th>छूट अवधि</th><th>मूलधन में जोड़ना</th><th>जमा समायोजन क्रम</th><th>वार्षिक हिसाब की तारीखें</th></tr></thead><tbody>' + policyRows + '</tbody></table></div>';
 };
 const loadInterestHistory = async (signal) => {
     const target = section === 'interest-history' ? root : document.getElementById('interest-history-results');
@@ -2237,7 +2233,7 @@ document.getElementById('open-shop-policy-drawer')?.addEventListener('click', ()
         const capitalization = form.elements.namedItem('capitalization_enabled');
         if (capitalization) capitalization.value = defaults.capitalization_enabled ? '1' : '0';
     }
-    openInterestDrawer('shop-interest-policy-drawer', 'नई दुकान की लेट फीस नीति');
+    openInterestDrawer('shop-interest-policy-drawer', currentShopPolicy ? 'दुकान की लेट फीस नीति बदलें' : 'दुकान की पहली लेट फीस नीति बनाएँ');
 });
 document.getElementById('open-customer-policy-drawer')?.addEventListener('click', () => {
     const button = document.getElementById('open-customer-policy-drawer');
@@ -2249,7 +2245,7 @@ document.getElementById('open-customer-policy-drawer')?.addEventListener('click'
     }
     const history = document.getElementById('customer-policy-history');
     if (history) history.innerHTML = '';
-    openInterestDrawer('customer-interest-override-drawer', 'ग्राहक की लेट फीस की विशेष दर');
+    openInterestDrawer('customer-interest-override-drawer', 'ग्राहक की विशेष लेट फीस दर');
 });
 document.getElementById('interest-customer')?.addEventListener('change', async (event) => {
     const id = event.target.value;
