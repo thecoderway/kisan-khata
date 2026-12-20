@@ -46,6 +46,7 @@ Alpine.data('actionDrawer', () => ({
     isOpen: false,
     title: '',
     subtitle: '',
+    submitLabel: 'जारी रखें',
     width: 'default',
     previousFocus: null,
     previousBodyOverflow: '',
@@ -59,6 +60,8 @@ Alpine.data('actionDrawer', () => ({
         this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         this.title = options.title || '';
         this.subtitle = options.subtitle || '';
+        this.submitLabel = options.submitLabel || 'जारी रखें';
+        this.$refs.panel?.querySelector('[data-drawer-submit-label]')?.replaceChildren(document.createTextNode(this.submitLabel));
         this.width = options.width === 'wide' ? 'wide' : 'default';
         this.previousBodyOverflow = document.body.style.overflow;
         this.isOpen = true;
@@ -364,7 +367,7 @@ document.addEventListener('click', async (event) => {
         body.innerHTML = await response.text();
         root.dispatchEvent(new CustomEvent('kk-drawer:open', {
             bubbles: true,
-            detail: { title: trigger.dataset.title || (trigger.hasAttribute('data-user-drawer') ? 'यूज़र' : 'ग्राहक'), width: trigger.dataset.width || 'default' },
+            detail: { title: trigger.dataset.title || (trigger.hasAttribute('data-user-drawer') ? 'स्टाफ' : 'ग्राहक'), submitLabel: trigger.dataset.submitLabel || 'जारी रखें', width: trigger.dataset.width || 'default' },
         }));
     } catch (error) {
         body.innerHTML = '<div class="alert alert-danger" role="alert"></div>';
