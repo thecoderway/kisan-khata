@@ -303,5 +303,4 @@ class PlatformAdminTest extends TestCase
         Notification::assertNothingSent();
         $this->assertGuest('admin');
     }
-
 }
