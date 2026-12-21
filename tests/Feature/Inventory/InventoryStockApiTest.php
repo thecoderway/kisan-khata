@@ -146,28 +146,34 @@ class InventoryStockApiTest extends TestCase
 
     public function test_staff_can_read_batches_and_immutable_stock_movements(): void
     {
-        [$shop, $owner, $product] = $this->shopAndProduct();
-        $this->receive($product, $owner, 'LOT-READ-01', '4.500', '2026-12-20', 501);
+        Carbon::setTestNow('2026-12-07 12:00:00');
 
-        $staff = User::factory()->create([
-            'shop_id' => $shop->id,
-            'role' => User::ROLE_STAFF,
-            'is_active' => true,
-        ]);
-        Sanctum::actingAs($staff, ['app']);
+        try {
+            [$shop, $owner, $product] = $this->shopAndProduct();
+            $this->receive($product, $owner, 'LOT-READ-01', '4.500', '2026-12-20', 501);
 
-        $this->getJson('/api/v1/inventory/batches')
-            ->assertOk()
-            ->assertJsonPath('data.0.product.name', 'यूरिया')
-            ->assertJsonPath('data.0.remaining_qty', '4.500');
+            $staff = User::factory()->create([
+                'shop_id' => $shop->id,
+                'role' => User::ROLE_STAFF,
+                'is_active' => true,
+            ]);
+            Sanctum::actingAs($staff, ['app']);
 
-        $this->getJson('/api/v1/inventory/stock-movements')
-            ->assertOk()
-            ->assertJsonPath('data.0.movement_type', StockMovement::TYPE_PURCHASE_IN)
-            ->assertJsonPath('data.0.quantity', '4.500');
+            $this->getJson('/api/v1/inventory/batches')
+                ->assertOk()
+                ->assertJsonPath('data.0.product.name', 'यूरिया')
+                ->assertJsonPath('data.0.remaining_qty', '4.500');
 
-        $this->putJson('/api/v1/inventory/settings', ['default_expiry_alert_days' => 45])
-            ->assertForbidden();
+            $this->getJson('/api/v1/inventory/stock-movements')
+                ->assertOk()
+                ->assertJsonPath('data.0.movement_type', StockMovement::TYPE_PURCHASE_IN)
+                ->assertJsonPath('data.0.quantity', '4.500');
+
+            $this->putJson('/api/v1/inventory/settings', ['default_expiry_alert_days' => 45])
+                ->assertForbidden();
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_owner_can_update_shop_expiry_alert_setting_within_approved_range(): void
