@@ -1,7 +1,8 @@
 <?php
 
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
-use App\Modules\Auth\Presentation\Controllers\DashboardController;\nuse App\Modules\Auth\Presentation\Controllers\EmailVerificationController;
+use App\Modules\Auth\Presentation\Controllers\DashboardController;
+use App\Modules\Auth\Presentation\Controllers\EmailVerificationController;
 use App\Modules\Auth\Presentation\Controllers\ForcePasswordChangeController;
 use App\Modules\Auth\Presentation\Controllers\NewPasswordController;
 use App\Modules\Auth\Presentation\Controllers\PasswordResetLinkController;
