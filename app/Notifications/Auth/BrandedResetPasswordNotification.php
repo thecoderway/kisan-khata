@@ -7,7 +7,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 
 class BrandedResetPasswordNotification extends ResetPassword
 {
-    public function toMail(object $notifiable): MailMessage
+    public function toMail($notifiable): MailMessage
     {
         $resetUrl = url(route('password.reset', [
             'token' => $this->token,
