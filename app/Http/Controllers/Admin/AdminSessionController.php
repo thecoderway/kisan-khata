@@ -76,9 +76,7 @@ class AdminSessionController
         // Consume the issuance budget before delivery to prevent concurrent OTP floods.
         $limiter->hit($issueAccountKey, 600);
         $limiter->hit($issueIpKey, 600);
-        $this->invalidatePendingChallenge($request);
-
-        $code = (string) random_int(100000, 999999);
+        $this->invalidatePendingChallenge($request);\n        DB::table('platform_admin_login_challenges')\n            ->where('user_id', $user->getKey())\n            ->whereNull('consumed_at')\n            ->update(['consumed_at' => now(), 'updated_at' => now()]);\n\n        $code = (string) random_int(100000, 999999);
         $challengeId = (string) Str::uuid();
         $now = now();
 
