@@ -25,9 +25,11 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('guest:admin')->group(function (): void {
         Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
-        Route::post('/login', [AdminSessionController::class, 'store'])
-            ->middleware('throttle:5,1')
-            ->name('login.store');
+        Route::post('/login', [AdminSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+        Route::get('/verify', [AdminSessionController::class, 'challenge'])->name('otp.create');
+        Route::post('/verify', [AdminSessionController::class, 'verify'])->middleware('throttle:10,1')->name('otp.verify');
+        Route::post('/verify/resend', [AdminSessionController::class, 'resend'])->middleware('throttle:3,1')->name('otp.resend');
+        Route::post('/verify/cancel', [AdminSessionController::class, 'cancel'])->name('otp.cancel');
     });
 
     Route::middleware(['auth:admin', 'platform-owner'])->group(function (): void {
@@ -50,12 +52,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
-    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:6,1')
-        ->name('verification.send');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
 });
 
 Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): void {
@@ -65,7 +63,6 @@ Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): 
 
 Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
-
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
