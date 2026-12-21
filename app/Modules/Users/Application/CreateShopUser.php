@@ -60,6 +60,7 @@ class CreateShopUser
                 'role' => $role,
                 'preferred_language' => $lockedActor->preferred_language ?: 'hi',
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'must_change_password' => true,
             ]);
 
