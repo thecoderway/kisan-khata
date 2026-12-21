@@ -15,7 +15,12 @@ class PlatformAdminLoginOtpNotification extends Notification
         private readonly int $expiresInMinutes = 5,
     ) {}
 
-    public function code(): string\n    {\n        return $this->code;\n    }\n\n    public function via($notifiable): array
+    public function code(): string
+    {
+        return $this->code;
+    }
+
+    public function via($notifiable): array
     {
         return ['mail'];
     }
