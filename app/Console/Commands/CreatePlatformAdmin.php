@@ -11,7 +11,7 @@ class CreatePlatformAdmin extends Command
 {
     protected $signature = 'platform-admin:create';
 
-    protected $description = 'Create or promote a verified Kisan Khata platform administrator';
+    protected $description = 'Create a verified Kisan Khata platform administrator';
 
     public function handle(): int
     {
