@@ -15,6 +15,10 @@ class AdminSessionController
 {
     public function create(): View
     {
+        if (Auth::guard('admin')->check()) {
+            return redirect()->route('admin.shops.index');
+        }
+
         return view('admin.auth.login');
     }
 
@@ -34,17 +38,17 @@ class AdminSessionController
             ]);
         }
 
-        if (! Auth::attempt($credentials, false)) {
+        if (! Auth::guard('admin')->attempt($credentials, false)) {
             $limiter->hit($key, 60);
             throw ValidationException::withMessages([
                 'email' => 'ईमेल या पासवर्ड सही नहीं है।',
             ]);
         }
 
-        $user = $request->user();
+        $user = $request->user('admin');
 
         if (! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || ! $user->hasVerifiedEmail()) {
-            Auth::logout();
+            Auth::guard('admin')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             $limiter->hit($key, 60);
