@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -20,7 +21,7 @@ class ShopController
         $search = trim((string) ($validated['search'] ?? ''));
 
         $shops = Shop::query()
-            ->with(['users' => fn (Builder $query) => $query
+            ->with(['users' => fn (HasMany $query) => $query
                 ->where('role', User::ROLE_OWNER)
                 ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'is_active', 'email_verified_at'])])
             ->withCount('users')
@@ -49,7 +50,7 @@ class ShopController
 
     public function show(Shop $shop): View
     {
-        $shop->load(['users' => fn (Builder $query) => $query
+        $shop->load(['users' => fn (HasMany $query) => $query
             ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'role', 'is_active', 'email_verified_at', 'created_at'])
             ->orderBy('role')
             ->orderBy('name')]);
