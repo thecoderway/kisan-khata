@@ -19,6 +19,21 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
+// Platform administration is intentionally isolated from shop tenancy routes.
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
+        Route::post('/login', [AdminSessionController::class, 'store'])
+            ->middleware('throttle:5,1')
+            ->name('login.store');
+    });
+
+    Route::middleware(['auth', 'platform-owner'])->group(function (): void {
+        Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
+        Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
+    });
+});
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisteredShopController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredShopController::class, 'store'])->middleware('throttle:5,1');
