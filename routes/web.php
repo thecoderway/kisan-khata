@@ -40,7 +40,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('verification.send');
 });
 
-Route::middleware(['auth', 'password.changed'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): void {
     Route::get('/first-login/password', [ForcePasswordChangeController::class, 'edit'])->name('password.first-login.edit');
     Route::post('/first-login/password', [ForcePasswordChangeController::class, 'update'])->middleware('throttle:5,1')->name('password.first-login.update');
 });
