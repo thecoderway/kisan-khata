@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsurePlatformOwner;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->alias([
             'tenant' => ResolveCurrentShop::class,
-            'password.changed' => EnsurePasswordChanged::class,\n            'platform-owner' => EnsurePlatformOwner::class,
+            'password.changed' => EnsurePasswordChanged::class,
+            'platform-owner' => EnsurePlatformOwner::class,
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
         ]);
