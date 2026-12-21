@@ -5,11 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Models\User;
 use App\Notifications\Admin\PlatformAdminLoginOtpNotification;
 use Illuminate\Cache\RateLimiter;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -43,6 +41,8 @@ class AdminSessionController
         $account = Str::transliterate(Str::lower(trim((string) $credentials['email'])));
         $accountKey = 'platform-admin:login:account:'.hash('sha256', $account);
         $ipKey = 'platform-admin:login:ip:'.hash('sha256', (string) $request->ip());
+        $issueAccountKey = 'platform-admin:otp:issue:account:'.hash('sha256', $account);
+        $issueIpKey = 'platform-admin:otp:issue:ip:'.hash('sha256', (string) $request->ip());
 
         if ($limiter->tooManyAttempts($accountKey, 5) || $limiter->tooManyAttempts($ipKey, 20)) {
             throw ValidationException::withMessages([
@@ -50,7 +50,6 @@ class AdminSessionController
             ]);
         }
 
-        // Validate credentials without creating an authenticated guard session.
         $provider = auth('admin')->getProvider();
         $user = $provider->retrieveByCredentials(['email' => $credentials['email']]);
         $validPassword = $user && $provider->validateCredentials($user, ['password' => $credentials['password']]);
@@ -68,7 +67,12 @@ class AdminSessionController
             ]);
         }
 
-        $limiter->clear($accountKey);
+        if ($limiter->tooManyAttempts($issueAccountKey, 3) || $limiter->tooManyAttempts($issueIpKey, 10)) {
+            throw ValidationException::withMessages([
+                'email' => 'OTP भेजने की सीमा पूरी हो गई है। कृपया कुछ देर बाद प्रयास करें।',
+            ]);
+        }
+
         $this->invalidatePendingChallenge($request);
 
         $code = (string) random_int(100000, 999999);
@@ -78,7 +82,7 @@ class AdminSessionController
         DB::table('platform_admin_login_challenges')->insert([
             'id' => $challengeId,
             'user_id' => $user->getKey(),
-            'code_hash' => Hash::make($code),
+            'code_hash' => $this->otpDigest($challengeId, $code),
             'attempts' => 0,
             'resend_count' => 0,
             'sent_at' => $now,
@@ -102,6 +106,9 @@ class AdminSessionController
             ]);
         }
 
+        $limiter->hit($issueAccountKey, 600);
+        $limiter->hit($issueIpKey, 600);
+        $limiter->clear($accountKey);
         $request->session()->regenerate();
         $request->session()->put(self::CHALLENGE_SESSION_KEY, $challengeId);
 
@@ -161,7 +168,7 @@ class AdminSessionController
                 return 'expired';
             }
 
-            if (! Hash::check($validated['code'], $challenge->code_hash)) {
+            if (! hash_equals($challenge->code_hash, $this->otpDigest($challengeId, $validated['code']))) {
                 DB::table('platform_admin_login_challenges')->where('id', $challengeId)->increment('attempts', 1, ['updated_at' => now()]);
 
                 return 'invalid';
@@ -181,7 +188,6 @@ class AdminSessionController
                 'consumed_at' => now(),
                 'updated_at' => now(),
             ]);
-
             $request->attributes->set('verified_platform_admin_id', $user->getKey());
 
             return 'valid';
@@ -203,9 +209,7 @@ class AdminSessionController
             ]);
         }
 
-        $userId = $request->attributes->get('verified_platform_admin_id');
-        $user = User::query()->findOrFail($userId);
-
+        $user = User::query()->findOrFail($request->attributes->get('verified_platform_admin_id'));
         auth('admin')->login($user, false);
         $request->session()->regenerate();
         $request->session()->forget(self::CHALLENGE_SESSION_KEY);
@@ -250,7 +254,7 @@ class AdminSessionController
         }
 
         $user = User::query()->find($challenge->user_id);
-        if (! $user || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || ! $user->hasVerifiedEmail()) {
+        if (! $user || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || $user->shop_id !== null || ! $user->hasVerifiedEmail()) {
             $this->invalidatePendingChallenge($request);
 
             return redirect()->route('admin.login');
@@ -264,7 +268,7 @@ class AdminSessionController
             ->whereNull('consumed_at')
             ->where('resend_count', '<', 3)
             ->update([
-                'code_hash' => Hash::make($code),
+                'code_hash' => $this->otpDigest($challengeId, $code),
                 'attempts' => 0,
                 'resend_count' => DB::raw('resend_count + 1'),
                 'sent_at' => $now,
@@ -281,6 +285,11 @@ class AdminSessionController
         try {
             $user->notify(new PlatformAdminLoginOtpNotification($code));
         } catch (Throwable $exception) {
+            DB::table('platform_admin_login_challenges')->where('id', $challengeId)->whereNull('consumed_at')->update([
+                'consumed_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $request->session()->forget(self::CHALLENGE_SESSION_KEY);
             Log::error('Platform admin OTP resend failed', [
                 'user_id' => $user->getKey(),
                 'exception' => $exception::class,
@@ -312,7 +321,6 @@ class AdminSessionController
     public function destroy(Request $request): RedirectResponse
     {
         $userId = $request->user('admin')?->getKey();
-
         auth('admin')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -320,6 +328,11 @@ class AdminSessionController
         Log::info('Platform admin logged out', ['user_id' => $userId]);
 
         return redirect()->route('admin.login');
+    }
+
+    private function otpDigest(string $challengeId, string $code): string
+    {
+        return hash_hmac('sha256', $challengeId.'|'.$code, (string) config('app.key'));
     }
 
     private function invalidatePendingChallenge(Request $request): void
