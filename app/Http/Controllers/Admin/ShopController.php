@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Support\PlatformAdminAudit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
@@ -19,6 +20,11 @@ class ShopController
         ]);
 
         $search = trim((string) ($validated['search'] ?? ''));
+
+        PlatformAdminAudit::record($request, 'shops.listed', $request->user('admin')?->getKey(), [
+            'search_used' => $search !== '',
+            'status_filter' => $validated['status'] ?? null,
+        ]);
 
         $shops = Shop::query()
             ->with(['users' => fn (HasMany $query) => $query
