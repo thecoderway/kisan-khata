@@ -73,6 +73,9 @@ class AdminSessionController
             ]);
         }
 
+        // Consume the issuance budget before delivery to prevent concurrent OTP floods.
+        $limiter->hit($issueAccountKey, 600);
+        $limiter->hit($issueIpKey, 600);
         $this->invalidatePendingChallenge($request);
 
         $code = (string) random_int(100000, 999999);
@@ -106,8 +109,6 @@ class AdminSessionController
             ]);
         }
 
-        $limiter->hit($issueAccountKey, 600);
-        $limiter->hit($issueIpKey, 600);
         $limiter->clear($accountKey);
         $request->session()->regenerate();
         $request->session()->put(self::CHALLENGE_SESSION_KEY, $challengeId);
@@ -212,6 +213,9 @@ class AdminSessionController
         $user = User::query()->findOrFail($request->attributes->get('verified_platform_admin_id'));
         auth('admin')->login($user, false);
         $request->session()->regenerate();
+        $authenticatedAt = now()->timestamp;
+        $request->session()->put('platform_admin_authenticated_at', $authenticatedAt);
+        $request->session()->put('platform_admin_last_activity_at', $authenticatedAt);
         $request->session()->forget(self::CHALLENGE_SESSION_KEY);
         $limiter->clear($ipKey);
 
