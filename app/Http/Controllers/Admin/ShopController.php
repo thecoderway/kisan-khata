@@ -22,7 +22,7 @@ class ShopController
         $shops = Shop::query()
             ->with(['users' => fn (Builder $query) => $query
                 ->where('role', User::ROLE_OWNER)
-                ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'is_active'])])
+                ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'is_active', 'email_verified_at'])])
             ->withCount('users')
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -45,5 +45,15 @@ class ShopController
             'activeShops' => Shop::query()->where('status', Shop::STATUS_ACTIVE)->count(),
             'suspendedShops' => Shop::query()->where('status', Shop::STATUS_SUSPENDED)->count(),
         ]);
+    }
+
+    public function show(Shop $shop): View
+    {
+        $shop->load(['users' => fn (Builder $query) => $query
+            ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'role', 'is_active', 'email_verified_at', 'created_at'])
+            ->orderBy('role')
+            ->orderBy('name')]);
+
+        return view('admin.shops.show', ['shop' => $shop]);
     }
 }
