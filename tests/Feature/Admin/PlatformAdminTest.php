@@ -6,6 +6,7 @@ use App\Models\Shop;
 use App\Models\User;
 use App\Notifications\Admin\PlatformAdminLoginOtpNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -210,7 +211,7 @@ class PlatformAdminTest extends TestCase
         $notification = Notification::sent($admin, PlatformAdminLoginOtpNotification::class)->first();
         $challengeId = session('platform_admin_otp_challenge');
 
-        $challenge = (array) \Illuminate\Support\Facades\DB::table('platform_admin_login_challenges')
+        $challenge = (array) DB::table('platform_admin_login_challenges')
             ->where('id', $challengeId)
             ->first();
 
