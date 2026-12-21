@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Presentation\Controllers;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +28,8 @@ class NewPasswordController
                 'required',
                 'confirmed',
                 function (string $attribute, mixed $value, Closure $fail) use ($request): void {
-                    $user = \App\Models\User::query()->where('email', $request->input('email'))->first();
-                    $minimum = $user?->role === \App\Models\User::ROLE_PLATFORM_OWNER ? 12 : 8;
+                    $user = User::query()->where('email', $request->input('email'))->first();
+                    $minimum = $user?->role === User::ROLE_PLATFORM_OWNER ? 12 : 8;
 
                     if (! is_string($value) || mb_strlen($value) < $minimum || ! preg_match('/[A-Za-z]/', $value) || ! preg_match('/[0-9]/', $value)) {
                         $fail("The password must be at least {$minimum} characters and contain letters and numbers.");
