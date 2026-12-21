@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class AdminSessionController
 {
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
         if (Auth::guard('admin')->check()) {
             return redirect()->route('admin.shops.index');
@@ -66,7 +66,7 @@ class AdminSessionController
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::logout();
+        Auth::guard('admin')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
