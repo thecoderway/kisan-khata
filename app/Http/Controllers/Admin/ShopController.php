@@ -48,8 +48,10 @@ class ShopController
         ]);
     }
 
-    public function show(Shop $shop): View
+    public function show(Request $request, Shop $shop): View
     {
+        PlatformAdminAudit::record($request, 'shop.viewed', $request->user('admin')?->getKey(), ['shop_id' => $shop->getKey()]);
+
         $shop->load(['users' => fn (HasMany $query) => $query
             ->select(['id', 'shop_id', 'name', 'email', 'mobile', 'role', 'is_active', 'email_verified_at', 'created_at'])
             ->orderBy('role')
