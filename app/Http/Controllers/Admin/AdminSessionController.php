@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\User;
 use App\Notifications\Admin\PlatformAdminLoginOtpNotification;
+use App\Support\PlatformAdminAudit;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,8 @@ class AdminSessionController
         if (! $validPassword || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || ! $user->hasVerifiedEmail() || $user->shop_id !== null) {
             $limiter->hit($accountKey, 300);
             $limiter->hit($ipKey, 60);
-            PlatformAdminAudit::record($request, 'login.rejected', $user?->getKey(), ['account_hash' => hash('sha256', $account)]);\n            Log::notice('Platform admin login rejected', [
+            PlatformAdminAudit::record($request, 'login.rejected', $user?->getKey(), ['account_hash' => hash('sha256', $account)]);
+            Log::notice('Platform admin login rejected', [
                 'account_hash' => hash('sha256', $account),
                 'ip_hash' => hash('sha256', (string) $request->ip()),
             ]);
@@ -76,7 +78,13 @@ class AdminSessionController
         // Consume the issuance budget before delivery to prevent concurrent OTP floods.
         $limiter->hit($issueAccountKey, 600);
         $limiter->hit($issueIpKey, 600);
-        $this->invalidatePendingChallenge($request);\n        DB::table('platform_admin_login_challenges')\n            ->where('user_id', $user->getKey())\n            ->whereNull('consumed_at')\n            ->update(['consumed_at' => now(), 'updated_at' => now()]);\n\n        $code = (string) random_int(100000, 999999);
+        $this->invalidatePendingChallenge($request);
+        DB::table('platform_admin_login_challenges')
+            ->where('user_id', $user->getKey())
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => now(), 'updated_at' => now()]);
+
+        $code = (string) random_int(100000, 999999);
         $challengeId = (string) Str::uuid();
         $now = now();
 
@@ -111,7 +119,8 @@ class AdminSessionController
         $request->session()->regenerate();
         $request->session()->put(self::CHALLENGE_SESSION_KEY, $challengeId);
 
-        PlatformAdminAudit::record($request, 'login.otp_issued', $user->getKey());\n        Log::info('Platform admin OTP issued', [
+        PlatformAdminAudit::record($request, 'login.otp_issued', $user->getKey());
+        Log::info('Platform admin OTP issued', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -217,7 +226,8 @@ class AdminSessionController
         $request->session()->forget(self::CHALLENGE_SESSION_KEY);
         $limiter->clear($ipKey);
 
-        PlatformAdminAudit::record($request, 'login.succeeded', $user->getKey(), ['method' => 'email_otp']);\n        Log::info('Platform admin authenticated with email OTP', [
+        PlatformAdminAudit::record($request, 'login.succeeded', $user->getKey(), ['method' => 'email_otp']);
+        Log::info('Platform admin authenticated with email OTP', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -305,7 +315,8 @@ class AdminSessionController
         $limiter->hit($ipKey, 3600);
         $limiter->hit($userKey, 3600);
 
-        PlatformAdminAudit::record($request, 'login.otp_resent', $user->getKey());\n        Log::info('Platform admin OTP resent', [
+        PlatformAdminAudit::record($request, 'login.otp_resent', $user->getKey());
+        Log::info('Platform admin OTP resent', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -327,7 +338,8 @@ class AdminSessionController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        PlatformAdminAudit::record($request, 'logout.succeeded', $userId);\n        Log::info('Platform admin logged out', ['user_id' => $userId]);
+        PlatformAdminAudit::record($request, 'logout.succeeded', $userId);
+        Log::info('Platform admin logged out', ['user_id' => $userId]);
 
         return redirect()->route('admin.login');
     }
