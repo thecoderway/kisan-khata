@@ -32,6 +32,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
     Route::middleware(['auth', 'platform-owner'])->group(function (): void {
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
+        Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
     });
 });
