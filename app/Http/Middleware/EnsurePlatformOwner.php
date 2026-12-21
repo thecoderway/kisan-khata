@@ -14,7 +14,11 @@ class EnsurePlatformOwner
         $user = $request->user('admin');
 
         abort_unless(
-            $user && $user->is_active && $user->role === User::ROLE_PLATFORM_OWNER,
+            $user
+                && $user->is_active
+                && $user->role === User::ROLE_PLATFORM_OWNER
+                && $user->shop_id === null
+                && $user->hasVerifiedEmail(),
             403,
             'Platform administrator access is required.',
         );
