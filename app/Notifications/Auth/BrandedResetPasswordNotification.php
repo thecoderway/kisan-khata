@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Notifications\\Auth;
+namespace App\Notifications\Auth;
 
-use Illuminate\\Auth\\Notifications\\ResetPassword;
-use Illuminate\\Notifications\\Messages\\MailMessage;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 
 class BrandedResetPasswordNotification extends ResetPassword
 {
