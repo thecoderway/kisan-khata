@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
+use App\Http\Middleware\EnsurePlatformAdminSession;
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
 use App\Modules\Auth\Presentation\Controllers\DashboardController;
 use App\Modules\Auth\Presentation\Controllers\EmailVerificationController;
@@ -21,7 +22,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
-// Platform administration is intentionally isolated from shop tenancy routes.
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('guest:admin')->group(function (): void {
         Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
@@ -32,7 +32,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/verify/cancel', [AdminSessionController::class, 'cancel'])->name('otp.cancel');
     });
 
-    Route::middleware(['auth:admin', 'platform-owner'])->group(function (): void {
+    Route::middleware(['auth:admin', EnsurePlatformAdminSession::class, 'platform-owner'])->group(function (): void {
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
