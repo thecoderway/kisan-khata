@@ -57,7 +57,7 @@ class AdminSessionController
         if (! $validPassword || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || ! $user->hasVerifiedEmail() || $user->shop_id !== null) {
             $limiter->hit($accountKey, 300);
             $limiter->hit($ipKey, 60);
-            Log::notice('Platform admin login rejected', [
+            PlatformAdminAudit::record($request, 'login.rejected', $user?->getKey(), ['account_hash' => hash('sha256', $account)]);\n            Log::notice('Platform admin login rejected', [
                 'account_hash' => hash('sha256', $account),
                 'ip_hash' => hash('sha256', (string) $request->ip()),
             ]);
@@ -113,7 +113,7 @@ class AdminSessionController
         $request->session()->regenerate();
         $request->session()->put(self::CHALLENGE_SESSION_KEY, $challengeId);
 
-        Log::info('Platform admin OTP issued', [
+        PlatformAdminAudit::record($request, 'login.otp_issued', $user->getKey());\n        Log::info('Platform admin OTP issued', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -219,7 +219,7 @@ class AdminSessionController
         $request->session()->forget(self::CHALLENGE_SESSION_KEY);
         $limiter->clear($ipKey);
 
-        Log::info('Platform admin authenticated with email OTP', [
+        PlatformAdminAudit::record($request, 'login.succeeded', $user->getKey(), ['method' => 'email_otp']);\n        Log::info('Platform admin authenticated with email OTP', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -307,7 +307,7 @@ class AdminSessionController
         $limiter->hit($ipKey, 3600);
         $limiter->hit($userKey, 3600);
 
-        Log::info('Platform admin OTP resent', [
+        PlatformAdminAudit::record($request, 'login.otp_resent', $user->getKey());\n        Log::info('Platform admin OTP resent', [
             'user_id' => $user->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
@@ -329,7 +329,7 @@ class AdminSessionController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        Log::info('Platform admin logged out', ['user_id' => $userId]);
+        PlatformAdminAudit::record($request, 'logout.succeeded', $userId);\n        Log::info('Platform admin logged out', ['user_id' => $userId]);
 
         return redirect()->route('admin.login');
     }
