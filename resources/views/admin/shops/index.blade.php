@@ -34,20 +34,21 @@
         </form>
         <div class="platform-table-wrap">
             <table class="platform-table">
-                <thead><tr><th>दुकान</th><th>दुकान मालिक</th><th>ईमेल / मोबाइल</th><th>यूज़र</th><th>स्थिति</th><th>रजिस्ट्रेशन</th></tr></thead>
+                <thead><tr><th>दुकान</th><th>दुकान मालिक</th><th>ईमेल / मोबाइल</th><th>यूज़र</th><th>ईमेल सत्यापन</th><th>स्थिति</th><th>रजिस्ट्रेशन</th></tr></thead>
                 <tbody>
                 @forelse ($shops as $shop)
                     @php($owner = $shop->users->first())
                     <tr>
-                        <td><strong>{{ $shop->name }}</strong><div class="platform-muted">#{{ $shop->id }}</div></td>
+                        <td><a href="{{ route('admin.shops.show', $shop) }}"><strong>{{ $shop->name }}</strong></a><div class="platform-muted">#{{ $shop->id }}</div></td>
                         <td>{{ $shop->owner_name ?: ($owner?->name ?? '—') }}</td>
                         <td>{{ $shop->email ?: ($owner?->email ?? '—') }}<div class="platform-muted">{{ $shop->mobile ?: ($owner?->mobile ?? '—') }}</div></td>
                         <td>{{ number_format($shop->users_count) }}</td>
+                        <td>{{ $owner?->email_verified_at ? 'सत्यापित' : 'बाकी' }}</td>
                         <td><span class="platform-pill {{ $shop->status }}">{{ match ($shop->status) {'active' => 'सक्रिय', 'suspended' => 'निलंबित', 'closed' => 'बंद', default => $shop->status} }}</span></td>
                         <td>{{ $shop->created_at?->format('d-m-Y') ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" style="text-align:center;padding:32px">कोई दुकान नहीं मिली।</td></tr>
+                    <tr><td colspan="7" style="text-align:center;padding:32px">कोई दुकान नहीं मिली।</td></tr>
                 @endforelse
                 </tbody>
             </table>
