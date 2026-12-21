@@ -26,6 +26,21 @@ Artisan::command('mobile-otp:prune', function () {
 
 Schedule::command('mobile-otp:prune')->daily();
 
+Artisan::command('platform-admin-otp:prune', function () {
+    $cutoff = now()->subDays(7);
+
+    $deleted = DB::table('platform_admin_login_challenges')
+        ->where(function ($query) use ($cutoff) {
+            $query->where('expires_at', '<', $cutoff)
+                ->orWhere('consumed_at', '<', $cutoff);
+        })
+        ->delete();
+
+    $this->info("Deleted {$deleted} old platform admin OTP challenge(s).");
+})->purpose('Delete old platform admin OTP challenges');
+
+Schedule::command('platform-admin-otp:prune')->daily();
+
 Artisan::command('financial:annual-interest-settlement', function (AnnualInterestSettlementService $settlements) {
     $stats = $settlements->runDueSettlements();
 
