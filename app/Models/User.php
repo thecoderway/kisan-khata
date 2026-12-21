@@ -32,7 +32,9 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new BrandedResetPasswordNotification($token));
-    }\n\n    public const ROLE_OWNER = 'owner';
+    }
+
+    public const ROLE_OWNER = 'owner';
 
     public const ROLE_MANAGER = 'manager';
 
