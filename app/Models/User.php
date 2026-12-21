@@ -4,8 +4,11 @@ namespace App\Models;
 
 use App\Models\Builders\UserBuilder;
 use App\Notifications\Auth\BrandedResetPasswordNotification;
+use App\Notifications\Auth\BrandedVerifyEmailNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,14 +27,19 @@ use LogicException;
     'preferred_language',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmailContract
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, MustVerifyEmail, Notifiable;
 
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new BrandedResetPasswordNotification($token));
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new BrandedVerifyEmailNotification);
     }
 
     public const ROLE_OWNER = 'owner';
