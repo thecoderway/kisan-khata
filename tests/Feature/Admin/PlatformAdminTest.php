@@ -190,4 +190,118 @@ class PlatformAdminTest extends TestCase
             ->assertRedirect(route('admin.login'));
         $this->assertGuest('admin');
     }
+
+    public function test_otp_is_hashed_and_five_failed_attempts_invalidate_challenge(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create([
+            'shop_id' => null,
+            'role' => User::ROLE_PLATFORM_OWNER,
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $this->post(route('admin.login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertRedirect(route('admin.otp.create'));
+
+        $notification = Notification::sent($admin, PlatformAdminLoginOtpNotification::class)->first();
+        $challengeId = session('platform_admin_otp_challenge');
+
+        $challenge = (array) \Illuminate\Support\Facades\DB::table('platform_admin_login_challenges')
+            ->where('id', $challengeId)
+            ->first();
+
+        $this->assertNotSame($notification->code(), $challenge['code_hash']);
+        $this->assertSame(64, strlen($challenge['code_hash']));
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('admin.otp.verify'), ['code' => '000000'])
+                ->assertSessionHasErrors('code');
+        }
+
+        $this->get(route('admin.otp.create'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->assertGuest('admin');
+    }
+
+    public function test_platform_admin_idle_session_expires_after_fifteen_minutes(): void
+    {
+        $admin = User::factory()->create([
+            'shop_id' => null,
+            'role' => User::ROLE_PLATFORM_OWNER,
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $authenticatedAt = now()->subMinutes(16)->timestamp;
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                'platform_admin_authenticated_at' => $authenticatedAt,
+                'platform_admin_last_activity_at' => $authenticatedAt,
+            ])
+            ->get(route('admin.shops.index'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->assertGuest('admin');
+    }
+
+    public function test_platform_admin_absolute_session_expires_after_eight_hours(): void
+    {
+        $admin = User::factory()->create([
+            'shop_id' => null,
+            'role' => User::ROLE_PLATFORM_OWNER,
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $authenticatedAt = now()->subHours(9)->timestamp;
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                'platform_admin_authenticated_at' => $authenticatedAt,
+                'platform_admin_last_activity_at' => now()->timestamp,
+            ])
+            ->get(route('admin.shops.index'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->assertGuest('admin');
+    }
+
+    public function test_admin_responses_include_security_and_no_store_headers(): void
+    {
+        $response = $this->get(route('admin.login'));
+
+        $response->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private, max-age=0')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Content-Security-Policy');
+    }
+
+    public function test_inactive_platform_admin_cannot_start_otp_login(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create([
+            'shop_id' => null,
+            'role' => User::ROLE_PLATFORM_OWNER,
+            'email_verified_at' => now(),
+            'is_active' => false,
+        ]);
+
+        $this->post(route('admin.login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+
+        Notification::assertNothingSent();
+        $this->assertGuest('admin');
+    }
+
 }
