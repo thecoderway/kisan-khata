@@ -23,7 +23,18 @@ class NewPasswordController
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
+            'password' => [
+                'required',
+                'confirmed',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $user = \App\Models\User::query()->where('email', $request->input('email'))->first();
+                    $minimum = $user?->role === \App\Models\User::ROLE_PLATFORM_OWNER ? 12 : 8;
+
+                    if (! is_string($value) || mb_strlen($value) < $minimum || ! preg_match('/[A-Za-z]/', $value) || ! preg_match('/[0-9]/', $value)) {
+                        $fail("The password must be at least {$minimum} characters and contain letters and numbers.");
+                    }
+                },
+            ],
         ]);
 
         $status = Password::reset(
