@@ -120,7 +120,8 @@ class RegisteredShopController
 
         Auth::login($user);
         $request->session()->regenerate();
+        $user->sendEmailVerificationNotification();
 
-        return redirect()->route('dashboard')->with('status', 'आपकी दुकान का खाता सफलतापूर्वक बन गया है।');
+        return redirect()->route('verification.notice')->with('status', 'खाता बन गया है। कृपया अपने ईमेल में भेजे गए लिंक से ईमेल सत्यापित करें।');
     }
 }
