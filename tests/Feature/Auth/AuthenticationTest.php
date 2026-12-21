@@ -4,9 +4,11 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Notifications\Auth\BrandedVerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -15,6 +17,8 @@ class AuthenticationTest extends TestCase
 
     public function test_owner_registration_creates_shop_and_user_atomically_and_logs_in(): void
     {
+        Notification::fake();
+
         $response = $this->post(route('register'), [
             'shop_name' => 'Shree Kisan Seva',
             'owner_name' => 'Ramesh Gurjar',
@@ -29,8 +33,10 @@ class AuthenticationTest extends TestCase
         $shop = Shop::query()->where('name', 'Shree Kisan Seva')->firstOrFail();
         $user = User::query()->where('email', 'owner@example.com')->firstOrFail();
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticatedAs($user);
+        $this->assertFalse($user->hasVerifiedEmail());
+        Notification::assertSentTo($user, BrandedVerifyEmailNotification::class);
         $this->assertSame($shop->id, $user->shop_id);
         $this->assertSame(User::ROLE_OWNER, $user->role);
         $this->assertTrue(Hash::check('StrongPass123', $user->password));

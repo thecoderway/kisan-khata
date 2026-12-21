@@ -2,6 +2,7 @@
 
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
 use App\Modules\Auth\Presentation\Controllers\DashboardController;
+use App\Modules\Auth\Presentation\Controllers\EmailVerificationController;
 use App\Modules\Auth\Presentation\Controllers\ForcePasswordChangeController;
 use App\Modules\Auth\Presentation\Controllers\NewPasswordController;
 use App\Modules\Auth\Presentation\Controllers\PasswordResetLinkController;
@@ -29,12 +30,22 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.store');
 });
 
-Route::middleware(['auth', 'password.changed'])->group(function (): void {
+Route::middleware('auth')->group(function (): void {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): void {
     Route::get('/first-login/password', [ForcePasswordChangeController::class, 'edit'])->name('password.first-login.edit');
     Route::post('/first-login/password', [ForcePasswordChangeController::class, 'update'])->middleware('throttle:5,1')->name('password.first-login.update');
 });
 
-Route::middleware(['auth', 'password.changed', 'tenant'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
