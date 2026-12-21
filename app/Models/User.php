@@ -28,7 +28,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
-    public const ROLE_OWNER = 'owner';
+    public function sendPasswordResetNotification($token): void\n    {\n        $this->notify(new BrandedResetPasswordNotification($token));\n    }\n\n    public const ROLE_OWNER = 'owner';
 
     public const ROLE_MANAGER = 'manager';
 
