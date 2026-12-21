@@ -32,7 +32,7 @@ Route::prefix('admin')->name('admin.')->middleware(PlatformAdminSecurityHeaders:
         Route::post('/verify/cancel', [AdminSessionController::class, 'cancel'])->name('otp.cancel');
     });
 
-    Route::middleware(['auth:admin', EnsurePlatformAdminSession::class, 'platform-owner'])->group(function (): void {
+    Route::middleware(['auth:admin', 'platform-owner', EnsurePlatformAdminSession::class])->group(function (): void {
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
