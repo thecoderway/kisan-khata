@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
-Route::prefix('admin')->name('admin.')->group(function (): void {
+Route::prefix('admin')->name('admin.')->middleware(PlatformAdminSecurityHeaders::class)->group(function (): void {
     Route::middleware('guest:admin')->group(function (): void {
         Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
         Route::post('/login', [AdminSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
