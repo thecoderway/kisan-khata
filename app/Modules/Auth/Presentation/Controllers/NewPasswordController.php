@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Presentation\Controllers;
 
+use Closure;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class NewPasswordController
             'password' => [
                 'required',
                 'confirmed',
-                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                function (string $attribute, mixed $value, Closure $fail) use ($request): void {
                     $user = \App\Models\User::query()->where('email', $request->input('email'))->first();
                     $minimum = $user?->role === \App\Models\User::ROLE_PLATFORM_OWNER ? 12 : 8;
 
