@@ -278,7 +278,7 @@ class PlatformAdminTest extends TestCase
         $response = $this->get(route('admin.login'));
 
         $response->assertOk()
-            ->assertHeader('Cache-Control', 'no-store, private, max-age=0')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
