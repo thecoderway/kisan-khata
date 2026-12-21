@@ -8,7 +8,6 @@ use App\Notifications\Admin\PlatformAdminLoginOtpNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PlatformAdminTest extends TestCase
