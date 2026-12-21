@@ -15,12 +15,12 @@ class PlatformAdminLoginOtpNotification extends Notification
         private readonly int $expiresInMinutes = 5,
     ) {}
 
-    public function via(object $notifiable): array
+    public function via($notifiable): array
     {
         return ['mail'];
     }
 
-    public function toMail(object $notifiable): MailMessage
+    public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
             ->subject('Platform Admin Login OTP · Kisan Khata')
