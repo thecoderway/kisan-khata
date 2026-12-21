@@ -57,6 +57,10 @@ class AuthenticatedSessionController
         $limiter->clear($key);
         $request->session()->regenerate();
 
+        if (! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
         return $user->must_change_password
             ? redirect()->route('password.first-login.edit')
             : redirect()->intended(route('dashboard'));
