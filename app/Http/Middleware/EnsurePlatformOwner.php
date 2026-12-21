@@ -11,7 +11,7 @@ class EnsurePlatformOwner
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $user = $request->user('admin');
 
         abort_unless(
             $user && $user->is_active && $user->role === User::ROLE_PLATFORM_OWNER,
