@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Builders\UserBuilder;
+use App\Notifications\Auth\BrandedResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,7 +29,10 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
-    public function sendPasswordResetNotification($token): void\n    {\n        $this->notify(new BrandedResetPasswordNotification($token));\n    }\n\n    public const ROLE_OWNER = 'owner';
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new BrandedResetPasswordNotification($token));
+    }\n\n    public const ROLE_OWNER = 'owner';
 
     public const ROLE_MANAGER = 'manager';
 
