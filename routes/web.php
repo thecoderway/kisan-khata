@@ -23,14 +23,14 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 
 // Platform administration is intentionally isolated from shop tenancy routes.
 Route::prefix('admin')->name('admin.')->group(function (): void {
-    Route::middleware('guest')->group(function (): void {
+    Route::group(function (): void {
         Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
         Route::post('/login', [AdminSessionController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('login.store');
     });
 
-    Route::middleware(['auth', 'platform-owner'])->group(function (): void {
+    Route::middleware(['auth:admin', 'platform-owner'])->group(function (): void {
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
