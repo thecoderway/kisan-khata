@@ -176,6 +176,15 @@ class AdminSessionController
                 return 'expired';
             }
 
+            if (! $challenge->ip_hash || ! hash_equals($challenge->ip_hash, hash('sha256', (string) $request->ip()))) {
+                DB::table('platform_admin_login_challenges')->where('id', $challengeId)->update([
+                    'consumed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return 'ip_mismatch';
+            }
+
             if (! hash_equals($challenge->code_hash, $this->otpDigest($challengeId, $validated['code']))) {
                 DB::table('platform_admin_login_challenges')->where('id', $challengeId)->increment('attempts', 1, ['updated_at' => now()]);
 
@@ -213,7 +222,7 @@ class AdminSessionController
             $this->invalidatePendingChallenge($request);
 
             return redirect()->route('admin.login')->withErrors([
-                'email' => 'OTP समाप्त हो गया। कृपया फिर से login करें।',
+                'email' => $result === 'ip_mismatch' ? 'सुरक्षा कारणों से यह OTP इस network पर मान्य नहीं है। कृपया फिर से login करें।' : 'OTP समाप्त हो गया। कृपया फिर से login करें।',
             ]);
         }
 
@@ -238,64 +247,87 @@ class AdminSessionController
     public function resend(Request $request, RateLimiter $limiter): RedirectResponse
     {
         $challengeId = $request->session()->get(self::CHALLENGE_SESSION_KEY);
-        $challenge = $challengeId
-            ? DB::table('platform_admin_login_challenges')->where('id', $challengeId)->first()
-            : null;
-
-        if (! $challenge || $challenge->consumed_at || now()->greaterThanOrEqualTo($challenge->expires_at) || $challenge->attempts >= 5) {
-            $this->invalidatePendingChallenge($request);
-
-            return redirect()->route('admin.login')->withErrors([
-                'email' => 'सत्यापन सत्र समाप्त हो गया। कृपया फिर से login करें।',
-            ]);
-        }
-
-        $ipKey = 'platform-admin:otp:resend:ip:'.hash('sha256', (string) $request->ip());
-        $userKey = 'platform-admin:otp:resend:user:'.$challenge->user_id;
-
-        if ($limiter->tooManyAttempts($ipKey, 10) || $limiter->tooManyAttempts($userKey, 3)) {
-            throw ValidationException::withMessages([
-                'code' => 'नया OTP भेजने की सीमा पूरी हो गई है। बाद में प्रयास करें।',
-            ]);
-        }
-
-        if (now()->diffInSeconds($challenge->sent_at) < 60) {
-            throw ValidationException::withMessages([
-                'code' => 'नया OTP भेजने से पहले 60 सेकंड प्रतीक्षा करें।',
-            ]);
-        }
-
-        $user = User::query()->find($challenge->user_id);
-        if (! $user || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || $user->shop_id !== null || ! $user->hasVerifiedEmail()) {
-            $this->invalidatePendingChallenge($request);
-
+        if (! $challengeId) {
             return redirect()->route('admin.login');
         }
 
-        $code = (string) random_int(100000, 999999);
-        $now = now();
+        $ipKey = 'platform-admin:otp:resend:ip:'.hash('sha256', (string) $request->ip());
 
-        $updated = DB::table('platform_admin_login_challenges')
-            ->where('id', $challengeId)
-            ->whereNull('consumed_at')
-            ->where('resend_count', '<', 3)
-            ->update([
+        $result = DB::transaction(function () use ($challengeId, $request, $limiter, $ipKey): array {
+            $challenge = DB::table('platform_admin_login_challenges')
+                ->where('id', $challengeId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $challenge || $challenge->consumed_at || now()->greaterThanOrEqualTo($challenge->expires_at) || $challenge->attempts >= 5) {
+                return ['status' => 'expired'];
+            }
+
+            if (! $challenge->ip_hash || ! hash_equals($challenge->ip_hash, hash('sha256', (string) $request->ip()))) {
+                DB::table('platform_admin_login_challenges')->where('id', $challengeId)->update([
+                    'consumed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return ['status' => 'ip_mismatch'];
+            }
+
+            $userKey = 'platform-admin:otp:resend:user:'.$challenge->user_id;
+            if ($limiter->tooManyAttempts($ipKey, 10) || $limiter->tooManyAttempts($userKey, 3)) {
+                return ['status' => 'limited'];
+            }
+
+            if (now()->diffInSeconds($challenge->sent_at) < 60) {
+                return ['status' => 'cooldown'];
+            }
+
+            if ((int) $challenge->resend_count >= 3) {
+                return ['status' => 'limited'];
+            }
+
+            $user = User::query()->find($challenge->user_id);
+            if (! $user || ! $user->is_active || $user->role !== User::ROLE_PLATFORM_OWNER || $user->shop_id !== null || ! $user->hasVerifiedEmail()) {
+                DB::table('platform_admin_login_challenges')->where('id', $challengeId)->update([
+                    'consumed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return ['status' => 'expired'];
+            }
+
+            $code = (string) random_int(100000, 999999);
+            $now = now();
+
+            DB::table('platform_admin_login_challenges')->where('id', $challengeId)->update([
                 'code_hash' => $this->otpDigest($challengeId, $code),
                 'attempts' => 0,
-                'resend_count' => DB::raw('resend_count + 1'),
+                'resend_count' => (int) $challenge->resend_count + 1,
                 'sent_at' => $now,
                 'expires_at' => $now->copy()->addMinutes(5),
                 'updated_at' => $now,
             ]);
 
-        if (! $updated) {
-            $this->invalidatePendingChallenge($request);
+            return ['status' => 'ready', 'user' => $user, 'code' => $code, 'user_key' => $userKey];
+        });
 
-            return redirect()->route('admin.login');
+        if ($result['status'] !== 'ready') {
+            if (in_array($result['status'], ['expired', 'ip_mismatch'], true)) {
+                $this->invalidatePendingChallenge($request);
+            }
+
+            $message = match ($result['status']) {
+                'cooldown' => 'नया OTP भेजने से पहले 60 सेकंड प्रतीक्षा करें।',
+                'limited' => 'नया OTP भेजने की सीमा पूरी हो गई है। बाद में प्रयास करें।',
+                'ip_mismatch' => 'सुरक्षा कारणों से यह OTP इस network पर मान्य नहीं है। कृपया फिर से login करें।',
+                default => 'सत्यापन सत्र समाप्त हो गया। कृपया फिर से login करें।',
+            };
+
+            return redirect()->route($result['status'] === 'cooldown' || $result['status'] === 'limited' ? 'admin.otp.create' : 'admin.login')
+                ->withErrors(['code' => $message]);
         }
 
         try {
-            $user->notify(new PlatformAdminLoginOtpNotification($code));
+            $result['user']->notify(new PlatformAdminLoginOtpNotification($result['code']));
         } catch (Throwable $exception) {
             DB::table('platform_admin_login_challenges')->where('id', $challengeId)->whereNull('consumed_at')->update([
                 'consumed_at' => now(),
@@ -303,7 +335,7 @@ class AdminSessionController
             ]);
             $request->session()->forget(self::CHALLENGE_SESSION_KEY);
             Log::error('Platform admin OTP resend failed', [
-                'user_id' => $user->getKey(),
+                'user_id' => $result['user']->getKey(),
                 'exception' => $exception::class,
             ]);
 
@@ -313,11 +345,11 @@ class AdminSessionController
         }
 
         $limiter->hit($ipKey, 3600);
-        $limiter->hit($userKey, 3600);
+        $limiter->hit($result['user_key'], 3600);
 
-        PlatformAdminAudit::record($request, 'login.otp_resent', $user->getKey());
+        PlatformAdminAudit::record($request, 'login.otp_resent', $result['user']->getKey());
         Log::info('Platform admin OTP resent', [
-            'user_id' => $user->getKey(),
+            'user_id' => $result['user']->getKey(),
             'ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
 
