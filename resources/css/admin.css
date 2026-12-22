@@ -101,9 +101,9 @@ body.admin-shell { min-height:100vh; margin:0; background:var(--admin-bg); color
     .admin-navigation { display:grid; gap:7px; overflow:visible; }
     .admin-navigation a { flex:initial; min-height:48px; padding:0 13px; font-size:13px; }
     .admin-sidebar-foot { display:block; }
-    .admin-sidebar-backdrop { position:fixed; inset:0; z-index:1040; display:block; background:#0f172a80; opacity:0; }
+    .admin-sidebar-backdrop { position:fixed; inset:0; z-index:1040; display:block; background:#0f172a80; opacity:0; pointer-events:none; transition:opacity .22s ease; }
     .admin-sidebar-backdrop[hidden] { display:none; }
-    body.admin-menu-open .admin-sidebar-backdrop { opacity:1; }
+    body.admin-menu-open .admin-sidebar-backdrop { opacity:1; pointer-events:auto; }
     .admin-main { min-height:100vh; margin-left:0; }
     .admin-topbar { position:sticky; top:0; z-index:1030; min-height:58px; padding:0 14px; }
     .admin-topbar-title { overflow:hidden; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
