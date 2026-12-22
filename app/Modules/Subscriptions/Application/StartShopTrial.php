@@ -50,10 +50,10 @@ class StartShopTrial
                 'subscription_plan_id' => $plan->getKey(),
                 'billing_interval' => Subscription::BILLING_INTERVAL_TRIAL,
                 'status' => Subscription::STATUS_TRIAL,
-                'starts_at' => $startsAt,
-                'ends_at' => $trialEndsAt,
-                'trial_ends_at' => $trialEndsAt,
-                'grace_ends_at' => $trialEndsAt->copy()->addDays($gracePeriodDays),
+                'starts_at' => $startsAt->copy()->utc(),
+                'ends_at' => $trialEndsAt->copy()->utc(),
+                'trial_ends_at' => $trialEndsAt->copy()->utc(),
+                'grace_ends_at' => $trialEndsAt->copy()->addDays($gracePeriodDays)->utc(),
             ]);
         });
     }
