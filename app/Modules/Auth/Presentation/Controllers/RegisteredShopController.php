@@ -4,6 +4,7 @@ namespace App\Modules\Auth\Presentation\Controllers;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Subscriptions\Application\StartShopTrial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
