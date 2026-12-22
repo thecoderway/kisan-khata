@@ -18,6 +18,7 @@ use App\Modules\Financial\Presentation\Controllers\Web\FinancialWorkspaceControl
 use App\Modules\Inventory\Presentation\Controllers\Web\InventoryWorkspaceController;
 use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
 use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
+use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPlanController as ShopSubscriptionPlanController;
 use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
 use App\Modules\Users\Presentation\Controllers\Web\UserManagementController;
 use Illuminate\Support\Facades\Route;
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): 
 Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/subscription', [ShopSubscriptionPlanController::class, 'index'])->name('subscription.index');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
     Route::view('/inventory/reports', 'inventory.reports')->name('inventory.reports');
