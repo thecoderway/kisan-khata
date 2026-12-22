@@ -17,7 +17,7 @@
                 <div class="admin-stat-card"><span>निलंबित दुकानें</span><strong>{{ number_format($suspendedShops) }}</strong></div>
             </section>
             <section class="admin-card">
-                <form class="admin-toolbar" method="GET" action="{{ route('admin.shops.index') }}">
+                <form class="admin-toolbar" method="GET" action="{{ route('admin.shops.index') }}" data-admin-auto-filters>
                     <label class="admin-filter-search"><span>दुकान खोजें</span><input class="form-control" type="search" name="search" value="{{ $search }}" placeholder="दुकान, मालिक, ईमेल या मोबाइल खोजें" aria-label="दुकान खोजें"></label>
                     <label class="admin-filter-status"><span>स्थिति</span><select class="form-select" name="status" aria-label="दुकान की स्थिति">
                         <option value="">सभी स्थितियाँ</option>
@@ -25,7 +25,6 @@
                         <option value="suspended" @selected($status === 'suspended')>निलंबित</option>
                         <option value="closed" @selected($status === 'closed')>बंद</option>
                     </select></label>
-                    <button class="admin-button" type="submit"><i class="ti ti-search me-1"></i> खोजें</button>
                     @if ($search !== '' || $status !== '') <a class="admin-link admin-filter-reset" href="{{ route('admin.shops.index') }}">रीसेट</a> @endif
                 </form>
                 <div class="admin-table-wrap">
