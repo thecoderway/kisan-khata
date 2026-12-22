@@ -119,12 +119,27 @@ class SubscriptionPlanManagementTest extends TestCase
                 'annual_price' => null,
                 'trial_duration_months' => null,
                 'limits_json' => '[1,2]',
+                'features_json' => '',
+                'is_active' => '1',
+                'sort_order' => 0,
+            ])
+            ->assertRedirect(route('admin.subscription-plans.create'))
+            ->assertSessionHasErrors('limits_json');
+
+        $this->from(route('admin.subscription-plans.create'))
+            ->post(route('admin.subscription-plans.store'), [
+                'name' => 'Invalid',
+                'slug' => 'invalid',
+                'monthly_price' => '0',
+                'annual_price' => null,
+                'trial_duration_months' => null,
+                'limits_json' => '',
                 'features_json' => '{"nested":{"value":1}}',
                 'is_active' => '1',
                 'sort_order' => 0,
             ])
             ->assertRedirect(route('admin.subscription-plans.create'))
-            ->assertSessionHasErrors(['limits_json', 'features_json']);
+            ->assertSessionHasErrors('features_json');
 
         $this->assertDatabaseMissing('subscription_plans', ['slug' => 'invalid']);
     }
