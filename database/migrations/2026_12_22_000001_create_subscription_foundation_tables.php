@@ -47,7 +47,7 @@ return new class extends Migration
             'description' => 'Default trial plan for newly registered shops.',
             'monthly_price' => null,
             'annual_price' => null,
-            'trial_duration_months' => 3,
+            'trial_duration_months' => null,
             'limits_json' => null,
             'features_json' => null,
             'is_active' => true,
