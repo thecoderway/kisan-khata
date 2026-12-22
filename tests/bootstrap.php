@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
+$environment = getenv('APP_ENV') ?: '';
 $connection = getenv('DB_CONNECTION') ?: '';
 $database = getenv('DB_DATABASE') ?: '';
+$databaseUrl = getenv('DB_URL') ?: '';
 
-$isSafeTestDatabase = $connection === 'mysql'
-    && $database === 'kisan_khata_test';
+$isSafeTestDatabase = $environment === 'testing'
+    && $connection === 'mysql'
+    && $database === 'kisan_khata_test'
+    && $databaseUrl === '';
 
 if (! $isSafeTestDatabase) {
     throw new RuntimeException(sprintf(
-        'Unsafe PHPUnit database configuration: DB_CONNECTION=%s, DB_DATABASE=%s. '
-        .'Tests require the dedicated MySQL database kisan_khata_test.',
+        'Unsafe PHPUnit database configuration: APP_ENV=%s, DB_CONNECTION=%s, DB_DATABASE=%s, DB_URL=%s. '
+        .'Tests require APP_ENV=testing and the dedicated MySQL database kisan_khata_test without DB_URL.',
+        $environment,
         $connection,
         $database,
+        $databaseUrl === '' ? '[empty]' : '[set]',
     ));
 }
 
