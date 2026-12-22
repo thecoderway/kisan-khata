@@ -1,0 +1,1 @@
+<header class="admin-topbar"><span class="admin-topbar-title">@yield('page-title', 'Platform Admin')</span><span class="admin-muted d-none d-sm-inline"><i class="ti ti-shield-check me-1"></i> सुरक्षित सत्र</span></header>

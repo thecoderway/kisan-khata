@@ -1,0 +1,6 @@
+<aside class="admin-sidebar">
+    <a class="admin-brand" href="{{ route('admin.shops.index') }}"><span class="admin-brand-mark"><i class="ti ti-leaf"></i></span><span><strong>Kisan Khata</strong><small>Platform Administration</small></span></a>
+    <div class="admin-sidebar-label">प्रबंधन</div>
+    <nav class="admin-navigation" aria-label="Admin navigation"><a href="{{ route('admin.shops.index') }}" class="{{ request()->routeIs('admin.shops.index') ? 'active' : '' }}"><i class="ti ti-building-store"></i><span>दुकानों की सूची</span></a></nav>
+    <div class="admin-sidebar-foot"><p><i class="ti ti-shield-lock me-1"></i> सुरक्षित Admin Session</p><form method="POST" action="{{ route('admin.logout') }}">@csrf<button class="btn admin-button admin-button-secondary w-100" type="submit"><i class="ti ti-logout me-1"></i> लॉगआउट</button></form></div>
+</aside>
