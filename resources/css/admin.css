@@ -1,3 +1,6 @@
+@import '@tabler/core/dist/css/tabler.min.css';
+@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+
 :root {
     --admin-green:#166534;
     --admin-green-strong:#15803d;
