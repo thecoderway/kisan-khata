@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\\Feature\\Admin;
+namespace Tests\Feature\Admin;
 
-use App\\Models\\SubscriptionPlan;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 class SubscriptionPlanManagementTest extends TestCase
 {
@@ -142,7 +142,7 @@ class SubscriptionPlanManagementTest extends TestCase
             'is_active' => true,
             'sort_order' => 2,
         ]);
-        $shop = \\App\\Models\\Shop::factory()->create();
+        $shop = \App\Models\Shop::factory()->create();
         $subscriptionId = DB::table('subscriptions')->insertGetId([
             'shop_id' => $shop->id,
             'subscription_plan_id' => $plan->id,
@@ -166,7 +166,7 @@ class SubscriptionPlanManagementTest extends TestCase
     {
         $this->get(route('admin.subscription-plans.index'))->assertRedirect(route('admin.login'));
 
-        $shop = \\App\\Models\\Shop::factory()->create();
+        $shop = \App\Models\Shop::factory()->create();
         $shopUser = User::factory()->create([
             'shop_id' => $shop->id,
             'role' => User::ROLE_OWNER,
