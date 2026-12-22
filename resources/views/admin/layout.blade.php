@@ -11,39 +11,74 @@
     @yield('body')
     <script>
         (() => {
-            const toggle = document.getElementById('adminMenuToggle');
-            const sidebar = document.getElementById('adminSidebar');
-            const backdrop = document.getElementById('adminSidebarBackdrop');
+            const initAdminInteractions = () => {
+                const toggle = document.getElementById('adminMenuToggle');
+                const sidebar = document.getElementById('adminSidebar');
+                const backdrop = document.getElementById('adminSidebarBackdrop');
 
-            if (!toggle || !sidebar || !backdrop) return;
+                if (toggle && sidebar && backdrop && !toggle.dataset.menuReady) {
+                    toggle.dataset.menuReady = 'true';
+                    const closeMenu = () => {
+                        document.body.classList.remove('admin-menu-open');
+                        toggle.setAttribute('aria-expanded', 'false');
+                        toggle.setAttribute('aria-label', 'मेन्यू खोलें');
+                        const icon = toggle.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('ti-x');
+                            icon.classList.add('ti-menu-2');
+                        }
+                        backdrop.hidden = true;
+                    };
+                    const openMenu = () => {
+                        backdrop.hidden = false;
+                        document.body.classList.add('admin-menu-open');
+                        toggle.setAttribute('aria-expanded', 'true');
+                        toggle.setAttribute('aria-label', 'मेन्यू बंद करें');
+                        const icon = toggle.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('ti-menu-2');
+                            icon.classList.add('ti-x');
+                        }
+                    };
+                    toggle.addEventListener('click', event => {
+                        event.preventDefault();
+                        if (toggle.getAttribute('aria-expanded') === 'true') closeMenu();
+                        else openMenu();
+                    });
+                    backdrop.addEventListener('click', closeMenu);
+                    sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+                    document.addEventListener('keydown', event => {
+                        if (event.key === 'Escape') closeMenu();
+                    });
+                    window.addEventListener('resize', () => {
+                        if (window.innerWidth > 767) closeMenu();
+                    });
+                }
 
-            const closeMenu = () => {
-                document.body.classList.remove('admin-menu-open');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'मेन्यू खोलें');
-                toggle.querySelector('i')?.classList.replace('ti-x', 'ti-menu-2');
-                backdrop.hidden = true;
+                const filters = document.querySelector('[data-admin-auto-filters]');
+                if (filters && !filters.dataset.autoFiltersReady) {
+                    filters.dataset.autoFiltersReady = 'true';
+                    const search = filters.querySelector('input[name="search"]');
+                    const status = filters.querySelector('select[name="status"]');
+                    let searchTimer;
+                    if (search) {
+                        search.addEventListener('input', () => {
+                            window.clearTimeout(searchTimer);
+                            searchTimer = window.setTimeout(() => filters.requestSubmit(), 450);
+                        });
+                        search.addEventListener('compositionend', () => {
+                            window.clearTimeout(searchTimer);
+                            searchTimer = window.setTimeout(() => filters.requestSubmit(), 150);
+                        });
+                    }
+                    if (status) status.addEventListener('change', () => filters.requestSubmit());
+                }
             };
-
-            const openMenu = () => {
-                document.body.classList.add('admin-menu-open');
-                toggle.setAttribute('aria-expanded', 'true');
-                toggle.setAttribute('aria-label', 'मेन्यू बंद करें');
-                toggle.querySelector('i')?.classList.replace('ti-menu-2', 'ti-x');
-                backdrop.hidden = false;
-            };
-
-            toggle.addEventListener('click', () => {
-                toggle.getAttribute('aria-expanded') === 'true' ? closeMenu() : openMenu();
-            });
-            backdrop.addEventListener('click', closeMenu);
-            sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeMenu();
-            });
-            window.addEventListener('resize', () => {
-                if (window.innerWidth > 767) closeMenu();
-            });
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initAdminInteractions, { once: true });
+            } else {
+                initAdminInteractions();
+            }
         })();
     </script>
 </body>
