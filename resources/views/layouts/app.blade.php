@@ -27,7 +27,7 @@
             <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="ti ti-layout-dashboard"></i><span>डैशबोर्ड</span>
             </a>
-            @if (auth()->user()->role === \\App\\Models\\User::ROLE_OWNER)
+            @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
                 <a href="{{ route('subscription.index') }}" class="{{ request()->routeIs('subscription.*') ? 'active' : '' }}">
                     <i class="ti ti-crown"></i><span>सब्सक्रिप्शन और प्लान</span>
                 </a>
