@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Models\\SubscriptionPlan;
-use App\\Support\\PlatformAdminAudit;
-use Illuminate\\Database\\Eloquent\\Builder;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\ValidationException;
-use Illuminate\\View\\View;
+use App\Models\SubscriptionPlan;
+use App\Support\PlatformAdminAudit;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use stdClass;
 
 class SubscriptionPlanController
@@ -150,7 +150,7 @@ class SubscriptionPlanController
 
         try {
             $decoded = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             throw ValidationException::withMessages([$field => 'मान्य JSON object दर्ज करें।']);
         }
 
