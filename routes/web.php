@@ -1,26 +1,26 @@
 <?php
 
-use App\\Http\\Controllers\\Admin\\AdminSessionController;
-use App\\Http\\Controllers\\Admin\\ShopController as AdminShopController;
-use App\\Http\\Controllers\\Admin\\SubscriptionPlanController;
-use App\\Http\\Middleware\\EnsurePlatformAdminSession;
-use App\\Http\\Middleware\\PlatformAdminSecurityHeaders;
-use App\\Modules\\Auth\\Presentation\\Controllers\\AuthenticatedSessionController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\DashboardController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\EmailVerificationController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\ForcePasswordChangeController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\NewPasswordController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\PasswordResetLinkController;
-use App\\Modules\\Auth\\Presentation\\Controllers\\RegisteredShopController;
-use App\\Modules\\Customers\\Presentation\\Controllers\\CustomerLifecycleController;
-use App\\Modules\\Customers\\Presentation\\Controllers\\Web\\CustomerController;
-use App\\Modules\\Financial\\Presentation\\Controllers\\Web\\FinancialWorkspaceController;
-use App\\Modules\\Inventory\\Presentation\\Controllers\\Web\\InventoryWorkspaceController;
-use App\\Modules\\Shops\\Presentation\\Controllers\\Web\\GeographicLookupController;
-use App\\Modules\\Shops\\Presentation\\Controllers\\Web\\ShopProfileController;
-use App\\Modules\\Users\\Presentation\\Controllers\\Web\\UserAuditHistoryController;
-use App\\Modules\\Users\\Presentation\\Controllers\\Web\\UserManagementController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\Admin\AdminSessionController;
+use App\Http\Controllers\Admin\ShopController as AdminShopController;
+use App\Http\Controllers\Admin\SubscriptionPlanController;
+use App\Http\Middleware\EnsurePlatformAdminSession;
+use App\Http\Middleware\PlatformAdminSecurityHeaders;
+use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
+use App\Modules\Auth\Presentation\Controllers\DashboardController;
+use App\Modules\Auth\Presentation\Controllers\EmailVerificationController;
+use App\Modules\Auth\Presentation\Controllers\ForcePasswordChangeController;
+use App\Modules\Auth\Presentation\Controllers\NewPasswordController;
+use App\Modules\Auth\Presentation\Controllers\PasswordResetLinkController;
+use App\Modules\Auth\Presentation\Controllers\RegisteredShopController;
+use App\Modules\Customers\Presentation\Controllers\CustomerLifecycleController;
+use App\Modules\Customers\Presentation\Controllers\Web\CustomerController;
+use App\Modules\Financial\Presentation\Controllers\Web\FinancialWorkspaceController;
+use App\Modules\Inventory\Presentation\Controllers\Web\InventoryWorkspaceController;
+use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
+use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
+use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
+use App\Modules\Users\Presentation\Controllers\Web\UserManagementController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
