@@ -45,6 +45,21 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="admin-mobile-user-list">
+                    @forelse ($shop->users as $user)
+                        <article class="admin-mobile-user-card">
+                            <div class="admin-mobile-user-heading"><strong>{{ $user->name }}</strong><span class="admin-pill {{ $user->is_active ? 'active' : '' }}">{{ $user->is_active ? 'सक्रिय' : 'निष्क्रिय' }}</span></div>
+                            <dl class="admin-mobile-shop-meta">
+                                <div><dt>भूमिका</dt><dd>{{ match ($user->role) {'owner' => 'मालिक', 'manager' => 'प्रबंधक', 'staff' => 'कर्मचारी', default => $user->role} }}</dd></div>
+                                <div><dt>ईमेल</dt><dd>{{ $user->email ?: '—' }}</dd></div>
+                                <div><dt>मोबाइल</dt><dd>{{ $user->mobile ?: '—' }}</dd></div>
+                                <div><dt>ईमेल सत्यापन</dt><dd>{{ $user->email_verified_at ? 'सत्यापित' : 'बाकी' }}</dd></div>
+                            </dl>
+                        </article>
+                    @empty
+                        <div class="admin-empty">कोई यूज़र नहीं मिला।</div>
+                    @endforelse
+                </div>
             </section>
         </main>
     </div>
