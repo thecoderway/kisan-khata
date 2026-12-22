@@ -34,6 +34,12 @@ class Shop extends Model
         'pincode', 'logo_path', 'timezone', 'preferred_language',
     ];
 
+    /** @return HasMany<Subscription, $this> */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
     /** @return HasMany<CustomerAccount, $this> */
     public function customerAccounts(): HasMany
     {
