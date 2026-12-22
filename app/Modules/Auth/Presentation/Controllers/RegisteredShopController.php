@@ -38,6 +38,8 @@ class RegisteredShopController
                 'timezone' => 'Asia/Kolkata',
             ]);
 
+            app(StartShopTrial::class)->for($shop);
+
             $user = new User;
             $user->forceFill([
                 'shop_id' => $shop->id,
