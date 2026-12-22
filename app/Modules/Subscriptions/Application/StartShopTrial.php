@@ -13,30 +13,34 @@ class StartShopTrial
 {
     public function for(Shop $shop): Subscription
     {
-        $durationMonths = (int) config('subscriptions.trial_duration_months', 3);
         $gracePeriodDays = (int) config('subscriptions.grace_period_days', 3);
 
-        if ($durationMonths < 1 || $gracePeriodDays < 0) {
-            throw new InvalidArgumentException('Subscription trial configuration is invalid.');
+        if ($gracePeriodDays < 0) {
+            throw new InvalidArgumentException('Subscription grace period configuration is invalid.');
         }
 
-        return DB::transaction(function () use ($shop, $durationMonths, $gracePeriodDays): Subscription {
+        return DB::transaction(function () use ($shop, $gracePeriodDays): Subscription {
             $lockedShop = Shop::query()->whereKey($shop->getKey())->lockForUpdate()->firstOrFail();
 
-            $existingTrial = Subscription::query()
+            $existingSubscription = Subscription::query()
                 ->where('shop_id', $lockedShop->getKey())
-                ->where('status', Subscription::STATUS_TRIAL)
                 ->latest('id')
                 ->first();
 
-            if ($existingTrial) {
-                return $existingTrial;
+            if ($existingSubscription) {
+                return $existingSubscription;
             }
 
             $plan = SubscriptionPlan::query()
                 ->where('slug', 'free-trial')
                 ->where('is_active', true)
                 ->firstOrFail();
+
+            $durationMonths = (int) ($plan->trial_duration_months ?? config('subscriptions.trial_duration_months', 3));
+
+            if ($durationMonths < 1) {
+                throw new InvalidArgumentException('Subscription trial duration must be at least one month.');
+            }
 
             $startsAt = Carbon::now($lockedShop->timezone ?: config('app.timezone'));
             $trialEndsAt = $startsAt->copy()->addMonthsNoOverflow($durationMonths);
