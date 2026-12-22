@@ -21,7 +21,10 @@ use App\Policies\ReconciliationPolicy;
 use App\Policies\SalePolicy;
 use App\Policies\UserAuditLogPolicy;
 use App\Policies\UserManagementPolicy;
+use App\Support\DatabaseDestructionGuard;
 use App\Tenancy\CurrentShop;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,6 +47,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            app(DatabaseDestructionGuard::class)->handle($event);
+        });
+
         Gate::policy(User::class, UserManagementPolicy::class);
         Gate::policy(Product::class, InventoryPolicy::class);
         Gate::define('manageInventoryUnits', fn (User $actor): bool => app(InventoryPolicy::class)->manageUnits($actor));
