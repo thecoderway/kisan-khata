@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('screenshot_path');
             $table->string('status', 20)->default('pending');
             $table->timestamp('submitted_at');
-            $table->unsignedBigInteger('reviewed_by')->nullable();
+            $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->string('rejection_reason', 1000)->nullable();
             $table->timestamps();
