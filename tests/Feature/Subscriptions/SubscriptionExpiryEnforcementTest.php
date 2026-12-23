@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Subscriptions;
 
+use App\Models\PlatformPaymentSetting;
 use App\Models\Shop;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
@@ -147,7 +148,7 @@ class SubscriptionExpiryEnforcementTest extends TestCase
 
         // The payment endpoint is available only when platform UPI is enabled.
         // Configure it so this request reaches validation instead of the controller's 403 guard.
-        \\App\\Models\\PlatformPaymentSetting::query()->create([
+        PlatformPaymentSetting::query()->create([
             'upi_id' => 'kisan@examplebank',
             'payee_name' => 'Kisan Khata Services',
             'is_enabled' => true,
