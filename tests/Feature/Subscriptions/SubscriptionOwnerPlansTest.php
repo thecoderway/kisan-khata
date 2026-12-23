@@ -45,7 +45,8 @@ class SubscriptionOwnerPlansTest extends TestCase
 
         $this->actingAs($owner)->get(route('subscription.index'))
             ->assertOk()->assertSee('आपका मौजूदा प्लान')->assertSee('Standard')
-            ->assertSee('₹199.00')->assertSee('सक्रिय')->assertSee('यह प्लान चुनें');
+            ->assertSee('₹199.00')->assertSee('सक्रिय')->assertSee('यह आपका सक्रिय प्लान है')
+            ->assertDontSee('यह प्लान चुनें');
 
         $this->assertDatabaseCount('subscriptions', 1);
     }
