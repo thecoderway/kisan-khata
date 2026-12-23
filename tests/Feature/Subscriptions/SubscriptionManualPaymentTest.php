@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Subscriptions;
 
+use App\Models\PlatformPaymentSetting;
 use App\Models\Shop;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
@@ -43,6 +44,15 @@ class SubscriptionManualPaymentTest extends TestCase
         ]);
     }
 
+    private function enableUpiPayments(): void
+    {
+        PlatformPaymentSetting::query()->create([
+            'upi_id' => 'kisan@examplebank',
+            'payee_name' => 'Kisan Khata',
+            'is_enabled' => true,
+        ]);
+    }
+
     private function plan(): SubscriptionPlan
     {
         return SubscriptionPlan::query()->create([
@@ -58,6 +68,7 @@ class SubscriptionManualPaymentTest extends TestCase
     public function test_owner_can_submit_payment_with_server_calculated_amount_and_private_screenshot(): void
     {
         Storage::fake('tenant_private');
+        $this->enableUpiPayments();
         $shop = Shop::factory()->create();
         $owner = $this->owner($shop);
         $plan = $this->plan();
@@ -85,6 +96,7 @@ class SubscriptionManualPaymentTest extends TestCase
     public function test_shop_owner_cannot_submit_for_another_shop_or_create_second_pending_payment(): void
     {
         Storage::fake('tenant_private');
+        $this->enableUpiPayments();
         $shopA = Shop::factory()->create();
         $shopB = Shop::factory()->create();
         $owner = $this->owner($shopA);
@@ -223,6 +235,7 @@ class SubscriptionManualPaymentTest extends TestCase
     public function test_duplicate_utr_is_rejected(): void
     {
         Storage::fake('tenant_private');
+        $this->enableUpiPayments();
         $owner = $this->owner();
         $plan = $this->plan();
         $payload = [
