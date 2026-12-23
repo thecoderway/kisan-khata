@@ -32,6 +32,8 @@ class SubscriptionPlanController
             ->get();
 
         $selectedPlan = $plans->firstWhere('slug', $request->query('plan'));
+        $selectedPlanIsCurrentActive = $subscription?->status === Subscription::STATUS_ACTIVE
+            && $selectedPlan?->is($subscription->plan);
 
         return view('subscriptions.index', [
             'subscription' => $subscription,
@@ -40,6 +42,7 @@ class SubscriptionPlanController
             'plans' => $plans,
             'billingInterval' => $billingInterval,
             'selectedPlan' => $selectedPlan,
+            'selectedPlanIsCurrentActive' => $selectedPlanIsCurrentActive,
             'statusLabels' => [
                 Subscription::STATUS_TRIAL => 'मुफ़्त ट्रायल',
                 Subscription::STATUS_ACTIVE => 'सक्रिय',
