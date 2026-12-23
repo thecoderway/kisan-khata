@@ -19,8 +19,8 @@ use App\Modules\Financial\Presentation\Controllers\Web\FinancialWorkspaceControl
 use App\Modules\Inventory\Presentation\Controllers\Web\InventoryWorkspaceController;
 use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
 use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
-use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPlanController as ShopSubscriptionPlanController;
 use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPaymentController;
+use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPlanController as ShopSubscriptionPlanController;
 use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
 use App\Modules\Users\Presentation\Controllers\Web\UserManagementController;
 use Illuminate\Support\Facades\Route;
