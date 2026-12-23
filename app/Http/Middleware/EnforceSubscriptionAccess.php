@@ -1,17 +1,19 @@
 <?php
 
-namespace App\\Http\\Middleware;
+namespace App\Http\Middleware;
 
-use App\\Models\\Subscription;
-use App\\Tenancy\\CurrentShop;
+use App\Models\Subscription;
+use App\Tenancy\CurrentShop;
 use Closure;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Carbon;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\Response;
 
 class EnforceSubscriptionAccess
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(private readonly CurrentShop $currentShop)
+    {
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
