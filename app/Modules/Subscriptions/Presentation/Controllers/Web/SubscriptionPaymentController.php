@@ -2,18 +2,32 @@
 
 namespace App\Modules\Subscriptions\Presentation\Controllers\Web;
 
+use App\Models\PlatformPaymentSetting;
 use App\Models\User;
 use App\Modules\Subscriptions\Application\SubmitSubscriptionPayment;
 use App\Tenancy\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubscriptionPaymentController
 {
+    public function qr(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()?->role === User::ROLE_OWNER, 403);
+
+        $settings = PlatformPaymentSetting::query()->where('is_enabled', true)->first();
+        abort_unless($settings?->qr_image_path && Storage::disk('tenant_private')->exists($settings->qr_image_path), 404);
+
+        return Storage::disk('tenant_private')->response($settings->qr_image_path, 'platform-upi-qr.'.pathinfo($settings->qr_image_path, PATHINFO_EXTENSION));
+    }
+
     public function store(Request $request, CurrentShop $currentShop, SubmitSubscriptionPayment $submit): RedirectResponse
     {
         abort_unless($request->user()?->role === User::ROLE_OWNER, 403);
+        abort_unless(PlatformPaymentSetting::query()->where('is_enabled', true)->exists(), 403);
 
         $request->merge(['utr' => strtoupper(trim((string) $request->input('utr')))]);
 
