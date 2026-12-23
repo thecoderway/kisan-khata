@@ -43,7 +43,7 @@ class SubmitSubscriptionPayment
                 }
 
                 $hasSameActivePlan = $lockedShop->subscriptions()
-                    ->where('status', \\App\\Models\\Subscription::STATUS_ACTIVE)
+                    ->where('status', \App\Models\Subscription::STATUS_ACTIVE)
                     ->where('subscription_plan_id', $plan->getKey())
                     ->exists();
 
