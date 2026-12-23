@@ -29,7 +29,10 @@ class EnforceSubscriptionAccess
             ->latest('id')
             ->first();
 
-        if ($subscription === null || $this->allowsWrites($subscription, $shop->timezone ?: config('app.timezone')) === false) {
+        // Shops created before subscription rollout may not have a subscription
+        // record yet. Do not lock their existing workflows until a deliberate
+        // legacy-shop entitlement/backfill policy is introduced.
+        if ($subscription !== null && $this->allowsWrites($subscription, $shop->timezone ?: config('app.timezone')) === false) {
             abort(403, 'आपकी सदस्यता की grace अवधि समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए सदस्यता renew करें।');
         }
 
