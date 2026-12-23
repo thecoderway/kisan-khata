@@ -275,6 +275,7 @@ class SubscriptionExpiryEnforcementTest extends TestCase
         $this->postJson('/api/v1/products', [])
             ->assertForbidden();
     }
+
     public function test_expired_subscription_keeps_financial_register_export_data_readable(): void
     {
         $shop = Shop::factory()->create(['timezone' => 'UTC']);
@@ -301,5 +302,4 @@ class SubscriptionExpiryEnforcementTest extends TestCase
 
         $this->assertGuest();
     }
-
 }
