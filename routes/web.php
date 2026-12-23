@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
-use App\Http\Controllers\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Admin\SubscriptionPaymentController as AdminSubscriptionPaymentController;
+use App\Http\Controllers\Admin\SubscriptionPlanController;
 use App\Http\Middleware\EnsurePlatformAdminSession;
 use App\Http\Middleware\PlatformAdminSecurityHeaders;
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
