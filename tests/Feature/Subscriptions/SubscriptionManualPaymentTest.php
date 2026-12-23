@@ -291,6 +291,4 @@ class SubscriptionManualPaymentTest extends TestCase
             ->assertOk()
             ->assertHeader('content-disposition');
     }
-
-
 }
