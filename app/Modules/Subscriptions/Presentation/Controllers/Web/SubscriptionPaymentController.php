@@ -16,6 +16,8 @@ class SubscriptionPaymentController
     {
         abort_unless($request->user()?->role === User::ROLE_OWNER, 403);
 
+        $request->merge(['utr' => strtoupper(trim((string) $request->input('utr')))]);
+
         $data = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:subscription_plans,id'],
             'billing_interval' => ['required', Rule::in(['monthly', 'annual'])],
