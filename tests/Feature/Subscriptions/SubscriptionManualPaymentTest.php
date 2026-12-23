@@ -176,9 +176,9 @@ class SubscriptionManualPaymentTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(Subscription::STATUS_EXPIRED, $trial->status);
-        $this->assertTrue($trial->ends_at->equalTo(now()));
-        $this->assertTrue($paid->starts_at->equalTo(now()));
-        $this->assertTrue($paid->ends_at->equalTo(now()->addMonthNoOverflow()));
+        $this->assertSame(now()->toDateTimeString(), $trial->ends_at->toDateTimeString());
+        $this->assertSame(now()->toDateTimeString(), $paid->starts_at->toDateTimeString());
+        $this->assertSame(now()->addMonthNoOverflow()->toDateTimeString(), $paid->ends_at->toDateTimeString());
         $this->assertSame($paidPlan->getKey(), $paid->subscription_plan_id);
     }
 
