@@ -79,6 +79,7 @@ Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(fun
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/subscription', [ShopSubscriptionPlanController::class, 'index'])->name('subscription.index');
+    Route::get('/subscription/payment-qr', [SubscriptionPaymentController::class, 'qr'])->name('subscription.payments.qr');
     Route::post('/subscription/payments', [SubscriptionPaymentController::class, 'store'])->middleware('throttle:5,1')->name('subscription.payments.store');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
