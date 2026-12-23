@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Modules\Subscriptions\Application;
+
+use App\Models\Shop;
+use App\Models\SubscriptionPayment;
+use App\Models\SubscriptionPlan;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class SubmitSubscriptionPayment
+{
+    public function handle(
+        Shop $shop,
+        int $planId,
+        string $billingInterval,
+        string $utr,
+        UploadedFile $screenshot,
+    ): SubscriptionPayment {
+        $path = null;
+
+        try {
+            return DB::transaction(function () use ($shop, $planId, $billingInterval, $utr, $screenshot, &$path): SubscriptionPayment {
+                $plan = SubscriptionPlan::query()
+                    ->whereKey($planId)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $plan) {
+                    throw ValidationException::withMessages(['plan_id' => 'यह प्लान अब उपलब्ध नहीं है। कृपया पेज refresh करें।']);
+                }
+
+                $amount = $billingInterval === 'annual' ? $plan->annual_price : $plan->monthly_price;
+
+                if ($amount === null || (float) $amount <= 0) {
+                    throw ValidationException::withMessages(['plan_id' => 'इस प्लान की चुनी गई अवधि की कीमत अभी उपलब्ध नहीं है।']);
+                }
+
+                $hasPendingPayment = SubscriptionPayment::query()
+                    ->where('shop_id', $shop->getKey())
+                    ->where('status', SubscriptionPayment::STATUS_PENDING)
+                    ->exists();
+
+                if ($hasPendingPayment) {
+                    throw ValidationException::withMessages(['payment' => 'आपकी दुकान का एक भुगतान पहले से जाँच के लिए लंबित है। पहले उसकी स्थिति देखें।']);
+                }
+
+                $path = $screenshot->store('subscription-payments/'.$shop->getKey(), 'tenant_private');
+
+                return SubscriptionPayment::query()->create([
+                    'shop_id' => $shop->getKey(),
+                    'subscription_plan_id' => $plan->getKey(),
+                    'billing_interval' => $billingInterval,
+                    'amount' => $amount,
+                    'currency' => 'INR',
+                    'utr' => $utr,
+                    'screenshot_path' => $path,
+                    'status' => SubscriptionPayment::STATUS_PENDING,
+                    'submitted_at' => now(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($path) {
+                Storage::disk('tenant_private')->delete($path);
+            }
+
+            throw $exception;
+        }
+    }
+}
