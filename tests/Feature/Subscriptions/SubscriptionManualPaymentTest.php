@@ -265,7 +265,7 @@ class SubscriptionManualPaymentTest extends TestCase
             ->assertForbidden();
 
         $this->get(route('admin.subscription-payments.screenshot', $payment))
-            ->assertRedirect(route('admin.login'));
+            ->assertForbidden();
     }
 
     public function test_platform_admin_can_download_private_payment_screenshot(): void
