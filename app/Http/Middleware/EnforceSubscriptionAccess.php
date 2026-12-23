@@ -11,9 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnforceSubscriptionAccess
 {
-    public function __construct(private readonly CurrentShop $currentShop)
-    {
-    }
+    public function __construct(private readonly CurrentShop $currentShop) {}
 
     public function handle(Request $request, Closure $next): Response
     {
