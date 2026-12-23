@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlatformOwner;
+use App\Http\Middleware\EnforceSubscriptionAccess;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin/*') ? route('admin.login') : route('login'));
         $middleware->alias([
             'tenant' => ResolveCurrentShop::class,
+            'subscription.access' => EnforceSubscriptionAccess::class,
             'password.changed' => EnsurePasswordChanged::class,
             'platform-owner' => EnsurePlatformOwner::class,
             'abilities' => CheckAbilities::class,
