@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnforceSubscriptionAccess;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlatformOwner;
-use App\Http\Middleware\EnforceSubscriptionAccess;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
