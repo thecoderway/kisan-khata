@@ -138,6 +138,50 @@ class SubscriptionManualPaymentTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_approving_payment_during_trial_converts_trial_immediately(): void
+    {
+        $this->travelTo(now()->setTimezone('UTC'));
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $trialPlan = SubscriptionPlan::query()->where('slug', 'free-trial')->firstOrFail();
+        $paidPlan = $this->plan();
+        $trial = Subscription::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $trialPlan->getKey(),
+            'billing_interval' => Subscription::BILLING_INTERVAL_TRIAL,
+            'status' => Subscription::STATUS_TRIAL,
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->addDays(10),
+            'trial_ends_at' => now()->addDays(10),
+            'grace_ends_at' => now()->addDays(13),
+        ]);
+        $payment = SubscriptionPayment::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $paidPlan->getKey(),
+            'billing_interval' => 'monthly',
+            'amount' => '199.00',
+            'currency' => 'INR',
+            'utr' => 'TRIALCONVERT123',
+            'screenshot_path' => 'subscription-payments/'.$shop->id.'/payment.png',
+            'status' => SubscriptionPayment::STATUS_PENDING,
+            'submitted_at' => now(),
+        ]);
+
+        $this->admin()->post(route('admin.subscription-payments.approve', $payment))
+            ->assertRedirect();
+
+        $trial->refresh();
+        $paid = Subscription::query()
+            ->where('shop_id', $shop->getKey())
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->firstOrFail();
+
+        $this->assertSame(Subscription::STATUS_EXPIRED, $trial->status);
+        $this->assertTrue($trial->ends_at->equalTo(now()));
+        $this->assertTrue($paid->starts_at->equalTo(now()));
+        $this->assertTrue($paid->ends_at->equalTo(now()->addMonthNoOverflow()));
+        $this->assertSame($paidPlan->getKey(), $paid->subscription_plan_id);
+    }
+
     public function test_super_admin_approval_activates_subscription_once_and_audits_it(): void
     {
         Storage::fake('tenant_private');
