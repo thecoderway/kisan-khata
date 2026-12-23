@@ -145,6 +145,14 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             now()->subDay(),
         );
 
+        // The payment endpoint is available only when platform UPI is enabled.
+        // Configure it so this request reaches validation instead of the controller's 403 guard.
+        \\App\\Models\\PlatformPaymentSetting::query()->create([
+            'upi_id' => 'kisan@examplebank',
+            'payee_name' => 'Kisan Khata Services',
+            'is_enabled' => true,
+        ]);
+
         // Payment submission is deliberately exempt so an expired shop can renew.
         $this->from(route('subscription.index'))
             ->post(route('subscription.payments.store'), [])
