@@ -113,9 +113,20 @@
                 </div>
             </div>
             <div class="p-3 p-md-4">
-                <div class="alert alert-info">
-                    <strong>भुगतान निर्देश:</strong> UPI ID और QR अभी platform settings में configure नहीं हैं। Admin द्वारा भुगतान विवरण प्रकाशित होने के बाद ही भुगतान करें।
-                </div>
+                @if ($paymentSettings)
+                    <div class="alert alert-info">
+                        <div class="fw-semibold mb-2">भुगतान विवरण</div>
+                        <div>UPI ID: <strong>{{ $paymentSettings->upi_id }}</strong></div>
+                        <div>Payee: <strong>{{ $paymentSettings->payee_name }}</strong></div>
+                        @if ($paymentSettings->instructions)<p class="mb-0 mt-2">{{ $paymentSettings->instructions }}</p>@endif
+                        @if ($paymentSettings->qr_image_path)
+                            <div class="mt-3"><img src="{{ route('subscription.payments.qr') }}" alt="Official UPI QR Code" class="img-fluid border rounded p-2" style="max-width: 240px"></div>
+                        @endif
+                    </div>
+                @else
+                    <div class="alert alert-warning" role="status">UPI भुगतान अभी उपलब्ध नहीं है। Admin द्वारा भुगतान विवरण सक्षम होने पर यहाँ UPI ID और QR दिखाई देंगे।</div>
+                @endif
+                @if ($paymentSettings)
                 <form method="POST" action="{{ route('subscription.payments.store') }}" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="plan_id" value="{{ $selectedPlan->id }}">
@@ -137,6 +148,7 @@
                     @error('plan_id')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
                     <div class="mt-3"><button class="btn btn-success" type="submit">भुगतान विवरण जमा करें</button></div>
                 </form>
+                @endif
             </div>
         </section>
     @endif
