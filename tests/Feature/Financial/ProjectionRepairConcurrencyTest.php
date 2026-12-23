@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Financial\Application\SalePostingService;
+use App\Modules\Subscriptions\Application\StartShopTrial;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Http\Kernel;
@@ -30,6 +31,7 @@ class ProjectionRepairConcurrencyTest extends TestCase
         }
 
         $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
+        app(StartShopTrial::class)->for($shop);
         $owner = User::factory()->create([
             'shop_id' => $shop->getKey(),
             'role' => User::ROLE_OWNER,

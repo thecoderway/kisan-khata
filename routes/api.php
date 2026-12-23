@@ -45,7 +45,7 @@ Route::middleware(['auth:sanctum', 'abilities:first-login'])->group(function ():
 });
 
 Route::middleware(['auth:sanctum', 'verified', 'abilities:app'])->group(function (): void {
-    Route::middleware('tenant')->group(function (): void {
+    Route::middleware(['tenant', 'subscription.access'])->group(function (): void {
         Route::get('/user', function (Request $request) {
             $user = $request->user()->load('shop:id,name');
 
