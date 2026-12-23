@@ -33,7 +33,7 @@ class SubscriptionPlanController
         $selectedPlan = $plans->firstWhere('slug', $request->query('plan'));
 
         return view('subscriptions.index', [
-            'subscription' => $subscription,
+            'subscription' => $subscription,\n            'paymentSettings' => PlatformPaymentSetting::query()->first(),
             'payments' => $shop->subscriptionPayments()->with('plan')->latest('submitted_at')->paginate(10),
             'plans' => $plans,
             'billingInterval' => $billingInterval,
