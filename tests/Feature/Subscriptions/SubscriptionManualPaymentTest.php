@@ -93,6 +93,37 @@ class SubscriptionManualPaymentTest extends TestCase
         $this->assertDatabaseCount('subscriptions', 0);
     }
 
+
+    public function test_owner_cannot_submit_payment_for_a_plan_that_is_already_active(): void
+    {
+        Storage::fake('tenant_private');
+        $this->enableUpiPayments();
+        $shop = Shop::factory()->create();
+        $owner = $this->owner($shop);
+        $plan = $this->plan();
+
+        Subscription::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $plan->getKey(),
+            'billing_interval' => 'monthly',
+            'status' => Subscription::STATUS_ACTIVE,
+            'starts_at' => now()->subDays(5),
+            'ends_at' => now()->addDays(25),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('subscription.payments.store'), [
+                'plan_id' => $plan->getKey(),
+                'billing_interval' => 'monthly',
+                'utr' => 'ACTIVEPLAN123',
+                'screenshot' => UploadedFile::fake()->image('payment.png'),
+            ])
+            ->assertSessionHasErrors('payment');
+
+        $this->assertDatabaseCount('subscription_payments', 0);
+        $this->assertDatabaseCount('subscriptions', 1);
+    }
+
     public function test_shop_owner_cannot_submit_for_another_shop_or_create_second_pending_payment(): void
     {
         Storage::fake('tenant_private');
