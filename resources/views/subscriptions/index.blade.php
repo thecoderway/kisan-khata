@@ -73,7 +73,7 @@
             @php
                 $price = $billingInterval === 'annual' ? $plan->annual_price : $plan->monthly_price;
                 $isSelected = $selectedPlan?->is($plan) ?? false;
-                $isCurrentActivePlan = $subscription?->status === \\App\\Models\\Subscription::STATUS_ACTIVE
+                $isCurrentActivePlan = $subscription?->status === \App\Models\Subscription::STATUS_ACTIVE
                     && $subscription->subscription_plan_id === $plan->id;
             @endphp
             <div class="col-12 col-md-6 col-xl-4">
