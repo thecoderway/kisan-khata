@@ -100,5 +100,76 @@
             <div class="col-12"><div class="empty-state content-card"><i class="ti ti-packages"></i><h3>अभी कोई प्लान उपलब्ध नहीं है</h3><p>फिलहाल कोई सक्रिय प्लान प्रकाशित नहीं है। बाद में फिर देखें या सहायता से संपर्क करें।</p></div></div>
         @endforelse
     </div>
+    @if (session('status'))
+        <div class="alert alert-success" role="status">{{ session('status') }}</div>
+    @endif
+
+    @if ($selectedPlan)
+        <section class="content-card mt-4" aria-labelledby="manual-payment-heading">
+            <div class="content-card-header">
+                <div>
+                    <h2 id="manual-payment-heading">UPI भुगतान जमा करें</h2>
+                    <p>चुने गए प्लान का भुगतान करने के बाद UTR और screenshot जमा करें।</p>
+                </div>
+            </div>
+            <div class="p-3 p-md-4">
+                <div class="alert alert-info">
+                    <strong>भुगतान निर्देश:</strong> UPI ID और QR अभी platform settings में configure नहीं हैं। Admin द्वारा भुगतान विवरण प्रकाशित होने के बाद ही भुगतान करें।
+                </div>
+                <form method="POST" action="{{ route('subscription.payments.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="plan_id" value="{{ $selectedPlan->id }}">
+                    <input type="hidden" name="billing_interval" value="{{ $billingInterval }}">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="subscription-payment-utr">UPI UTR / Transaction ID <span class="text-danger">*</span></label>
+                            <input class="form-control @error('utr') is-invalid @enderror" id="subscription-payment-utr" name="utr" value="{{ old('utr') }}" maxlength="64" required autocomplete="off">
+                            @error('utr')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="subscription-payment-screenshot">Payment screenshot <span class="text-danger">*</span></label>
+                            <input class="form-control @error('screenshot') is-invalid @enderror" id="subscription-payment-screenshot" name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" required>
+                            <div class="form-hint">JPG, PNG या WebP · अधिकतम 5 MB</div>
+                            @error('screenshot')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                    @error('payment')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
+                    @error('plan_id')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
+                    <div class="mt-3"><button class="btn btn-success" type="submit">भुगतान विवरण जमा करें</button></div>
+                </form>
+            </div>
+        </section>
+    @endif
+
+    <section class="content-card mt-4" aria-labelledby="payment-history-heading">
+        <div class="content-card-header">
+            <div><h2 id="payment-history-heading">भुगतान का इतिहास</h2><p>आपकी दुकान द्वारा जमा किए गए subscription payments।</p></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table">
+                <thead><tr><th>तारीख</th><th>प्लान</th><th>राशि</th><th>UTR</th><th>स्थिति</th></tr></thead>
+                <tbody>
+                    @forelse ($payments as $payment)
+                        <tr>
+                            <td>{{ $payment->submitted_at?->format('d-m-Y') ?? '—' }}</td>
+                            <td>{{ $payment->plan?->name ?? '—' }} <span class="text-secondary small">({{ $payment->billing_interval === 'annual' ? 'वार्षिक' : 'मासिक' }})</span></td>
+                            <td>₹{{ number_format((float) $payment->amount, 2) }}</td>
+                            <td>{{ $payment->utr }}</td>
+                            <td>
+                                @if ($payment->status === 'approved')<span class="badge bg-success-lt">स्वीकृत</span>
+                                @elseif ($payment->status === 'rejected')<span class="badge bg-danger-lt">अस्वीकृत</span>
+                                @else<span class="badge bg-warning-lt">जाँच लंबित</span>@endif
+                                @if ($payment->rejection_reason)<div class="text-danger small">{{ $payment->rejection_reason }}</div>@endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="text-center text-secondary py-4">अभी कोई भुगतान जमा नहीं किया गया है।</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($payments->hasPages())<div class="p-3">{{ $payments->links() }}</div>@endif
+    </section>
+
     <p class="text-secondary small mt-4 mb-0"><i class="ti ti-shield-check me-1"></i>प्लान चुनने से अभी भुगतान, renewal या मौजूदा सब्सक्रिप्शन में कोई बदलाव नहीं होता।</p>
 @endsection
