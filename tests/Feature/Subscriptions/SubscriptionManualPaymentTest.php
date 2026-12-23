@@ -219,4 +219,78 @@ class SubscriptionManualPaymentTest extends TestCase
             ->assertSee('SHOPA123456')
             ->assertDontSee('SHOPB123456');
     }
+
+    public function test_duplicate_utr_is_rejected(): void
+    {
+        Storage::fake('tenant_private');
+        $owner = $this->owner();
+        $plan = $this->plan();
+        $payload = [
+            'plan_id' => $plan->getKey(),
+            'billing_interval' => 'monthly',
+            'utr' => 'DUPLICATE1234',
+            'screenshot' => UploadedFile::fake()->image('payment.png'),
+        ];
+
+        $this->actingAs($owner)->post(route('subscription.payments.store'), $payload)
+            ->assertRedirect(route('subscription.index'));
+
+        $this->post(route('subscription.payments.store'), [
+            ...$payload,
+            'screenshot' => UploadedFile::fake()->image('second.png'),
+        ])->assertSessionHasErrors('utr');
+
+        $this->assertDatabaseCount('subscription_payments', 1);
+    }
+
+    public function test_shop_users_cannot_access_platform_payment_review_or_screenshot(): void
+    {
+        $shopUser = $this->owner();
+        $shop = $shopUser->shop;
+        $plan = $this->plan();
+        $payment = SubscriptionPayment::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $plan->getKey(),
+            'billing_interval' => 'monthly',
+            'amount' => '199.00',
+            'currency' => 'INR',
+            'utr' => 'PRIVATE123456',
+            'screenshot_path' => 'subscription-payments/'.$shop->id.'/payment.png',
+            'status' => SubscriptionPayment::STATUS_PENDING,
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($shopUser, 'admin')
+            ->get(route('admin.subscription-payments.index'))
+            ->assertForbidden();
+
+        $this->get(route('admin.subscription-payments.screenshot', $payment))
+            ->assertRedirect(route('admin.login'));
+    }
+
+    public function test_platform_admin_can_download_private_payment_screenshot(): void
+    {
+        Storage::fake('tenant_private');
+        $shop = Shop::factory()->create();
+        $plan = $this->plan();
+        $path = UploadedFile::fake()->image('proof.png')->store('subscription-payments/'.$shop->id, 'tenant_private');
+        $payment = SubscriptionPayment::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $plan->getKey(),
+            'billing_interval' => 'monthly',
+            'amount' => '199.00',
+            'currency' => 'INR',
+            'utr' => 'SCREENSHOT123',
+            'screenshot_path' => $path,
+            'status' => SubscriptionPayment::STATUS_PENDING,
+            'submitted_at' => now(),
+        ]);
+
+        $this->admin()
+            ->get(route('admin.subscription-payments.screenshot', $payment))
+            ->assertOk()
+            ->assertHeader('content-disposition');
+    }
+
+
 }
