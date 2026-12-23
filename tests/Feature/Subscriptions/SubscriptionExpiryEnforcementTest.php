@@ -78,6 +78,15 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             ->get(route('customers.index'))
             ->assertOk();
 
+        // Read-only reporting workspaces remain available after expiry.
+        $this->actingAs($owner)
+            ->get(route('financial.workspace', ['section' => 'sales']))
+            ->assertOk();
+
+        $this->actingAs($owner)
+            ->get(route('inventory.reports'))
+            ->assertOk();
+
         // Middleware must reject writes before controller validation or mutation.
         $this->actingAs($owner)
             ->post(route('customers.store'), [])
