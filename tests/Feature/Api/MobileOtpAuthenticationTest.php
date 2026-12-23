@@ -261,6 +261,7 @@ class MobileOtpAuthenticationTest extends TestCase
 
     public function test_token_expiry_is_applied_to_the_sanctum_token(): void
     {
+        $this->travelTo(now()->startOfSecond());
         config(['mobile_otp.token_expiry_days' => 12]);
         $user = $this->createEligibleUser();
         $sender = $this->requestOtp($user);
