@@ -56,3 +56,19 @@ Artisan::command('financial:annual-interest-settlement', function (AnnualInteres
 })->purpose('Post annual interest settlements after the Shop-local settlement day has closed');
 
 Schedule::command('financial:annual-interest-settlement')->everyMinute()->withoutOverlapping();
+
+Artisan::command('subscriptions:expire', function () {
+    $now = now('UTC');
+    $expired = DB::table('subscriptions')
+        ->whereIn('status', ['trial', 'active'])
+        ->whereNotNull('grace_ends_at')
+        ->where('grace_ends_at', '<=', $now)
+        ->update([
+            'status' => 'expired',
+            'updated_at' => $now,
+        ]);
+
+    $this->info("Expired {$expired} subscription(s).");
+})->purpose('Mark subscriptions expired after their grace period');
+
+Schedule::command('subscriptions:expire')->everyMinute()->withoutOverlapping();
