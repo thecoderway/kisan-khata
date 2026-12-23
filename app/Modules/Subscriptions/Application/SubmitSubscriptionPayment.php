@@ -3,6 +3,7 @@
 namespace App\Modules\Subscriptions\Application;
 
 use App\Models\Shop;
+use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
 use Illuminate\Http\UploadedFile;
@@ -40,6 +41,15 @@ class SubmitSubscriptionPayment
 
                 if ($amount === null || (float) $amount <= 0) {
                     throw ValidationException::withMessages(['plan_id' => 'इस प्लान की चुनी गई अवधि की कीमत अभी उपलब्ध नहीं है।']);
+                }
+
+                $hasSameActivePlan = $lockedShop->subscriptions()
+                    ->where('status', Subscription::STATUS_ACTIVE)
+                    ->where('subscription_plan_id', $plan->getKey())
+                    ->exists();
+
+                if ($hasSameActivePlan) {
+                    throw ValidationException::withMessages(['payment' => 'यह प्लान आपकी दुकान पर पहले से सक्रिय है। इसकी दोबारा payment जमा करने की जरूरत नहीं है।']);
                 }
 
                 $hasPendingPayment = SubscriptionPayment::query()

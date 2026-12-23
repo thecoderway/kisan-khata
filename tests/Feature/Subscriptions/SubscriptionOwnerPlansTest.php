@@ -36,6 +36,12 @@ class SubscriptionOwnerPlansTest extends TestCase
             'limits_json' => ['users' => 5], 'features_json' => ['reports' => true],
             'is_active' => true, 'sort_order' => 10,
         ]);
+        $otherPlan = SubscriptionPlan::query()->create([
+            'slug' => 'basic', 'name' => 'Basic',
+            'monthly_price' => '99.00', 'annual_price' => '999.00',
+            'limits_json' => [], 'features_json' => [],
+            'is_active' => true, 'sort_order' => 20,
+        ]);
         Subscription::query()->create([
             'shop_id' => $shop->id, 'subscription_plan_id' => $plan->id,
             'billing_interval' => Subscription::BILLING_INTERVAL_MONTHLY,
@@ -45,7 +51,9 @@ class SubscriptionOwnerPlansTest extends TestCase
 
         $this->actingAs($owner)->get(route('subscription.index'))
             ->assertOk()->assertSee('आपका मौजूदा प्लान')->assertSee('Standard')
-            ->assertSee('₹199.00')->assertSee('सक्रिय')->assertSee('यह प्लान चुनें');
+            ->assertSee('₹199.00')->assertSee('सक्रिय')->assertSee('यह आपका सक्रिय प्लान है')
+            ->assertSee(route('subscription.index', ['billing' => 'monthly', 'plan' => $otherPlan->slug]))
+            ->assertDontSee(route('subscription.index', ['billing' => 'monthly', 'plan' => $plan->slug]));
 
         $this->assertDatabaseCount('subscriptions', 1);
     }

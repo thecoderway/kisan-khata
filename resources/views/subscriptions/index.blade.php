@@ -61,7 +61,10 @@
         </div>
     </div>
 
-    @if ($selectedPlan)
+    @if ($selectedPlanIsCurrentActive)
+        <div class="alert alert-success" role="status"><i class="ti ti-check-circle me-1"></i><strong>{{ $selectedPlan->name }}</strong> आपकी दुकान पर पहले से सक्रिय है। उसी प्लान के लिए दोबारा भुगतान जमा नहीं किया जा सकता।
+        </div>
+    @elseif ($selectedPlan)
         <div class="alert alert-info" role="status"><i class="ti ti-info-circle me-1"></i>आपने <strong>{{ $selectedPlan->name }}</strong> प्लान का {{ $billingInterval === 'annual' ? 'वार्षिक' : 'मासिक' }} विकल्प चुना है। यह केवल चयन है; अभी कोई भुगतान या सब्सक्रिप्शन बदलाव नहीं हुआ है।</div>
     @endif
 
@@ -70,6 +73,8 @@
             @php
                 $price = $billingInterval === 'annual' ? $plan->annual_price : $plan->monthly_price;
                 $isSelected = $selectedPlan?->is($plan) ?? false;
+                $isCurrentActivePlan = $subscription?->status === \App\Models\Subscription::STATUS_ACTIVE
+                    && $subscription->subscription_plan_id === $plan->id;
             @endphp
             <div class="col-12 col-md-6 col-xl-4">
                 <article class="card h-100 {{ $isSelected ? 'border-success' : '' }}">
@@ -90,8 +95,13 @@
                             <div class="border-top pt-3 mt-3"><div class="fw-semibold small mb-2">शामिल सुविधाएँ</div><ul class="list-unstyled small mb-0">@foreach ($plan->features_json as $feature => $enabled)@if ($enabled)<li class="mb-2"><i class="ti ti-check text-success me-1"></i>{{ \Illuminate\Support\Str::headline((string) $feature) }}@if (! is_bool($enabled) && $enabled !== true): {{ $enabled }}@endif</li>@endif @endforeach</ul></div>
                         @endif
                         <div class="mt-auto pt-4">
-                            @if ($isSelected)<button type="button" class="btn btn-success w-100" disabled>यह प्लान चुना गया है</button>
-                            @else<a class="btn btn-outline-success w-100" href="{{ route('subscription.index', ['billing' => $billingInterval, 'plan' => $plan->slug]) }}">यह प्लान चुनें</a>@endif
+                            @if ($isCurrentActivePlan)
+                                <button type="button" class="btn btn-success w-100" disabled aria-disabled="true">यह आपका सक्रिय प्लान है</button>
+                            @elseif ($isSelected)
+                                <button type="button" class="btn btn-success w-100" disabled>यह प्लान चुना गया है</button>
+                            @else
+                                <a class="btn btn-outline-success w-100" href="{{ route('subscription.index', ['billing' => $billingInterval, 'plan' => $plan->slug]) }}">यह प्लान चुनें</a>
+                            @endif
                         </div>
                     </div>
                 </article>
@@ -104,7 +114,7 @@
         <div class="alert alert-success" role="status">{{ session('status') }}</div>
     @endif
 
-    @if ($selectedPlan)
+    @if ($selectedPlan && ! $selectedPlanIsCurrentActive)
         <section class="content-card mt-4" aria-labelledby="manual-payment-heading">
             <div class="content-card-header">
                 <div>
