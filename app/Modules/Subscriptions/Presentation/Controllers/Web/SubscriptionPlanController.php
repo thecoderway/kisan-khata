@@ -2,6 +2,7 @@
 
 namespace App\Modules\Subscriptions\Presentation\Controllers\Web;
 
+use App\Models\PlatformPaymentSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
@@ -34,6 +35,8 @@ class SubscriptionPlanController
 
         return view('subscriptions.index', [
             'subscription' => $subscription,
+            'paymentSettings' => PlatformPaymentSetting::query()->where('is_enabled', true)->first(),
+            'payments' => $shop->subscriptionPayments()->with('plan')->latest('submitted_at')->paginate(10),
             'plans' => $plans,
             'billingInterval' => $billingInterval,
             'selectedPlan' => $selectedPlan,

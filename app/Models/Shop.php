@@ -40,6 +40,12 @@ class Shop extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    /** @return HasMany<SubscriptionPayment, $this> */
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
     /** @return HasMany<CustomerAccount, $this> */
     public function customerAccounts(): HasMany
     {

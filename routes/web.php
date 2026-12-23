@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminSessionController;
+use App\Http\Controllers\Admin\PlatformPaymentSettingController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
+use App\Http\Controllers\Admin\SubscriptionPaymentController as AdminSubscriptionPaymentController;
 use App\Http\Controllers\Admin\SubscriptionPlanController;
 use App\Http\Middleware\EnsurePlatformAdminSession;
 use App\Http\Middleware\PlatformAdminSecurityHeaders;
@@ -18,6 +20,7 @@ use App\Modules\Financial\Presentation\Controllers\Web\FinancialWorkspaceControl
 use App\Modules\Inventory\Presentation\Controllers\Web\InventoryWorkspaceController;
 use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
 use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
+use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPaymentController;
 use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPlanController as ShopSubscriptionPlanController;
 use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
 use App\Modules\Users\Presentation\Controllers\Web\UserManagementController;
@@ -40,6 +43,12 @@ Route::prefix('admin')->name('admin.')->middleware(PlatformAdminSecurityHeaders:
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::resource('subscription-plans', SubscriptionPlanController::class)->except(['show', 'destroy']);
         Route::patch('/subscription-plans/{subscription_plan}/toggle-active', [SubscriptionPlanController::class, 'toggleActive'])->name('subscription-plans.toggle-active');
+        Route::get('/payment-settings', [PlatformPaymentSettingController::class, 'edit'])->name('payment-settings.edit');
+        Route::put('/payment-settings', [PlatformPaymentSettingController::class, 'update'])->name('payment-settings.update');
+        Route::get('/subscription-payments', [AdminSubscriptionPaymentController::class, 'index'])->name('subscription-payments.index');
+        Route::get('/subscription-payments/{subscriptionPayment}/screenshot', [AdminSubscriptionPaymentController::class, 'screenshot'])->name('subscription-payments.screenshot');
+        Route::post('/subscription-payments/{subscriptionPayment}/approve', [AdminSubscriptionPaymentController::class, 'approve'])->middleware('throttle:10,1')->name('subscription-payments.approve');
+        Route::post('/subscription-payments/{subscriptionPayment}/reject', [AdminSubscriptionPaymentController::class, 'reject'])->middleware('throttle:10,1')->name('subscription-payments.reject');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
     });
 });
@@ -70,6 +79,8 @@ Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(fun
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/subscription', [ShopSubscriptionPlanController::class, 'index'])->name('subscription.index');
+    Route::get('/subscription/payment-qr', [SubscriptionPaymentController::class, 'qr'])->name('subscription.payments.qr');
+    Route::post('/subscription/payments', [SubscriptionPaymentController::class, 'store'])->middleware('throttle:5,1')->name('subscription.payments.store');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
     Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
     Route::view('/inventory/reports', 'inventory.reports')->name('inventory.reports');

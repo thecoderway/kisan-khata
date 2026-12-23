@@ -29,6 +29,12 @@ class SubscriptionPlan extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    /** @return HasMany<SubscriptionPayment, $this> */
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
     protected function casts(): array
     {
         return [
