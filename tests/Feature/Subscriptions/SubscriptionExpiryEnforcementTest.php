@@ -10,6 +10,8 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SubscriptionExpiryEnforcementTest extends TestCase
@@ -59,6 +61,22 @@ class SubscriptionExpiryEnforcementTest extends TestCase
         ]);
     }
 
+    private function subscription(Shop $shop, string $status, mixed $graceEndsAt): Subscription
+    {
+        $plan = SubscriptionPlan::query()->where('slug', 'free-trial')->firstOrFail();
+
+        return Subscription::query()->create([
+            'shop_id' => $shop->getKey(),
+            'subscription_plan_id' => $plan->getKey(),
+            'billing_interval' => $status === Subscription::STATUS_TRIAL ? 'trial' : 'monthly',
+            'status' => $status,
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->subDay(),
+            'trial_ends_at' => $status === Subscription::STATUS_TRIAL ? now()->subDay() : null,
+            'grace_ends_at' => $graceEndsAt,
+        ]);
+    }
+
     public function test_expired_subscription_is_read_only_at_the_exact_grace_boundary_but_data_remains_readable(): void
     {
         $this->travelTo(Carbon::parse('2026-12-23 12:00:00', 'UTC'));
@@ -79,7 +97,6 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             ->get(route('customers.index'))
             ->assertOk();
 
-        // Read-only reporting workspaces remain available after expiry.
         $this->actingAs($owner)
             ->get(route('financial.workspace', ['section' => 'sales']))
             ->assertOk();
@@ -88,7 +105,6 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             ->get(route('inventory.reports'))
             ->assertOk();
 
-        // Middleware must reject writes before controller validation or mutation.
         $this->actingAs($owner)
             ->post(route('customers.store'), [])
             ->assertForbidden();
@@ -103,6 +119,7 @@ class SubscriptionExpiryEnforcementTest extends TestCase
 
         $shop = Shop::factory()->create(['timezone' => 'Asia/Kolkata']);
         $plan = $this->paidPlan();
+
         $subscription = $this->createSubscription(
             $shop,
             $plan,
@@ -132,12 +149,12 @@ class SubscriptionExpiryEnforcementTest extends TestCase
         $shop = Shop::factory()->create();
         $owner = $this->owner($shop);
 
-        // No subscription row: retain the documented legacy compatibility policy.
         $this->actingAs($owner)
             ->post(route('customers.store'), [])
             ->assertSessionHasErrors();
 
         $plan = $this->paidPlan();
+
         $this->createSubscription(
             $shop,
             $plan,
@@ -146,15 +163,12 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             now()->subDay(),
         );
 
-        // The payment endpoint is available only when platform UPI is enabled.
-        // Configure it so this request reaches validation instead of the controller's 403 guard.
         PlatformPaymentSetting::query()->create([
             'upi_id' => 'kisan@examplebank',
             'payee_name' => 'Kisan Khata Services',
             'is_enabled' => true,
         ]);
 
-        // Payment submission is deliberately exempt so an expired shop can renew.
         $this->from(route('subscription.index'))
             ->post(route('subscription.payments.store'), [])
             ->assertRedirect()
@@ -216,5 +230,49 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             ->assertSessionHasErrors();
 
         $this->assertDatabaseCount('subscriptions', 2);
+    }
+
+    public function test_expired_shop_can_read_subscription_page_but_cannot_create_customers(): void
+    {
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $owner = $this->owner($shop);
+
+        $this->subscription($shop, Subscription::STATUS_TRIAL, now()->subSecond());
+
+        $this->actingAs($owner)
+            ->get(route('subscription.index'))
+            ->assertOk();
+
+        $this->post(route('customers.store'), [])
+            ->assertForbidden();
+    }
+
+    public function test_expiry_command_marks_grace_expired_subscriptions_without_deleting_them_and_is_idempotent(): void
+    {
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $subscription = $this->subscription($shop, Subscription::STATUS_TRIAL, now()->subSecond());
+
+        Artisan::call('subscriptions:expire');
+
+        $this->assertSame(Subscription::STATUS_EXPIRED, $subscription->fresh()->status);
+        $this->assertDatabaseHas('subscriptions', ['id' => $subscription->getKey()]);
+
+        Artisan::call('subscriptions:expire');
+
+        $this->assertDatabaseCount('subscriptions', 1);
+        $this->assertSame(Subscription::STATUS_EXPIRED, $subscription->fresh()->status);
+    }
+
+    public function test_api_writes_are_blocked_after_grace_period(): void
+    {
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $owner = $this->owner($shop);
+
+        $this->subscription($shop, Subscription::STATUS_ACTIVE, now()->subSecond());
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', [])
+            ->assertForbidden();
     }
 }
