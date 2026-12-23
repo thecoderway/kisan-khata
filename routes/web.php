@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SubscriptionPlanController;
+use App\Http\Controllers\Admin\SubscriptionPaymentController as AdminSubscriptionPaymentController;
 use App\Http\Middleware\EnsurePlatformAdminSession;
 use App\Http\Middleware\PlatformAdminSecurityHeaders;
 use App\Modules\Auth\Presentation\Controllers\AuthenticatedSessionController;
@@ -41,6 +42,10 @@ Route::prefix('admin')->name('admin.')->middleware(PlatformAdminSecurityHeaders:
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
         Route::resource('subscription-plans', SubscriptionPlanController::class)->except(['show', 'destroy']);
         Route::patch('/subscription-plans/{subscription_plan}/toggle-active', [SubscriptionPlanController::class, 'toggleActive'])->name('subscription-plans.toggle-active');
+        Route::get('/subscription-payments', [AdminSubscriptionPaymentController::class, 'index'])->name('subscription-payments.index');
+        Route::get('/subscription-payments/{subscriptionPayment}/screenshot', [AdminSubscriptionPaymentController::class, 'screenshot'])->name('subscription-payments.screenshot');
+        Route::post('/subscription-payments/{subscriptionPayment}/approve', [AdminSubscriptionPaymentController::class, 'approve'])->middleware('throttle:10,1')->name('subscription-payments.approve');
+        Route::post('/subscription-payments/{subscriptionPayment}/reject', [AdminSubscriptionPaymentController::class, 'reject'])->middleware('throttle:10,1')->name('subscription-payments.reject');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
     });
 });
