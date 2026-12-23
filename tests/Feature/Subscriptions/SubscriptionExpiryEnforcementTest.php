@@ -275,4 +275,31 @@ class SubscriptionExpiryEnforcementTest extends TestCase
         $this->postJson('/api/v1/products', [])
             ->assertForbidden();
     }
+
+    public function test_expired_subscription_keeps_financial_register_export_data_readable(): void
+    {
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $owner = $this->owner($shop);
+
+        $this->subscription($shop, Subscription::STATUS_EXPIRED, now()->subSecond());
+
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->getJson('/api/v1/registers/sales')->assertOk();
+        $this->getJson('/api/v1/registers/payments')->assertOk();
+    }
+
+    public function test_expired_subscription_does_not_prevent_owner_logout(): void
+    {
+        $shop = Shop::factory()->create(['timezone' => 'UTC']);
+        $owner = $this->owner($shop);
+
+        $this->subscription($shop, Subscription::STATUS_EXPIRED, now()->subSecond());
+
+        $this->actingAs($owner)
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
 }
