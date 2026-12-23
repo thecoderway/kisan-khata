@@ -4,6 +4,7 @@ use App\Modules\Financial\Application\AnnualInterestSettlementService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -58,15 +59,56 @@ Artisan::command('financial:annual-interest-settlement', function (AnnualInteres
 Schedule::command('financial:annual-interest-settlement')->everyMinute()->withoutOverlapping();
 
 Artisan::command('subscriptions:expire', function () {
-    $now = now('UTC');
-    $expired = DB::table('subscriptions')
+    $expired = 0;
+    $gracePeriodDays = (int) config('subscriptions.grace_period_days', 3);
+
+    if ($gracePeriodDays < 0) {
+        $this->error('Subscription grace period configuration is invalid.');
+
+        return 1;
+    }
+
+    DB::table('subscriptions')
         ->whereIn('status', ['trial', 'active'])
-        ->whereNotNull('grace_ends_at')
-        ->where('grace_ends_at', '<=', $now)
-        ->update([
-            'status' => 'expired',
-            'updated_at' => $now,
-        ]);
+        ->orderBy('id')
+        ->chunkById(100, function ($subscriptions) use (&$expired, $gracePeriodDays): void {
+            foreach ($subscriptions as $subscription) {
+                $shop = DB::table('shops')->where('id', $subscription->shop_id)->first(['timezone']);
+
+                if ($shop === null) {
+                    continue;
+                }
+
+                $timezone = $shop->timezone ?: config('app.timezone');
+                $baseExpiry = $subscription->grace_ends_at
+                    ?: $subscription->trial_ends_at
+                    ?: $subscription->ends_at;
+
+                if ($baseExpiry === null) {
+                    continue;
+                }
+
+                $graceEndsAt = Carbon::parse($baseExpiry, 'UTC')->timezone($timezone);
+
+                if ($subscription->grace_ends_at === null) {
+                    $graceEndsAt->addDays($gracePeriodDays);
+                }
+
+                if ($graceEndsAt->greaterThan(now($timezone))) {
+                    continue;
+                }
+
+                $updated = DB::table('subscriptions')
+                    ->where('id', $subscription->id)
+                    ->whereIn('status', ['trial', 'active'])
+                    ->update([
+                        'status' => 'expired',
+                        'updated_at' => now('UTC'),
+                    ]);
+
+                $expired += $updated;
+            }
+        });
 
     $this->info("Expired {$expired} subscription(s).");
 })->purpose('Mark subscriptions expired after their grace period');
