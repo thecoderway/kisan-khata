@@ -4,6 +4,7 @@ namespace App\Modules\Subscriptions\Presentation\Controllers\Web;
 
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Tenancy\CurrentShop;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class SubscriptionPlanController
 
         return view('subscriptions.index', [
             'subscription' => $subscription,
+            'payments' => $shop->subscriptionPayments()->with('plan')->latest('submitted_at')->paginate(10),
             'plans' => $plans,
             'billingInterval' => $billingInterval,
             'selectedPlan' => $selectedPlan,
