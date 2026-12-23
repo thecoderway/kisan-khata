@@ -27,6 +27,21 @@ if (! $isSafeTestDatabase) {
 
 // Account deactivation explicitly requires persisted database sessions so
 // session revocation remains atomic with the user state change.
+// Keep Laravel's environment repository aligned with PHPUnit's test values.
+$testEnvironment = [
+    'APP_ENV' => 'testing',
+    'DB_CONNECTION' => 'mysql',
+    'DB_PORT' => '3306',
+    'DB_DATABASE' => 'kisan_khata_test',
+    'DB_URL' => '',
+];
+
+foreach ($testEnvironment as $key => $value) {
+    putenv("$key=$value");
+    $_ENV[$key] = $value;
+    $_SERVER[$key] = $value;
+}
+
 putenv('SESSION_DRIVER=database');
 $_ENV['SESSION_DRIVER'] = 'database';
 $_SERVER['SESSION_DRIVER'] = 'database';
