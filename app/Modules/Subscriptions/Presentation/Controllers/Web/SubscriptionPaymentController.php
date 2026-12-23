@@ -8,8 +8,8 @@ use App\Modules\Subscriptions\Application\SubmitSubscriptionPayment;
 use App\Tenancy\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubscriptionPaymentController
