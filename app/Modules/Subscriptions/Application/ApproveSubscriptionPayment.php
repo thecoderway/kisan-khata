@@ -34,11 +34,19 @@ class ApproveSubscriptionPayment
 
             if (
                 $latest
-                && in_array($latest->status, [Subscription::STATUS_ACTIVE, Subscription::STATUS_TRIAL], true)
+                && $latest->status === Subscription::STATUS_ACTIVE
                 && $latest->ends_at
                 && $latest->ends_at->greaterThan($now)
             ) {
                 $startsAt = $latest->ends_at->copy()->timezone($timezone);
+            }
+
+            if ($latest && $latest->status === Subscription::STATUS_TRIAL) {
+                $latest->forceFill([
+                    'status' => Subscription::STATUS_EXPIRED,
+                    'ends_at' => $now->copy()->utc(),
+                    'grace_ends_at' => $now->copy()->utc(),
+                ])->save();
             }
 
             $endsAt = $payment->billing_interval === Subscription::BILLING_INTERVAL_ANNUAL
