@@ -2,7 +2,6 @@
 
 namespace App\Modules\Subscriptions\Presentation\Controllers\Web;
 
-use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Modules\Subscriptions\Application\SubmitSubscriptionPayment;
 use App\Tenancy\CurrentShop;
