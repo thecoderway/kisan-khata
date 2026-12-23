@@ -93,7 +93,6 @@ class SubscriptionManualPaymentTest extends TestCase
         $this->assertDatabaseCount('subscriptions', 0);
     }
 
-
     public function test_owner_cannot_submit_payment_for_a_plan_that_is_already_active(): void
     {
         Storage::fake('tenant_private');
