@@ -6,6 +6,7 @@ use App\Models\Shop;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -49,6 +50,12 @@ class ApproveSubscriptionPayment
                 ])->save();
             }
 
+            $gracePeriodDays = (int) config('subscriptions.grace_period_days', 3);
+
+            if ($gracePeriodDays < 0) {
+                throw new InvalidArgumentException('Subscription grace period configuration is invalid.');
+            }
+
             $endsAt = $payment->billing_interval === Subscription::BILLING_INTERVAL_ANNUAL
                 ? $startsAt->copy()->addYearNoOverflow()
                 : $startsAt->copy()->addMonthNoOverflow();
@@ -61,7 +68,7 @@ class ApproveSubscriptionPayment
                 'starts_at' => $startsAt->copy()->utc(),
                 'ends_at' => $endsAt->copy()->utc(),
                 'trial_ends_at' => null,
-                'grace_ends_at' => null,
+                'grace_ends_at' => $endsAt->copy()->addDays($gracePeriodDays)->utc(),
             ]);
 
             $payment->forceFill([
