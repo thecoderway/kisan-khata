@@ -31,7 +31,7 @@ class EnforceSubscriptionAccess
             ->latest('id')
             ->first();
 
-        if (! $subscription || ! $this->allowsWrites($subscription, $shop->timezone ?: config('app.timezone'))) {
+        if ($subscription === null || $this->allowsWrites($subscription, $shop->timezone ?: config('app.timezone')) === false) {
             abort(403, 'आपकी सदस्यता की grace अवधि समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए सदस्यता renew करें।');
         }
 
@@ -40,16 +40,16 @@ class EnforceSubscriptionAccess
 
     private function allowsWrites(Subscription $subscription, string $timezone): bool
     {
-        if (! in_array($subscription->status, [Subscription::STATUS_TRIAL, Subscription::STATUS_ACTIVE], true)) {
+        if (in_array($subscription->status, [Subscription::STATUS_TRIAL, Subscription::STATUS_ACTIVE], true) === false) {
             return false;
         }
 
         $graceEndsAt = $subscription->grace_ends_at;
 
-        if (! $graceEndsAt) {
+        if ($graceEndsAt === null) {
             $baseExpiry = $subscription->trial_ends_at ?: $subscription->ends_at;
 
-            if (! $baseExpiry) {
+            if ($baseExpiry === null) {
                 return false;
             }
 
