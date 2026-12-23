@@ -24,6 +24,8 @@ class SubmitSubscriptionPayment
 
         try {
             return DB::transaction(function () use ($shop, $planId, $billingInterval, $utr, $screenshot, &$path): SubscriptionPayment {
+                $lockedShop = Shop::query()->whereKey($shop->getKey())->lockForUpdate()->firstOrFail();
+
                 $plan = SubscriptionPlan::query()
                     ->whereKey($planId)
                     ->where('is_active', true)
@@ -41,7 +43,7 @@ class SubmitSubscriptionPayment
                 }
 
                 $hasPendingPayment = SubscriptionPayment::query()
-                    ->where('shop_id', $shop->getKey())
+                    ->where('shop_id', $lockedShop->getKey())
                     ->where('status', SubscriptionPayment::STATUS_PENDING)
                     ->exists();
 
@@ -49,10 +51,10 @@ class SubmitSubscriptionPayment
                     throw ValidationException::withMessages(['payment' => 'आपकी दुकान का एक भुगतान पहले से जाँच के लिए लंबित है। पहले उसकी स्थिति देखें।']);
                 }
 
-                $path = $screenshot->store('subscription-payments/'.$shop->getKey(), 'tenant_private');
+                $path = $screenshot->store('subscription-payments/'.$lockedShop->getKey(), 'tenant_private');
 
                 return SubscriptionPayment::query()->create([
-                    'shop_id' => $shop->getKey(),
+                    'shop_id' => $lockedShop->getKey(),
                     'subscription_plan_id' => $plan->getKey(),
                     'billing_interval' => $billingInterval,
                     'amount' => $amount,
