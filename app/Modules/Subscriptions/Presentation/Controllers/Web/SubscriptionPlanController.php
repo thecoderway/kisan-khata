@@ -2,6 +2,7 @@
 
 namespace App\Modules\Subscriptions\Presentation\Controllers\Web;
 
+use App\Models\PlatformPaymentSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
