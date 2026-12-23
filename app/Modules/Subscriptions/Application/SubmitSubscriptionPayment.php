@@ -3,6 +3,7 @@
 namespace App\Modules\Subscriptions\Application;
 
 use App\Models\Shop;
+use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
 use Illuminate\Http\UploadedFile;
@@ -43,7 +44,7 @@ class SubmitSubscriptionPayment
                 }
 
                 $hasSameActivePlan = $lockedShop->subscriptions()
-                    ->where('status', \App\Models\Subscription::STATUS_ACTIVE)
+                    ->where('status', Subscription::STATUS_ACTIVE)
                     ->where('subscription_plan_id', $plan->getKey())
                     ->exists();
 
