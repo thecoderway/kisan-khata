@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Modules\Subscriptions\Application;
+
+use App\Models\Shop;
+use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ApproveSubscriptionPayment
+{
+    public function handle(int $paymentId, int $reviewerId): SubscriptionPayment
+    {
+        return DB::transaction(function () use ($paymentId, $reviewerId): SubscriptionPayment {
+            $payment = SubscriptionPayment::query()->whereKey($paymentId)->lockForUpdate()->firstOrFail();
+
+            if ($payment->status !== SubscriptionPayment::STATUS_PENDING) {
+                throw ValidationException::withMessages(['payment' => 'इस भुगतान की समीक्षा पहले ही हो चुकी है।']);
+            }
+
+            $shop = Shop::query()->whereKey($payment->shop_id)->lockForUpdate()->firstOrFail();
+            $latest = Subscription::query()
+                ->where('shop_id', $shop->getKey())
+                ->orderByDesc('starts_at')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            $timezone = $shop->timezone ?: config('app.timezone');
+            $now = Carbon::now($timezone);
+            $startsAt = $now->copy();
+
+            if (
+                $latest
+                && in_array($latest->status, [Subscription::STATUS_ACTIVE, Subscription::STATUS_TRIAL], true)
+                && $latest->ends_at
+                && $latest->ends_at->greaterThan($now)
+            ) {
+                $startsAt = $latest->ends_at->copy()->timezone($timezone);
+            }
+
+            $endsAt = $payment->billing_interval === Subscription::BILLING_INTERVAL_ANNUAL
+                ? $startsAt->copy()->addYearNoOverflow()
+                : $startsAt->copy()->addMonthNoOverflow();
+
+            Subscription::query()->create([
+                'shop_id' => $shop->getKey(),
+                'subscription_plan_id' => $payment->subscription_plan_id,
+                'billing_interval' => $payment->billing_interval,
+                'status' => Subscription::STATUS_ACTIVE,
+                'starts_at' => $startsAt->copy()->utc(),
+                'ends_at' => $endsAt->copy()->utc(),
+                'trial_ends_at' => null,
+                'grace_ends_at' => null,
+            ]);
+
+            $payment->forceFill([
+                'status' => SubscriptionPayment::STATUS_APPROVED,
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ])->save();
+
+            return $payment->fresh(['shop', 'plan', 'reviewer']);
+        });
+    }
+}
