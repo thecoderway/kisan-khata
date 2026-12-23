@@ -75,7 +75,7 @@ Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): 
     Route::post('/first-login/password', [ForcePasswordChangeController::class, 'update'])->middleware('throttle:5,1')->name('password.first-login.update');
 });
 
-Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'password.changed', 'tenant', 'subscription.access'])->group(function (): void {
     Route::get('/scanner/mobile', fn () => view('scanner.mobile'))->name('scanner.mobile');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/subscription', [ShopSubscriptionPlanController::class, 'index'])->name('subscription.index');
