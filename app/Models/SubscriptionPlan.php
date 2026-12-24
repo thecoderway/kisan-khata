@@ -16,7 +16,6 @@ class SubscriptionPlan extends Model
         'description',
         'monthly_price',
         'annual_price',
-        'trial_duration_months',
         'limits_json',
         'features_json',
         'is_active',
@@ -40,7 +39,6 @@ class SubscriptionPlan extends Model
         return [
             'monthly_price' => 'decimal:2',
             'annual_price' => 'decimal:2',
-            'trial_duration_months' => 'integer',
             'limits_json' => 'array',
             'features_json' => 'array',
             'is_active' => 'boolean',
