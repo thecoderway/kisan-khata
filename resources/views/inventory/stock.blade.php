@@ -36,10 +36,6 @@
             <button class="btn btn-outline-secondary" type="button" data-stock-section="reconciliation" data-stock-group-item="correction" aria-pressed="false" hidden>माल की गिनती मिलाएँ</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="adjustments" data-stock-group-item="correction" aria-pressed="false" hidden>मात्रा में सुधार दर्ज करें</button>
             <button class="btn btn-outline-secondary" type="button" data-stock-section="movements" data-stock-group-item="other" aria-pressed="false" hidden>माल आने-जाने का पुराना हिसाब</button>
-            <button class="btn btn-outline-secondary" type="button" data-stock-section="suppliers" data-stock-group-item="other" aria-pressed="false" hidden>सप्लायर सूची</button>
-            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-outline-secondary" type="button" data-stock-section="settings" data-stock-group-item="other" aria-pressed="false" hidden>स्टॉक सेटिंग</button>
-            @endcan
         </div>
         </div>
     </nav>
