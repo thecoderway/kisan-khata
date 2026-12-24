@@ -32,7 +32,6 @@ class Subscription extends Model
         'starts_at',
         'ends_at',
         'trial_ends_at',
-        'grace_ends_at',
         'cancelled_at',
     ];
 
@@ -54,7 +53,6 @@ class Subscription extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'trial_ends_at' => 'datetime',
-            'grace_ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }
