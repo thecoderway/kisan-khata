@@ -44,14 +44,14 @@ class EnforceSubscriptionAccess
 
         if (
             $request->user()?->role === User::ROLE_OWNER
+            && $request->routeIs('dashboard')
             && ! $request->is('api/*')
-            && ! $request->routeIs('subscription.index', 'subscription.payments.qr', 'logout')
-            && ! $request->isMethod('POST')
         ) {
             return redirect()->route('subscription.index')
                 ->with('status', 'आपकी सदस्यता समाप्त हो गई है। नया प्लान चुनकर भुगतान जमा करें।');
         }
 
+        // Safe requests remain available so owners can read and export historical data.
         if ($request->isMethodSafe()) {
             return $next($request);
         }
