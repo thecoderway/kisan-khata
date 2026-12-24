@@ -50,7 +50,7 @@ class StartShopTrial
 
             $hasTrial = ! $alreadyUsedTrial && $duration > 0;
 
-            if (! $alreadyUsedTrial) {
+            if ($hasTrial) {
                 $lockedShop->forceFill(['free_trial_started_at' => $startsAt->copy()->utc()])->save();
             }
 
@@ -62,7 +62,6 @@ class StartShopTrial
                 'starts_at' => $startsAt->copy()->utc(),
                 'ends_at' => $trialEndsAt->copy()->utc(),
                 'trial_ends_at' => $trialEndsAt->copy()->utc(),
-                'grace_ends_at' => null,
             ]);
         });
     }
