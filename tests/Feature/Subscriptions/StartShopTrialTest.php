@@ -5,7 +5,6 @@ namespace Tests\Feature\Subscriptions;
 use App\Models\PlatformSubscriptionSetting;
 use App\Models\Shop;
 use App\Models\Subscription;
-use App\Models\SubscriptionPlan;
 use App\Modules\Subscriptions\Application\StartShopTrial;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
