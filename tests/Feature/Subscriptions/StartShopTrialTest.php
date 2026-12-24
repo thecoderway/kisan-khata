@@ -27,7 +27,7 @@ class StartShopTrialTest extends TestCase
             $this->assertSame('trial', $subscription->billing_interval);
             $this->assertSame('2027-03-22 10:00:00', $subscription->trial_ends_at->timezone('Asia/Kolkata')->format('Y-m-d H:i:s'));
             $this->assertNull($subscription->grace_ends_at);
-            $this->assertNull($shop->fresh()->free_trial_started_at);
+            $this->assertNotNull($shop->fresh()->free_trial_started_at);
         } finally {
             Carbon::setTestNow();
         }
@@ -68,7 +68,7 @@ class StartShopTrialTest extends TestCase
 
             $this->assertSame(Subscription::STATUS_EXPIRED, $subscription->status);
             $this->assertSame($subscription->starts_at->toDateTimeString(), $subscription->ends_at->toDateTimeString());
-            $this->assertNotNull($shop->fresh()->free_trial_started_at);
+            $this->assertNull($shop->fresh()->free_trial_started_at);
         } finally {
             Carbon::setTestNow();
         }
