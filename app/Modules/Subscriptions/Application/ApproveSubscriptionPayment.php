@@ -45,7 +45,6 @@ class ApproveSubscriptionPayment
                 $latest->forceFill([
                     'status' => Subscription::STATUS_EXPIRED,
                     'ends_at' => $now->copy()->utc(),
-                    'grace_ends_at' => null,
                 ])->save();
             }
 
@@ -61,7 +60,6 @@ class ApproveSubscriptionPayment
                 'starts_at' => $startsAt->copy()->utc(),
                 'ends_at' => $endsAt->copy()->utc(),
                 'trial_ends_at' => null,
-                'grace_ends_at' => null,
             ]);
 
             $payment->forceFill([
