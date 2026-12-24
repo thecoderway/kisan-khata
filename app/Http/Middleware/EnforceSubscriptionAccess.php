@@ -3,10 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\Subscription;
+use App\Models\User;
 use App\Tenancy\CurrentShop;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnforceSubscriptionAccess
@@ -19,44 +19,43 @@ class EnforceSubscriptionAccess
             return $next($request);
         }
 
-        if ($request->isMethodSafe()) {
-            return $next($request);
-        }
-
         $shop = $this->currentShop->require();
         $subscription = $shop->subscriptions()
             ->latest('starts_at')
             ->latest('id')
             ->first();
 
-        // Shops created before subscription rollout may not have a subscription
-        // record yet. Do not lock their existing workflows until a deliberate
-        // legacy-shop entitlement/backfill policy is introduced.
-        if ($subscription !== null && $this->allowsWrites($subscription, $shop->timezone ?: config('app.timezone')) === false) {
-            abort(403, 'आपकी सदस्यता की grace अवधि समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए सदस्यता renew करें।');
+        // Existing shops without a subscription retain the rollout compatibility policy.
+        if ($subscription === null) {
+            return $next($request);
         }
 
-        return $next($request);
-    }
+        $timezone = $shop->timezone ?: config('app.timezone');
+        $validStatus = in_array($subscription->status, [
+            Subscription::STATUS_TRIAL,
+            Subscription::STATUS_ACTIVE,
+        ], true);
+        $notExpired = $subscription->ends_at !== null
+            && $subscription->ends_at->greaterThan(now($timezone)->utc());
 
-    private function allowsWrites(Subscription $subscription, string $timezone): bool
-    {
-        if (in_array($subscription->status, [Subscription::STATUS_TRIAL, Subscription::STATUS_ACTIVE], true) === false) {
-            return false;
+        if ($validStatus && $notExpired) {
+            return $next($request);
         }
 
-        $graceEndsAt = $subscription->grace_ends_at;
-
-        if ($graceEndsAt === null) {
-            $baseExpiry = $subscription->trial_ends_at ?: $subscription->ends_at;
-
-            if ($baseExpiry === null) {
-                return false;
-            }
-
-            $graceEndsAt = Carbon::parse($baseExpiry)->addDays((int) config('subscriptions.grace_period_days', 3));
+        if (
+            $request->user()?->role === User::ROLE_OWNER
+            && ! $request->is('api/*')
+            && ! $request->routeIs('subscription.index', 'subscription.payments.qr', 'logout')
+            && ! $request->isMethod('POST')
+        ) {
+            return redirect()->route('subscription.index')
+                ->with('status', 'आपकी सदस्यता समाप्त हो गई है। नया प्लान चुनकर भुगतान जमा करें।');
         }
 
-        return $graceEndsAt->greaterThan(now($timezone));
+        if ($request->isMethodSafe()) {
+            return $next($request);
+        }
+
+        abort(403, 'आपकी सदस्यता समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए Owner से संपर्क करें।');
     }
 }
