@@ -25,21 +25,20 @@
                 </form>
                 <div class="admin-table-wrap">
                     <table class="table table-vcenter admin-table">
-                        <thead><tr><th>प्लान</th><th>मासिक शुल्क</th><th>वार्षिक शुल्क</th><th>Trial अवधि</th><th>दुकानें</th><th>स्थिति</th><th>क्रम</th><th>कार्य</th></tr></thead>
+                        <thead><tr><th>प्लान</th><th>मासिक शुल्क</th><th>वार्षिक शुल्क</th><th>दुकानें</th><th>स्थिति</th><th>क्रम</th><th>कार्य</th></tr></thead>
                         <tbody>
                         @forelse ($plans as $plan)
                             <tr>
                                 <td><strong>{{ $plan->name }}</strong><div class="admin-subtle">{{ $plan->slug }}</div></td>
                                 <td>{{ $plan->monthly_price !== null ? '₹'.number_format((float) $plan->monthly_price, 2) : 'निर्धारित नहीं' }}</td>
                                 <td>{{ $plan->annual_price !== null ? '₹'.number_format((float) $plan->annual_price, 2) : 'निर्धारित नहीं' }}</td>
-                                <td>{{ $plan->trial_duration_months ? $plan->trial_duration_months.' महीने' : 'डिफ़ॉल्ट / लागू नहीं' }}</td>
                                 <td>{{ number_format($plan->subscriptions_count) }}</td>
                                 <td><span class="admin-pill {{ $plan->is_active ? 'active' : '' }}">{{ $plan->is_active ? 'सक्रिय' : 'निष्क्रिय' }}</span></td>
                                 <td>{{ $plan->sort_order }}</td>
                                 <td><div class="d-flex flex-wrap gap-2"><a class="btn admin-button admin-button-secondary btn-sm" href="{{ route('admin.subscription-plans.edit', $plan) }}">संपादित करें</a><form method="POST" action="{{ route('admin.subscription-plans.toggle-active', $plan) }}">@csrf @method('PATCH')<button class="btn admin-button admin-button-secondary btn-sm" type="submit" @disabled($plan->slug === 'free-trial' && $plan->is_active)> {{ $plan->is_active ? 'निष्क्रिय करें' : 'सक्रिय करें' }} </button></form></div></td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="admin-empty">कोई प्लान नहीं मिला।</td></tr>
+                            <tr><td colspan="7" class="admin-empty">कोई प्लान नहीं मिला।</td></tr>
                         @endforelse
                         </tbody>
                     </table>
