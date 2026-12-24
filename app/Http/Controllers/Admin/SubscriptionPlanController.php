@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\PlatformSubscriptionSetting;
 use App\Models\SubscriptionPlan;
 use App\Support\PlatformAdminAudit;
 use Illuminate\Database\Eloquent\Builder;
@@ -77,6 +78,13 @@ class SubscriptionPlanController
 
         DB::transaction(function () use ($subscriptionPlan, $data): void {
             $plan = SubscriptionPlan::query()->lockForUpdate()->findOrFail($subscriptionPlan->getKey());
+
+            if (! $data['is_active'] && PlatformSubscriptionSetting::query()->where('default_subscription_plan_id', $plan->getKey())->exists()) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'पहले किसी दूसरे सक्रिय प्लान को Default Plan चुनें, फिर इस प्लान को निष्क्रिय करें।',
+                ]);
+            }
+
             $plan->fill($this->castJsonFields($data));
             $plan->save();
         });
@@ -95,9 +103,9 @@ class SubscriptionPlanController
             $plan = SubscriptionPlan::query()->lockForUpdate()->findOrFail($subscriptionPlan->getKey());
             $nextState = ! $plan->is_active;
 
-            if (! $nextState && $plan->slug === 'free-trial') {
+            if (! $nextState && PlatformSubscriptionSetting::query()->where('default_subscription_plan_id', $plan->getKey())->exists()) {
                 throw ValidationException::withMessages([
-                    'plan' => 'Free Trial plan active रहना जरूरी है क्योंकि नए दुकानदारों का trial इसी से शुरू होता है।',
+                    'plan' => 'पहले किसी दूसरे सक्रिय प्लान को Default Plan चुनें, फिर इस प्लान को निष्क्रिय करें।',
                 ]);
             }
 
@@ -124,7 +132,6 @@ class SubscriptionPlanController
             'description' => ['nullable', 'string', 'max:2000'],
             'monthly_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'annual_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
-            'trial_duration_months' => ['nullable', 'integer', 'min:1', 'max:36'],
             'limits_json' => ['nullable', 'string', 'max:10000'],
             'features_json' => ['nullable', 'string', 'max:10000'],
             'is_active' => ['required', 'boolean'],

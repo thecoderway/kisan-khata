@@ -2,24 +2,18 @@
 
 namespace App\Modules\Subscriptions\Application;
 
+use App\Models\PlatformSubscriptionSetting;
 use App\Models\Shop;
 use App\Models\Subscription;
-use App\Models\SubscriptionPlan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
 
 class StartShopTrial
 {
     public function for(Shop $shop): Subscription
     {
-        $gracePeriodDays = (int) config('subscriptions.grace_period_days', 3);
-
-        if ($gracePeriodDays < 0) {
-            throw new InvalidArgumentException('Subscription grace period configuration is invalid.');
-        }
-
-        return DB::transaction(function () use ($shop, $gracePeriodDays): Subscription {
+        return DB::transaction(function () use ($shop): Subscription {
             $lockedShop = Shop::query()->whereKey($shop->getKey())->lockForUpdate()->firstOrFail();
 
             $existingSubscription = Subscription::query()
@@ -31,29 +25,43 @@ class StartShopTrial
                 return $existingSubscription;
             }
 
-            $plan = SubscriptionPlan::query()
-                ->where('slug', 'free-trial')
-                ->where('is_active', true)
-                ->firstOrFail();
+            $settings = PlatformSubscriptionSetting::query()->with('defaultPlan')->first();
+            $plan = $settings?->defaultPlan;
 
-            $durationMonths = (int) ($plan->trial_duration_months ?? config('subscriptions.trial_duration_months', 3));
-
-            if ($durationMonths < 1) {
-                throw new InvalidArgumentException('Subscription trial duration must be at least one month.');
+            if (! $plan || ! $plan->is_active) {
+                throw ValidationException::withMessages([
+                    'subscription' => 'नया खाता बनाने से पहले Super Admin को एक सक्रिय Default Plan चुनना होगा।',
+                ]);
             }
 
-            $startsAt = Carbon::now($lockedShop->timezone ?: config('app.timezone'));
-            $trialEndsAt = $startsAt->copy()->addMonthsNoOverflow($durationMonths);
+            $timezone = $lockedShop->timezone ?: config('app.timezone');
+            $startsAt = Carbon::now($timezone);
+            $alreadyUsedTrial = $lockedShop->free_trial_started_at !== null;
+            $duration = (int) ($settings->trial_duration_value ?? 0);
+            $unit = $settings->trial_duration_unit ?? 'months';
+
+            $trialEndsAt = $startsAt->copy();
+
+            if (! $alreadyUsedTrial && $duration > 0) {
+                $trialEndsAt = $unit === 'days'
+                    ? $trialEndsAt->addDays($duration)
+                    : $trialEndsAt->addMonthsNoOverflow($duration);
+            }
+
+            $hasTrial = ! $alreadyUsedTrial && $duration > 0;
+
+            if ($hasTrial) {
+                $lockedShop->forceFill(['free_trial_started_at' => $startsAt->copy()->utc()])->save();
+            }
 
             return Subscription::query()->create([
                 'shop_id' => $lockedShop->getKey(),
                 'subscription_plan_id' => $plan->getKey(),
                 'billing_interval' => Subscription::BILLING_INTERVAL_TRIAL,
-                'status' => Subscription::STATUS_TRIAL,
+                'status' => $hasTrial ? Subscription::STATUS_TRIAL : Subscription::STATUS_EXPIRED,
                 'starts_at' => $startsAt->copy()->utc(),
                 'ends_at' => $trialEndsAt->copy()->utc(),
                 'trial_ends_at' => $trialEndsAt->copy()->utc(),
-                'grace_ends_at' => $trialEndsAt->copy()->addDays($gracePeriodDays)->utc(),
             ]);
         });
     }

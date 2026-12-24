@@ -29,7 +29,11 @@ class EmailVerificationController
             event(new Verified($request->user()));
         }
 
-        return redirect()->intended(route('dashboard'))
+        $destination = $request->user()->shop?->subscriptions()->latest('id')->first()?->status === 'expired'
+            ? route('subscription.index')
+            : route('dashboard');
+
+        return redirect($destination)
             ->with('status', 'आपका ईमेल पता सफलतापूर्वक सत्यापित हो गया है।');
     }
 

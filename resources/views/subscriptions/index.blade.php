@@ -43,9 +43,6 @@
                     @if ($subscription->ends_at)
                         <div class="col-12 col-sm-6 col-lg-4"><div class="rounded border p-3 h-100"><div class="text-secondary small">प्लान समाप्ति</div><strong>{{ $subscription->ends_at->format('d-m-Y') }}</strong></div></div>
                     @endif
-                    @if ($subscription->grace_ends_at)
-                        <div class="col-12 col-sm-6 col-lg-4"><div class="rounded border p-3 h-100"><div class="text-secondary small">Grace period समाप्ति</div><strong>{{ $subscription->grace_ends_at->format('d-m-Y') }}</strong></div></div>
-                    @endif
                 </div>
             @else
                 <div class="empty-state py-4"><i class="ti ti-calendar-off"></i><h3>अभी कोई सब्सक्रिप्शन जानकारी उपलब्ध नहीं है</h3><p>आपकी दुकान के लिए सब्सक्रिप्शन रिकॉर्ड नहीं मिला। सहायता के लिए संपर्क करें।</p></div>

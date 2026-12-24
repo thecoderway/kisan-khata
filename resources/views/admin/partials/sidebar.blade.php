@@ -4,6 +4,7 @@
     <nav class="admin-navigation" aria-label="Admin navigation">
         <a href="{{ route('admin.shops.index') }}" class="{{ request()->routeIs('admin.shops.*') ? 'active' : '' }}"><i class="ti ti-building-store"></i><span>दुकानों की सूची</span></a>
         <a href="{{ route('admin.subscription-plans.index') }}" class="{{ request()->routeIs('admin.subscription-plans.*') ? 'active' : '' }}"><i class="ti ti-packages"></i><span>सब्सक्रिप्शन प्लान</span></a>
+        <a href="{{ route('admin.subscription-settings.edit') }}" class="{{ request()->routeIs('admin.subscription-settings.*') ? 'active' : '' }}"><i class="ti ti-settings"></i><span>Subscription Settings</span></a>
         <a href="{{ route('admin.payment-settings.edit') }}" class="{{ request()->routeIs('admin.payment-settings.*') ? 'active' : '' }}"><i class="ti ti-credit-card"></i><span>UPI सेटिंग</span></a>
         <a href="{{ route('admin.subscription-payments.index') }}" class="{{ request()->routeIs('admin.subscription-payments.*') ? 'active' : '' }}"><i class="ti ti-receipt"></i><span>UPI भुगतान</span></a>
     </nav>

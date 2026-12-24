@@ -107,7 +107,7 @@ class SubscriptionExpiryEnforcementTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('customers.store'), [])
-            ->assertForbidden();
+            ->assertRedirect(route('subscription.index'));
 
         $this->assertDatabaseCount('customers', 0);
         $this->assertDatabaseCount('subscriptions', 1);
@@ -244,7 +244,7 @@ class SubscriptionExpiryEnforcementTest extends TestCase
             ->assertOk();
 
         $this->post(route('customers.store'), [])
-            ->assertForbidden();
+            ->assertRedirect(route('subscription.index'));
     }
 
     public function test_expiry_command_marks_grace_expired_subscriptions_without_deleting_them_and_is_idempotent(): void

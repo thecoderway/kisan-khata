@@ -210,7 +210,7 @@ class SubscriptionManualPaymentTest extends TestCase
         $this->assertSame(now()->toDateTimeString(), $paid->starts_at->toDateTimeString());
         $this->assertSame(now()->addMonthNoOverflow()->toDateTimeString(), $paid->ends_at->toDateTimeString());
         $this->assertSame($paidPlan->getKey(), $paid->subscription_plan_id);
-        $this->assertSame(now()->addMonthNoOverflow()->addDays(3)->toDateTimeString(), $paid->grace_ends_at->toDateTimeString());
+        $this->assertNull($paid->grace_ends_at);
     }
 
     public function test_super_admin_approval_activates_subscription_once_and_audits_it(): void
