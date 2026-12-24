@@ -452,9 +452,11 @@ if (root) {
     }
     function activateStockSection(section) {
         const button = root.querySelector('[data-stock-section="'+section+'"]');
-        if (!button) return;
-        const group = button.dataset.stockGroupItem;
-        lastSectionByGroup[group] = section;
+        const group = button?.dataset.stockGroupItem || 'other';
+        if (!button && !['suppliers', 'settings'].includes(section)) return;
+        if (button) {
+            lastSectionByGroup[group] = section;
+        }
         root.querySelectorAll('[data-stock-section]').forEach(item => {
             const active = item === button;
             item.classList.toggle('btn-primary', active);
