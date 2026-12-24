@@ -39,7 +39,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        $defaultPlanId = DB::table('subscription_plans')
+        DB::table('shops')\n            ->whereNull('free_trial_started_at')\n            ->update(['free_trial_started_at' => DB::raw('created_at')]);\n\n        $defaultPlanId = DB::table('subscription_plans')
             ->where('slug', 'free-trial')
             ->where('is_active', true)
             ->value('id');
