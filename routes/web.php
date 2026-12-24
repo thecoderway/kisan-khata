@@ -41,7 +41,7 @@ Route::prefix('admin')->name('admin.')->middleware(PlatformAdminSecurityHeaders:
     Route::middleware(['auth:admin', 'platform-owner', EnsurePlatformAdminSession::class])->group(function (): void {
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
         Route::get('/shops/{shop}', [AdminShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
-        Route::resource('subscription-plans', SubscriptionPlanController::class)->except(['show', 'destroy']);
+        Route::resource('subscription-plans', SubscriptionPlanController::class)->except(['show', 'destroy']);\n        Route::get('/subscription-settings', [PlatformSubscriptionSettingController::class, 'edit'])->name('subscription-settings.edit');\n        Route::put('/subscription-settings', [PlatformSubscriptionSettingController::class, 'update'])->name('subscription-settings.update');
         Route::patch('/subscription-plans/{subscription_plan}/toggle-active', [SubscriptionPlanController::class, 'toggleActive'])->name('subscription-plans.toggle-active');
         Route::get('/payment-settings', [PlatformPaymentSettingController::class, 'edit'])->name('payment-settings.edit');
         Route::put('/payment-settings', [PlatformPaymentSettingController::class, 'update'])->name('payment-settings.update');
