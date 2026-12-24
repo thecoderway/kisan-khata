@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\SubscriptionPlan;
+use App\\Models\\PlatformSubscriptionSetting;\nuse App\\Models\\SubscriptionPlan;
 use App\Support\PlatformAdminAudit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -75,11 +75,7 @@ class SubscriptionPlanController
             ->values()
             ->all();
 
-        DB::transaction(function () use ($subscriptionPlan, $data): void {
-            $plan = SubscriptionPlan::query()->lockForUpdate()->findOrFail($subscriptionPlan->getKey());
-            $plan->fill($this->castJsonFields($data));
-            $plan->save();
-        });
+        DB::transaction(function () use ($subscriptionPlan, $data): void {\n            $plan = SubscriptionPlan::query()->lockForUpdate()->findOrFail($subscriptionPlan->getKey());\n\n            if (! $data['is_active'] && PlatformSubscriptionSetting::query()->where('default_subscription_plan_id', $plan->getKey())->exists()) {\n                throw ValidationException::withMessages([\n                    'is_active' => 'पहले किसी दूसरे सक्रिय प्लान को Default Plan चुनें, फिर इस प्लान को निष्क्रिय करें।',\n                ]);\n            }\n\n            $plan->fill($this->castJsonFields($data));\n            $plan->save();\n        });
 
         PlatformAdminAudit::record($request, 'subscription_plan.updated', $request->user('admin')?->getKey(), [
             'plan_id' => $subscriptionPlan->getKey(),
@@ -95,11 +91,7 @@ class SubscriptionPlanController
             $plan = SubscriptionPlan::query()->lockForUpdate()->findOrFail($subscriptionPlan->getKey());
             $nextState = ! $plan->is_active;
 
-            if (! $nextState && $plan->slug === 'free-trial') {
-                throw ValidationException::withMessages([
-                    'plan' => 'Free Trial plan active रहना जरूरी है क्योंकि नए दुकानदारों का trial इसी से शुरू होता है।',
-                ]);
-            }
+            if (! $nextState && PlatformSubscriptionSetting::query()->where('default_subscription_plan_id', $plan->getKey())->exists()) {\n                throw ValidationException::withMessages([\n                    'plan' => 'पहले किसी दूसरे सक्रिय प्लान को Default Plan चुनें, फिर इस प्लान को निष्क्रिय करें।',\n                ]);\n            }
 
             $plan->forceFill(['is_active' => $nextState])->save();
 
