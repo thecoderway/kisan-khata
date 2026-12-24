@@ -57,6 +57,18 @@ Alpine.data('actionDrawer', () => ({
     },
 
     open(options = {}) {
+        // Re-opening an already visible drawer must not overwrite the original
+        // page state. Inventory barcode management refreshes this drawer after
+        // each successful add/remove while intentionally keeping it open.
+        if (this.isOpen) {
+            this.title = options.title || this.title;
+            this.subtitle = options.subtitle || this.subtitle;
+            this.submitLabel = options.submitLabel || this.submitLabel;
+            this.$refs.panel?.querySelector('[data-drawer-submit-label]')?.replaceChildren(document.createTextNode(this.submitLabel));
+            if (options.width) this.width = options.width === 'wide' ? 'wide' : 'default';
+            return;
+        }
+
         this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         this.title = options.title || '';
         this.subtitle = options.subtitle || '';
@@ -64,10 +76,10 @@ Alpine.data('actionDrawer', () => ({
         this.$refs.panel?.querySelector('[data-drawer-submit-label]')?.replaceChildren(document.createTextNode(this.submitLabel));
         this.width = options.width === 'wide' ? 'wide' : 'default';
         this.previousBodyOverflow = document.body.style.overflow;
-        this.isOpen = true;
-        document.body.style.overflow = 'hidden';
         this.previousInertStates = Array.from(document.querySelectorAll('.app-main, .app-sidebar')).map((element) => ({ element, inert: element.inert }));
         this.previousInertStates.forEach(({ element }) => { element.inert = true; });
+        this.isOpen = true;
+        document.body.style.overflow = 'hidden';
 
         this.$nextTick(() => {
             const errorSummary = this.$refs.body?.querySelector('[data-drawer-error-summary]');
