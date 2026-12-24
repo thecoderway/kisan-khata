@@ -1,19 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'स्टॉक प्रबंधन')
-@section('page-title', 'स्टॉक प्रबंधन')
+@php
+    $standaloneStockSection = request('section');
+    $standaloneStockSection = in_array($standaloneStockSection, ['suppliers', 'settings'], true) ? $standaloneStockSection : null;
+    $stockPageTitle = match ($standaloneStockSection) {
+        'suppliers' => 'सप्लायर',
+        'settings' => 'स्टॉक सेटिंग',
+        default => 'स्टॉक प्रबंधन',
+    };
+@endphp
+
+@section('title', $stockPageTitle)
+@section('page-title', $stockPageTitle)
 
 @section('content')
 <div data-inventory-stock data-can-manage="{{ auth()->user()->can('create', App\Modules\Inventory\Domain\Models\Product::class) ? '1' : '0' }}">
     <div class="page-heading">
         <div>
             <span class="eyebrow">INVENTORY · STOCK CONTROL</span>
-            <h1>स्टॉक प्रबंधन</h1>
-            <p>अपनी दुकान के माल को देखें, दर्ज करें और उसका हिसाब मिलाएँ।</p>
+            <h1>{{ $stockPageTitle }}</h1>
+            @if ($standaloneStockSection === 'suppliers')
+                <p>अपनी दुकान के सप्लायर की सूची और जानकारी प्रबंधित करें।</p>
+            @elseif ($standaloneStockSection === 'settings')
+                <p>स्टॉक चेतावनी और खरीद पर GST की डिफ़ॉल्ट सेटिंग तय करें।</p>
+            @else
+                <p>अपनी दुकान के माल को देखें, दर्ज करें और उसका हिसाब मिलाएँ।</p>
+                <a href="{{ route('inventory.products') }}" class="btn btn-outline-secondary"><i class="ti ti-package me-1"></i> उत्पाद</a>
+            @endif
         </div>
-        <a href="{{ route('inventory.products') }}" class="btn btn-outline-secondary"><i class="ti ti-package me-1"></i> उत्पाद</a>
     </div>
 
+    @unless ($standaloneStockSection)
     <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन">
         <button class="btn btn-outline-primary inventory-stock-change" type="button" data-stock-change aria-expanded="false" aria-controls="stock-task-chooser">
             <i class="ti ti-switch-horizontal me-1" aria-hidden="true"></i> दूसरा काम चुनें
@@ -39,16 +56,23 @@
         </div>
         </div>
     </nav>
+    @endunless
+
+    @unless ($standaloneStockSection)
     <div class="inventory-stock-breadcrumb mb-3" data-stock-breadcrumb aria-live="polite">
         <span>स्टॉक प्रबंधन</span><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>माल देखें</strong><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>उपलब्ध माल</strong>
     </div>
+    @endunless
 
     <div id="stock-feedback" class="mb-3" role="status" aria-live="polite"></div>
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="alerts">
         <div class="content-card-header"><div><h2 class="h3 mb-1">चेतावनियाँ</h2><p class="text-secondary mb-0 small">कम स्टॉक और समाप्ति के करीब पहुँच रहे उत्पाद यहाँ देखें।</p></div></div>
         <div class="p-3" data-stock-alerts></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="purchases">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">खरीद को स्टॉक में दर्ज करने पर ही उपलब्ध मात्रा बढ़ेगी।</p></div>
@@ -59,7 +83,9 @@
         <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="adjustments">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div><h2 class="h3 mb-0">स्टॉक में मात्रा सुधार</h2><p class="text-secondary mb-0 small">भौतिक स्टॉक मिलान के लिए मात्रा बढ़ाएँ या घटाएँ। हर बदलाव का कारण दर्ज होगा।</p></div>
@@ -72,7 +98,9 @@
         </div>
         <div class="table-responsive" data-stock-adjustments></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="write-offs">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div><h2 class="h3 mb-0">खराब / समाप्त माल का रिकॉर्ड</h2><p class="text-secondary mb-0 small">खराब या समाप्त माल को चुने हुए बैच से अलग दर्ज करें। स्टॉक में दर्ज करने पर उपलब्ध मात्रा घटेगी।</p></div>
@@ -85,7 +113,9 @@
         </div>
         <div class="table-responsive" data-stock-write-offs></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="opening">
         <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div><h2 class="h3 mb-0">शुरुआती स्टॉक का रिकॉर्ड</h2><p class="text-secondary mb-0 small">हर उत्पाद के बैच का शुरुआती स्टॉक केवल एक बार दर्ज करें।</p></div>
@@ -96,7 +126,9 @@
         <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
+    @endunless
 
+    @if (!$standaloneStockSection || $standaloneStockSection === 'suppliers')
     <section class="content-card d-none" data-stock-panel="suppliers">
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">सप्लायर</h2><p class="text-secondary mb-0 small">खरीद में वैकल्पिक सप्लायर का रिकॉर्ड रखें।</p></div>
@@ -107,7 +139,9 @@
         <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><input class="form-control" style="max-width:320px" type="search" placeholder="सप्लायर खोजें" data-supplier-search><select class="form-select" style="max-width:180px" data-supplier-status><option value="active">सक्रिय</option><option value="inactive">निष्क्रिय</option><option value="all">सभी</option></select></div>
         <div class="table-responsive" data-stock-suppliers></div>
     </section>
+    @endif
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="supplier-returns">
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">सप्लायर वापसी रजिस्टर</h2><p class="text-secondary mb-0 small">पोस्ट की गई Purchase के मूल बैच से ही माल वापस करें।</p></div>
@@ -120,7 +154,9 @@
         </div>
         <div class="table-responsive" data-supplier-return-table></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card" data-stock-panel="batches">
         <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
         <div class="inventory-stock-filters p-3" data-stock-filter-content>
@@ -148,13 +184,17 @@
         <div class="p-3 pb-0" data-product-stock-summary></div>
         <div class="table-responsive" data-stock-batches></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="movements">
         <div class="content-card-header"><h2 class="h3 mb-0">अपरिवर्तनीय स्टॉक हिसाब</h2></div>
         <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"></div>
         <div class="table-responsive" data-stock-movements></div>
     </section>
+    @endunless
 
+    @unless ($standaloneStockSection)
     <section class="content-card d-none" data-stock-panel="reconciliation">
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">स्टॉक मिलान</h2><p class="small text-secondary mb-0">स्टॉक हिसाब और उपलब्ध मात्रा का मिलान करें।</p></div>
@@ -162,7 +202,9 @@
         <div class="p-3" data-stock-filter-content><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
         <div class="p-3" data-stock-reconciliation></div>
     </section>
+    @endunless
 
+    @if (!$standaloneStockSection || $standaloneStockSection === 'settings')
     <section class="content-card d-none" data-stock-panel="settings">
         <div class="content-card-header"><div><h2 class="h3 mb-1">इन्वेंटरी सेटिंग</h2><p class="text-secondary mb-0 small">यहाँ तय करें कि आपकी दुकान में स्टॉक की चेतावनी और GST का डिफ़ॉल्ट व्यवहार क्या रहेगा।</p></div></div>
         <form class="inventory-settings-form p-3" data-stock-settings>
@@ -189,6 +231,7 @@
             <div class="inventory-settings-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy me-1"></i> सेटिंग सेव करें</button></div>
         </form>
     </section>
+    @endif
 </div>
 @endsection
 
