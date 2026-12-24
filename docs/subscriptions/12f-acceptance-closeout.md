@@ -29,7 +29,7 @@ The Product Owner confirmed that the subscription system is working correctly an
 - PR #179: global trial duration, one-time trial tracking and no-grace-period rules.
 - PR #180: subscription-plan form Blade parse correction.
 - PR #181: subscription-plan form layout and visible Save/Cancel actions.
-- The Product Owner confirmed the plan form actions are now visible and the subscription workflow is working correctly.
+- The Product Owner confirmed the plan form actions are now visible and the subscription workflow is working correctly. The implementation PRs had successful CI runs; the documentation-only closeout PR's CI is tracked separately.
 - The Product Owner reported the overall subscription feature as working correctly and explicitly requested completion marking on 2026-12-24.
 
 Earlier Phase 12A–12D specifications document the foundation, plan management, owner UI and manual UPI workflow.
