@@ -875,5 +875,11 @@ if (root) {
         catch(error) { notify(error.message,true); }
     });
 
-    refresh('batches');
+    const requestedSection = new URLSearchParams(window.location.search).get('section');
+    const allowedDirectSections = ['suppliers', 'settings'];
+    if (requestedSection && allowedDirectSections.includes(requestedSection) && root.querySelector('[data-stock-panel="'+requestedSection+'"]')) {
+        activateStockSection(requestedSection);
+    } else {
+        refresh('batches');
+    }
 }
