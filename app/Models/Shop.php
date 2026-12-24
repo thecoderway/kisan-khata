@@ -34,6 +34,13 @@ class Shop extends Model
         'pincode', 'logo_path', 'timezone', 'preferred_language',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'free_trial_started_at' => 'datetime',
+        ];
+    }
+
     /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {
