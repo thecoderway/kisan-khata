@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Presentation\Controllers;
 
+use App\Models\PlatformSubscriptionSetting;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Subscriptions\Application\StartShopTrial;
@@ -16,7 +17,18 @@ class RegisteredShopController
 {
     public function create(): View
     {
-        return view('auth.register');
+        $settings = PlatformSubscriptionSetting::query()->with('defaultPlan')->first();
+        $defaultPlan = $settings?->defaultPlan;
+
+        if (! $defaultPlan?->is_active) {
+            $defaultPlan = null;
+        }
+
+        return view('auth.register', [
+            'defaultPlan' => $defaultPlan,
+            'trialDurationValue' => (int) ($settings?->trial_duration_value ?? 0),
+            'trialDurationUnit' => $settings?->trial_duration_unit ?? 'months',
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
