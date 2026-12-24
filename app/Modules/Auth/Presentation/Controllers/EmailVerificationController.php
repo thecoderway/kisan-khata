@@ -33,7 +33,7 @@ class EmailVerificationController
             ? route('subscription.index')
             : route('dashboard');
 
-        return redirect()->intended($destination)
+        return redirect($destination)
             ->with('status', 'आपका ईमेल पता सफलतापूर्वक सत्यापित हो गया है।');
     }
 
