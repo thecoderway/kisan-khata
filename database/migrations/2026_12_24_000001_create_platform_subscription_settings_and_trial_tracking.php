@@ -29,9 +29,10 @@ return new class extends Migration
 
         Schema::create('platform_subscription_settings', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('default_subscription_plan_id')
-                ->nullable()
-                ->constrained('subscription_plans')
+            $table->unsignedBigInteger('default_subscription_plan_id')->nullable();
+            $table->foreign('default_subscription_plan_id', 'ps_settings_default_plan_fk')
+                ->references('id')
+                ->on('subscription_plans')
                 ->restrictOnDelete();
             $table->string('trial_duration_unit', 10)->default('months');
             $table->unsignedSmallInteger('trial_duration_value')->default(3);
