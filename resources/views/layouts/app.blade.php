@@ -44,6 +44,9 @@
             <a href="{{ route('inventory.stock') }}" class="{{ request()->routeIs('inventory.stock') ? 'active' : '' }}">
                 <i class="ti ti-box-seam"></i><span>स्टॉक प्रबंधन</span>
             </a>
+            <a href="{{ route('inventory.stock', ['section' => 'suppliers']) }}" class="{{ request()->routeIs('inventory.stock') && request('section') === 'suppliers' ? 'active' : '' }}">
+                <i class="ti ti-truck"></i><span>सप्लायर</span>
+            </a>
             <a href="{{ route('inventory.reports') }}" class="{{ request()->routeIs('inventory.reports') ? 'active' : '' }}">
                 <i class="ti ti-chart-bar"></i><span>इन्वेंटरी रिपोर्ट</span>
             </a>
@@ -90,6 +93,11 @@
                             <a href="{{ route('inventory.units') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.units') ? 'active' : '' }}">
                                 <i class="ti ti-scale"></i><span>इकाइयाँ</span>
                             </a>
+                            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
+                                <a href="{{ route('inventory.stock', ['section' => 'settings']) }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.stock') && request('section') === 'settings' ? 'active' : '' }}">
+                                    <i class="ti ti-box-seam"></i><span>स्टॉक सेटिंग</span>
+                                </a>
+                            @endcan
                         </div>
                     @endif
                 </div>
