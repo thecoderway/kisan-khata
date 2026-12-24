@@ -655,46 +655,37 @@ It must not be repeatedly posted by an ordinary daily/monthly background interes
 
 ## 15. Phase 12 — Subscription System
 
-### Objectives
+**Status: COMPLETE / PRODUCT OWNER ACCEPTED — 2026-12-24.** Implementation, CI validation and manual browser acceptance are complete for the approved initial subscription model. Detailed acceptance evidence: [Phase 12 closeout](subscriptions/12f-acceptance-closeout.md).
 
-- Subscription plans.
-- Shop-level subscription.
-- Free Trial.
-- Basic, Standard and Premium plans.
-- Monthly billing.
-- Annual billing.
-- Renewal.
-- Expiry.
-- Three-day grace period.
-- Read-only access.
-- Subscription history.
+### Delivered scope
 
-### Approved rules
+- Shop-level subscription plans and Super Admin plan management.
+- Owner subscription page and active-plan visibility.
+- Global trial duration setting (Days / Months / 0); one free trial per shop.
+- Default active plan selection at registration; Premium is the currently selected default.
+- Manual UPI payment submission by shop owner (UTR/reference and private screenshot), followed by Super Admin review, approval or rejection. No payment gateway is integrated.
+- Monthly and annual paid subscriptions, renewal and subscription history.
+- Exact expiry enforcement with **no grace period** for trial or paid subscriptions.
+- Expired shops become read-only; existing data and supported exports remain accessible, and owners can log out.
+- Web/API write restrictions, staff/manager access boundaries, auditability and automated regression coverage.
 
-- Subscription belongs to the shop, not individual users.
-- All users of a shop share subscription status.
-- Free Trial duration is configurable, initially three months.
-- After expiry and three-day grace period, the shop becomes read-only.
-- Owner retains access to data exports after expiry.
+### Approved operational configuration at acceptance
 
-### Deliverables
+- Premium: active and default; ₹299 monthly / ₹2,999 annual.
+- Standard and Free Trial catalogue plans: inactive.
+- Global free-trial duration: 3 months.
+- Zero-day trial setting means no trial access and does not consume the shop's one-time trial eligibility.
+- Trial and paid subscription expiry are exact; no additional grace days.
+- Manual UPI verification is the initial payment workflow. Live payment-gateway integration and production payment operations are excluded.
 
-- Subscription models.
-- Plan configuration.
-- Subscription services.
-- Subscription enforcement middleware or equivalent.
-- Subscription UI.
-- Billing integration after provider selection.
-- Subscription tests.
+### Acceptance evidence
 
-### Acceptance criteria
-
-- Shop subscription status is enforced correctly.
-- One shop's subscription status does not affect another.
-- Expiry and grace period work.
-- Read-only restrictions cannot be bypassed through API.
-- Owner can export data after expiry.
-- Subscription changes are auditable.
+- Subscription foundation, plan management, owner UI, manual UPI workflow and expiry enforcement merged into `main`.
+- Expiry/read-only/export/logout acceptance tests added and CI-verified (PR #178).
+- Global trial duration and no-grace rules delivered (PR #179).
+- Subscription plan form rendering/layout corrections delivered (PRs #180 and #181).
+- Product Owner reports the complete subscription workflow is working correctly and explicitly accepts it on 2026-12-24.
+- This acceptance does not claim production deployment, live payment-gateway integration, or completion of Phase 14 Production Readiness.
 
 ## 16. Phase 13 — API Finalization and Android Readiness
 
