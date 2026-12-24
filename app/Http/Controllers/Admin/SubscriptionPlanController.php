@@ -132,7 +132,6 @@ class SubscriptionPlanController
             'description' => ['nullable', 'string', 'max:2000'],
             'monthly_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'annual_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
-            'trial_duration_months' => ['nullable', 'integer', 'min:1', 'max:36'],
             'limits_json' => ['nullable', 'string', 'max:10000'],
             'features_json' => ['nullable', 'string', 'max:10000'],
             'is_active' => ['required', 'boolean'],
