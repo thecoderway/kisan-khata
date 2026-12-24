@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-20  
-**Status Snapshot Base:** `main` at `fd31327187a54c595e3dc19bfec3b473a8c9ddf4` (PR #160; latest verified local sync on 2026-12-20).  
+**Last Updated:** 2026-12-24  
+**Status Snapshot Base:** `main` at `3fca9e71a3485bf2c308096dc680384cf016d07b` (PR #181; subscription form layout fix).  
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** The delivered financial phases and Inventory Phases 1–5 and 7 are accepted for their documented scopes; Inventory Phase 6 remains in progress pending consolidated posting/history and Inventory–Financial regression acceptance. The application-wide mobile-first UX initiative has been merged and manually accepted by the Product Owner across Inventory, Customer, Sales, Payment, Ledger, Financial and Staff workflows (evidence: `docs/ui/08-mobile-first-acceptance-closeout.md`). The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. No production deployment or release is claimed.
+**Project Status:** Phase 12 Subscription System is implemented, CI-verified and manually accepted by the Product Owner on 2026-12-24; the delivered financial phases and Inventory Phases 1–5 and 7 are accepted for their documented scopes; Inventory Phase 6 remains in progress pending consolidated posting/history and Inventory–Financial regression acceptance. The application-wide mobile-first UX initiative has been merged and manually accepted by the Product Owner across Inventory, Customer, Sales, Payment, Ledger, Financial and Staff workflows (evidence: `docs/ui/08-mobile-first-acceptance-closeout.md`). The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -75,7 +75,7 @@ The initial Docker/modular-monolith foundation and initial shop identity/authent
 | Phase 9 | Interest Engine | **COMPLETE / ACCEPTED — 2026-11-27.** PR #73 merged as `6a9146c496b82143a7813683ed32a178eb60efb3`; exact-head CI passed. Product Owner confirmed UI, calculation breakdown, filters and pagination. Browser before/after DB comparison was not independently performed; automated read-only regression tests passed. |
 | Phase 10 | Crop-Season Settlement | **DEFERRED TO FUTURE RELEASE — NOT STARTED.** Product Owner explicitly deferred this phase on 2026-11-27. Do not schedule or resume without explicit reactivation. |
 | Phase 11 | Reports, Printing and Exports | **Historically COMPLETE / ACCEPTED — 2026-11-28; Report Centre subsequently retired.** Batches 11A–11E were merged and accepted (PRs #76–#80; exact-head CI and Product Owner browser/reconciliation/security acceptance are recorded in the historical delivery section). On 2026-12-03, the Financial Report Centre was removed in commit `b92db45` (PR #113). Sales and Payment Registers remain active and have their own summaries plus filtered print/CSV actions (PR #112); do not describe the retired Report Centre or its report pages as currently available. No production release implied. |
-| Phase 12 | Subscription System | Not started |
+| Phase 12 | Subscription System | **COMPLETE / ACCEPTED — 2026-12-24.** Shop-level plans, configurable one-time trial, global trial settings, manual UPI submission and Super Admin approval, exact expiry/no-grace enforcement, read-only restrictions, export/logout access, and subscription audit/tests are implemented and manually accepted. See `docs/subscriptions/12f-acceptance-closeout.md`. No payment gateway or production deployment is claimed. |
 | Phase 13 | API Finalization and Android Readiness | Versioned tenant-scoped financial API foundations exist from Phase 5 Batch 7; API contract finalization and Android readiness remain incomplete |
 | Phase 14 | Production Readiness | Not started |
 | Phase 15 | Android Application | Not started |
@@ -238,7 +238,7 @@ Phase 4 implementation and merged-scope verification are recorded as complete. T
 Phases **5–9 and 11 are complete/accepted for their delivered scopes**. They are not remaining implementation work. The current open roadmap is:
 
 - **Phase 10 — Crop-Season Settlement:** deferred to a future release by explicit Product Owner instruction; do not start without reactivation.
-- **Phase 12 — Subscription System:** not started; plans, trial, billing, renewal/expiry and entitlements require approved commercial rules.
+- **Phase 12 — Subscription System:** COMPLETE / ACCEPTED on 2026-12-24; manual UPI verification is the approved initial payment model. Payment-gateway integration and production deployment are not part of this completion.
 - **Phase 13 — API Finalization and Android Readiness:** partially prepared by existing versioned API foundations; contract finalization, documentation, integration coverage and Android readiness remain incomplete.
 - **Phase 14 — Production Readiness:** not started; hosting, HTTPS/secrets, backup/restore, monitoring, security/performance review and deployment/recovery procedures remain.
 - **Phase 15 — Android Application:** not started; native workflows and integration remain future scope.
@@ -337,7 +337,7 @@ This section is the current action list; dated delivery notes later in this file
 - Customer search/select UI correction is merged in commit `edd46b5`; customer create/edit currently uses one visible required name field, with Hindi as the hidden default input language. Automatic transliteration and speech input are not claimed.
 - The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
 - Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
-- Phases 12–15 remain future work: subscription system, API finalization/Android readiness, production readiness and Android application.
+- Phase 12 Subscription System is complete and accepted (2026-12-24). Phases 13–15 remain future work: API finalization/Android readiness, production readiness and Android application.
 - Inventory Phase 6 remains open for consolidated end-to-end acceptance of posting, history, Customer Return, Supplier Return, adjustments, write-offs, Sale Revision and reconciliation interactions; do not infer that the mobile-first UX audit closes this business-workflow gate.
 - Inventory Phase 7 Reports is accepted and closed; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
 - Application-wide mobile-first UX manual acceptance is complete for the scope listed in `docs/ui/08-mobile-first-acceptance-closeout.md`.
