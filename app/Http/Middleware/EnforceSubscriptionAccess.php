@@ -35,10 +35,12 @@ class EnforceSubscriptionAccess
             Subscription::STATUS_TRIAL,
             Subscription::STATUS_ACTIVE,
         ], true);
+        $hasStarted = $subscription->starts_at !== null
+            && $subscription->starts_at->lessThanOrEqualTo(now($timezone)->utc());
         $notExpired = $subscription->ends_at !== null
             && $subscription->ends_at->greaterThan(now($timezone)->utc());
 
-        if ($validStatus && $notExpired) {
+        if ($validStatus && $hasStarted && $notExpired) {
             return $next($request);
         }
 
@@ -56,6 +58,6 @@ class EnforceSubscriptionAccess
             return $next($request);
         }
 
-        abort(403, 'आपकी सदस्यता समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए Owner से संपर्क करें।');
+        if ($request->user()?->role === User::ROLE_OWNER && ! $request->is('api/*')) {\n            return redirect()->route('subscription.index')\n                ->with('status', 'आपकी सदस्यता समाप्त हो गई है। नया प्लान चुनकर भुगतान जमा करें।');\n        }\n\n        abort(403, 'आपकी सदस्यता समाप्त हो गई है। पुराना डेटा देखने और export करने के लिए उपलब्ध है। नया काम शुरू करने के लिए Owner से संपर्क करें।');
     }
 }
