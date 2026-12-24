@@ -8,7 +8,6 @@ use App\Models\SubscriptionPayment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 class ApproveSubscriptionPayment
 {
@@ -46,14 +45,8 @@ class ApproveSubscriptionPayment
                 $latest->forceFill([
                     'status' => Subscription::STATUS_EXPIRED,
                     'ends_at' => $now->copy()->utc(),
-                    'grace_ends_at' => $now->copy()->utc(),
+                    'grace_ends_at' => null,
                 ])->save();
-            }
-
-            $gracePeriodDays = (int) config('subscriptions.grace_period_days', 3);
-
-            if ($gracePeriodDays < 0) {
-                throw new InvalidArgumentException('Subscription grace period configuration is invalid.');
             }
 
             $endsAt = $payment->billing_interval === Subscription::BILLING_INTERVAL_ANNUAL
@@ -68,7 +61,7 @@ class ApproveSubscriptionPayment
                 'starts_at' => $startsAt->copy()->utc(),
                 'ends_at' => $endsAt->copy()->utc(),
                 'trial_ends_at' => null,
-                'grace_ends_at' => $endsAt->copy()->addDays($gracePeriodDays)->utc(),
+                'grace_ends_at' => null,
             ]);
 
             $payment->forceFill([
