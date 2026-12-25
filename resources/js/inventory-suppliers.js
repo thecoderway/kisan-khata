@@ -47,7 +47,7 @@ if (root) {
                 ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-supplier-edit="' + supplier.id + '" data-supplier-name="' + escapeHtml(supplier.name) + '">संपादित</button>'
                     + '<button type="button" class="btn btn-sm btn-outline-secondary" data-supplier-toggle="' + supplier.id + '" data-active="' + (supplier.is_active ? '1' : '0') + '">' + (supplier.is_active ? 'बंद करें' : 'चालू करें') + '</button>'
                 : '—') + '</td></tr>').join('');
-        table.innerHTML = '<div class="inventory-stock-table"><table class="table table-vcenter card-table"><thead><tr><th>सप्लायर का नाम</th><th>स्थिति</th><th class="text-end">कार्रवाई</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        table.innerHTML = '<div><table class="table table-vcenter card-table"><thead><tr><th>सप्लायर का नाम</th><th>स्थिति</th><th class="text-end">कार्रवाई</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
 
     async function loadSuppliers() {
