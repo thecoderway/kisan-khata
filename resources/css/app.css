@@ -2396,3 +2396,52 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .inventory-units-page .inventory-master-card dl { grid-template-columns:minmax(0,1fr); }
     #inventory-action-drawer .kk-drawer-footer { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Supplier directory: Tabler theme, mobile-first cards and a focused drawer form. */
+.supplier-page { min-width: 0; }
+.supplier-page-heading { align-items: center; }
+.supplier-add-button { min-height: 44px; padding-inline: 18px; font-weight: 700; }
+.supplier-list-card { overflow: hidden; }
+.supplier-list-header { min-height: 68px; }
+.supplier-filters { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px); gap: 12px; padding: 16px 20px; border-bottom: 1px solid #edf1f5; background: #f8fafc; }
+.supplier-search-field { position: relative; display: block; min-width: 0; }
+.supplier-search-field > i { position: absolute; z-index: 1; top: 50%; left: 14px; transform: translateY(-50%); color: #64748b; font-size: 18px; pointer-events: none; }
+.supplier-search-field .form-control { min-height: 44px; padding-left: 42px; }
+.supplier-status-filter { min-height: 44px; }
+.supplier-table { margin: 0; color: var(--kk-text, #172033); font-size: 13px; }
+.supplier-table thead th { padding: 13px 18px; background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.supplier-table tbody td { padding: 15px 18px; vertical-align: middle; }
+.supplier-status-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.supplier-status-pill.is-active { background: var(--kk-green-soft, #dcfce7); color: var(--kk-green, #166534); }
+.supplier-status-pill.is-inactive { background: #f1f5f9; color: #64748b; }
+.supplier-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+.supplier-action-button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 0 10px; font-size: 12px; font-weight: 650; }
+.supplier-mobile-list { display: none; }
+.supplier-empty-state { display: grid; justify-items: center; gap: 7px; padding: 42px 18px; color: #64748b; text-align: center; }
+.supplier-empty-state > i { color: var(--kk-green, #166534); font-size: 30px; }
+.supplier-empty-state strong { color: var(--kk-text, #172033); font-size: 14px; }
+.supplier-empty-state span { font-size: 12px; }
+.supplier-drawer-form { display: grid; gap: 20px; }
+.supplier-drawer-intro { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.supplier-drawer-intro p { margin: 0; color: #475569; font-size: 13px; line-height: 1.6; }
+.supplier-drawer-icon { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--kk-green-soft, #dcfce7); color: var(--kk-green, #166534); font-size: 21px; }
+.supplier-drawer-form .form-label { margin-bottom: 8px; color: #334155; font-size: 13px; font-weight: 700; }
+.supplier-name-input { min-height: 48px; font-size: 16px; }
+.supplier-drawer-submit { min-height: 48px; width: 100%; font-size: 14px; font-weight: 750; }
+@media (max-width: 767px) {
+    .supplier-page-heading { align-items: stretch; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+    .supplier-page-heading h1 { font-size: 23px; }
+    .supplier-add-button { width: 100%; min-height: 50px; font-size: 14px; }
+    .supplier-list-header { min-height: 62px; padding: 15px; }
+    .supplier-filters { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 13px 14px; }
+    .supplier-search-field .form-control, .supplier-status-filter { min-height: 48px; font-size: 14px; }
+    .supplier-desktop-table { display: none; }
+    .supplier-mobile-list { display: block; }
+    .supplier-mobile-card { display: grid; gap: 12px; padding: 15px 14px; border-bottom: 1px solid #edf1f5; background: #fff; }
+    .supplier-mobile-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .supplier-mobile-main > strong { min-width: 0; color: var(--kk-text, #172033); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .supplier-mobile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .supplier-mobile-actions .supplier-actions { display: contents; }
+    .supplier-mobile-actions .supplier-action-button { width: 100%; min-height: 44px; font-size: 12px; }
+}
