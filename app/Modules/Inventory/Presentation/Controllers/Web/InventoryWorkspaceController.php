@@ -17,6 +17,16 @@ class InventoryWorkspaceController extends Controller
         return view('inventory.stock');
     }
 
+    public function suppliers(): View
+    {
+        return view('inventory.suppliers');
+    }
+
+    public function stockSettings(): View
+    {
+        return view('inventory.stock-settings');
+    }
+
     public function categories(): View
     {
         return view('inventory.master', ['master' => 'categories', 'title' => 'श्रेणियाँ']);
