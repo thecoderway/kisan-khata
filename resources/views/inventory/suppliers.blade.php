@@ -4,14 +4,14 @@
 @section('page-title', 'सप्लायर')
 
 @section('content')
-<div class="inventory-suppliers-page" data-inventory-suppliers data-can-manage="{{ auth()->user()->can('create', App\Modules\\Inventory\\Domain\\Models\\Product::class) ? '1' : '0' }}">
+<div class="inventory-suppliers-page" data-inventory-suppliers data-can-manage="{{ auth()->user()->can('create', App\Modules\Inventory\Domain\Models\Product::class) ? '1' : '0' }}">
     <div class="page-heading">
         <div>
             <span class="eyebrow">INVENTORY · SUPPLIERS</span>
             <h1>सप्लायर</h1>
             <p>अपनी दुकान के सप्लायर की सूची और जानकारी प्रबंधित करें।</p>
         </div>
-        @can('create', App\Modules\\Inventory\\Domain\\Models\\Product::class)
+        @can('create', App\Modules\Inventory\Domain\Models\Product::class)
             <button type="button" class="btn btn-primary" data-supplier-add><i class="ti ti-plus me-1"></i> नया सप्लायर</button>
         @endcan
     </div>
