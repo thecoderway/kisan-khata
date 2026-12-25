@@ -3,6 +3,8 @@
 namespace App\Modules\Inventory\Presentation\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class InventoryWorkspaceController extends Controller
@@ -12,9 +14,23 @@ class InventoryWorkspaceController extends Controller
         return view('inventory.index');
     }
 
-    public function stock(): View
+    public function stock(Request $request): View|RedirectResponse
     {
-        return view('inventory.stock');
+        return match ($request->query('section')) {
+            'suppliers' => redirect()->route('suppliers.index'),
+            'settings' => redirect()->route('inventory.stock-settings'),
+            default => view('inventory.stock'),
+        };
+    }
+
+    public function suppliers(): View
+    {
+        return view('inventory.suppliers');
+    }
+
+    public function stockSettings(): View
+    {
+        return view('inventory.stock-settings');
     }
 
     public function categories(): View
