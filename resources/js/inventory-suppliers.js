@@ -127,6 +127,7 @@ if (root) {
         const form = event.target.closest('#supplier-drawer-form');
         if (!form) return;
         event.preventDefault();
+        event.stopPropagation();
         const name = form.elements.name.value.trim();
         if (!name) return;
         const submit = form.querySelector('[type="submit"]');
