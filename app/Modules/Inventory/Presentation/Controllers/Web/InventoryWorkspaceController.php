@@ -12,9 +12,13 @@ class InventoryWorkspaceController extends Controller
         return view('inventory.index');
     }
 
-    public function stock(): View
+    public function stock(Request $request): View|RedirectResponse
     {
-        return view('inventory.stock');
+        return match ($request->query('section')) {
+            'suppliers' => redirect()->route('suppliers.index'),
+            'settings' => redirect()->route('inventory.stock-settings'),
+            default => view('inventory.stock'),
+        };
     }
 
     public function suppliers(): View
