@@ -85,13 +85,7 @@ Route::middleware(['auth', 'verified', 'password.changed', 'tenant', 'subscripti
     Route::get('/subscription/payment-qr', [SubscriptionPaymentController::class, 'qr'])->name('subscription.payments.qr');
     Route::post('/subscription/payments', [SubscriptionPaymentController::class, 'store'])->middleware('throttle:5,1')->name('subscription.payments.store');
     Route::get('/inventory/products', [InventoryWorkspaceController::class, 'products'])->name('inventory.products');
-    Route::get('/inventory/stock', function () {
-        return match (request('section')) {
-            'suppliers' => redirect()->route('suppliers.index'),
-            'settings' => redirect()->route('inventory.stock-settings'),
-            default => app(InventoryWorkspaceController::class)->stock(),
-        };
-    })->name('inventory.stock.legacy');
+    Route::get('/inventory/stock', [InventoryWorkspaceController::class, 'stock'])->name('inventory.stock');
     Route::get('/suppliers', [InventoryWorkspaceController::class, 'suppliers'])->name('suppliers.index');
     Route::get('/stock-settings', [InventoryWorkspaceController::class, 'stockSettings'])
         ->middleware('can:create,App\\Modules\\Inventory\\Domain\\Models\\Product')
