@@ -114,13 +114,14 @@ if (root) {
         const submit = form.querySelector('[type="submit"]');
         submit.disabled = true;
         try {
-            await request(editingId ? '/suppliers/' + editingId : '/suppliers', {
-                method: editingId ? 'PATCH' : 'POST',
+            const wasEditing = Boolean(editingId);
+            await request(wasEditing ? '/suppliers/' + editingId : '/suppliers', {
+                method: wasEditing ? 'PATCH' : 'POST',
                 body: JSON.stringify({ name }),
             });
             closeEditor();
             await loadSuppliers();
-            notify(editingId ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
+            notify(wasEditing ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
         } catch (error) {
             notify(error.message, true);
         } finally {
