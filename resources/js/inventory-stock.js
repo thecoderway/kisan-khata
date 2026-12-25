@@ -5,6 +5,7 @@ if (root) {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
+    const stockSaveButton = drawer?.querySelector('[data-stock-save]');
     const canManage = root.dataset.canManage === '1';
     let products = [], suppliers = [], currentKind = 'purchase', currentDocument = null;
     let productSearchTimer, productSearchRequest = 0;
@@ -332,12 +333,10 @@ if (root) {
             else if (active === 'opening') await loadDocuments('opening');
             else if (active === 'adjustments') await loadAdjustments();
             else if (active === 'write-offs') await loadWriteOffs();
-            else if (active === 'suppliers') await loadSuppliers();
             else if (active === 'batches') await loadBatches();
             else if (active === 'movements') await loadMovements();
             else if (active === 'alerts') await loadAlerts();
             else if (active === 'reconciliation') await loadReconciliation();
-            else if (active === 'settings') await loadSettings();
         } catch(error) { notify(error.message, true); }
     }
 
@@ -408,7 +407,7 @@ if (root) {
         purchases: 'खरीद का रिकॉर्ड', opening: 'पहले से रखा माल',
         'supplier-returns': 'सप्लायर को माल लौटाएँ', 'write-offs': 'खराब या एक्सपायरी माल',
         reconciliation: 'माल की गिनती मिलाएँ', adjustments: 'मात्रा में सुधार दर्ज करें',
-        movements: 'माल आने-जाने का पुराना हिसाब', suppliers: 'सप्लायर सूची', settings: 'स्टॉक सेटिंग',
+        movements: 'माल आने-जाने का पुराना हिसाब',
     };
     const lastSectionByGroup = {status:'batches'};
     const chooser = root.querySelector('[data-stock-chooser]');
@@ -426,7 +425,7 @@ if (root) {
     function activateStockSection(section) {
         const button = root.querySelector('[data-stock-section="'+section+'"]');
         const group = button?.dataset.stockGroupItem || 'other';
-        if (!button && !['suppliers', 'settings'].includes(section)) return;
+        if (!button) return;
         if (button) {
             lastSectionByGroup[group] = section;
         }
