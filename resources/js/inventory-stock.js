@@ -6,7 +6,6 @@ if (root) {
     const drawer = document.querySelector('#inventory-action-drawer')?.closest('.kk-drawer-root');
     const drawerContent = drawer?.querySelector('[data-inventory-drawer-content]');
     const canManage = root.dataset.canManage === '1';
-    const stockSaveButton = drawer?.querySelector('[data-stock-save]');
     let products = [], suppliers = [], currentKind = 'purchase', currentDocument = null;
     let productSearchTimer, productSearchRequest = 0;
 
@@ -57,24 +56,6 @@ if (root) {
         target.innerHTML = kind === 'purchase'
             ? table(['दस्तावेज़ नंबर', 'तारीख', 'सप्लायर', 'स्थिति', 'आइटम', 'बिल कुल', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [4, 5, 7])
             : table(['दस्तावेज़ नंबर', 'तारीख', 'स्थिति', 'आइटम', 'बनाने वाले', 'कार्रवाई'], rows, 'कोई रिकॉर्ड नहीं मिला।', [3, 5]);
-    }
-
-    async function loadSuppliers() {
-        const panel = root.querySelector('[data-stock-panel="suppliers"]');
-        const params = new URLSearchParams({status:panel.querySelector('[data-supplier-status]').value});
-        const term = panel.querySelector('[data-supplier-search]').value.trim();
-        if (term) params.set('q', term);
-        const payload = await call('/suppliers?'+params);
-        suppliers = payload.data || [];
-        const rows = (payload.data || []).map(supplier => '<tr><td>'+esc(supplier.name)+'</td><td>'+(supplier.is_active?'सक्रिय':'निष्क्रिय')+'</td><td class="text-end">'+(canManage?'<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-supplier-edit="'+supplier.id+'">संपादित</button><button type="button" class="btn btn-sm btn-outline-secondary" data-supplier-toggle="'+supplier.id+'" data-active="'+(supplier.is_active?'1':'0')+'">'+(supplier.is_active?'बंद करें':'चालू करें')+'</button>':'—')+'</td></tr>');
-        panel.querySelector('[data-stock-suppliers]').innerHTML = table(['सप्लायर का नाम','स्थिति','कार्रवाई'],rows,'कोई रिकॉर्ड नहीं मिला।',[2]);
-    }
-
-    function supplierForm(supplier = null) {
-        // Supplier forms have their own Save button; the shared stock-document footer is not applicable.
-        stockSaveButton?.classList.add('d-none');
-        drawerContent.innerHTML = '<form id="inventory-supplier-form" class="d-grid gap-3"><div><label class="form-label" for="inventory-supplier-name">सप्लायर का नाम *</label><input class="form-control" id="inventory-supplier-name" name="name" maxlength="160" required value="'+esc(supplier?.name || '')+'"></div><button class="btn btn-primary" type="submit">सेव करें</button></form>';
-        open(supplier ? 'सप्लायर संपादित करें' : 'नया सप्लायर');
     }
 
     async function loadSupplierOptions() {
@@ -157,14 +138,6 @@ if (root) {
         const rows = (payload.data || []).map(row => '<tr><td>'+esc(row.product_name)+'</td><td>'+esc(row.batch_code || '—')+'</td><td class="text-end">'+esc(row.projected_quantity)+'</td><td class="text-end">'+esc(row.ledger_quantity)+'</td><td class="text-end">'+esc(row.difference)+'</td><td>'+(row.is_reconciled?'<span class="text-success">मिला हुआ</span>':'<span class="text-danger">अंतर</span>')+'</td></tr>');
         const mismatchCount = payload.meta?.mismatches ?? 0;
         panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','स्टॉक हिसाब में मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।',[2,3,4]);
-    }
-
-    async function loadSettings() {
-        const payload = await call('/settings');
-        const field = root.querySelector('[data-stock-settings] [name="default_expiry_alert_days"]');
-        const itc = root.querySelector('[data-stock-settings] [name="default_itc_eligible"]');
-        if(field) field.value = payload.data.default_expiry_alert_days;
-        if(itc) itc.checked = Boolean(payload.data.default_itc_eligible);
     }
 
     async function loadAdjustments() {
@@ -573,27 +546,6 @@ if (root) {
             }
         } catch (error) { notify(error.message, true); }
     });
-    root.querySelector('[data-supplier-add]')?.addEventListener('click', () => supplierForm());
-    root.querySelector('[data-supplier-search]')?.addEventListener('input', () => { window.clearTimeout(productSearchTimer); productSearchTimer = window.setTimeout(() => loadSuppliers().catch(e=>notify(e.message,true)),250); });
-    root.querySelector('[data-supplier-status]')?.addEventListener('change', () => loadSuppliers().catch(e=>notify(e.message,true)));
-    root.querySelector('[data-stock-panel="suppliers"]')?.addEventListener('click', async event => {
-        const edit=event.target.closest('[data-supplier-edit]');
-        const toggle=event.target.closest('[data-supplier-toggle]');
-        try {
-            if(edit) {
-                const row=event.target.closest('tr');
-                supplierForm({id:Number(edit.dataset.supplierEdit),name:row?.querySelector('td')?.textContent?.trim() || ''});
-                drawerContent.querySelector('#inventory-supplier-form').dataset.supplierId = String(edit.dataset.supplierEdit);
-            }
-            if(toggle) {
-                const active=toggle.dataset.active==='1';
-                await call('/suppliers/'+toggle.dataset.supplierToggle+'/'+(active?'deactivate':'activate'),{method:'POST',body:'{}'});
-                await loadSuppliers();
-                notify(active?'सप्लायर निष्क्रिय कर दिया गया।':'सप्लायर सक्रिय कर दिया गया।');
-            }
-        } catch(error) { notify(error.message,true); }
-    });
-
     root.querySelectorAll('[data-doc-status]').forEach(select => select.addEventListener('change', () => loadDocuments(select.closest('[data-stock-panel]').dataset.stockPanel==='purchases'?'purchase':'opening').catch(e=>notify(e.message,true))));
     root.querySelectorAll('[data-batch-expiry],[data-batch-availability],[data-movement-from],[data-movement-to]').forEach(el => el.addEventListener('change', () => refresh()));
     root.querySelector('[data-reconciliation-mismatches]')?.addEventListener('change', () => refresh('reconciliation'));
@@ -748,23 +700,6 @@ if (root) {
     });
 
     document.addEventListener('submit', async event => {
-        const supplierFormElement = event.target.closest('#inventory-supplier-form');
-        if (supplierFormElement) {
-            event.preventDefault();
-            const name = supplierFormElement.elements.name.value.trim();
-            try {
-                const supplierId = supplierFormElement.dataset.supplierId;
-                await call(supplierId ? '/suppliers/'+supplierId : '/suppliers', {
-                    method: supplierId ? 'PATCH' : 'POST',
-                    body: JSON.stringify({name}),
-                });
-                close();
-                notify(supplierId ? 'सप्लायर अपडेट हो गया।' : 'सप्लायर जोड़ दिया गया।');
-                await loadSuppliers();
-            } catch(error) { notify(error.message, true); }
-            return;
-        }
-
         const writeOffFormElement = event.target.closest('#inventory-writeoff-form');
         if (writeOffFormElement) {
             event.preventDefault();
@@ -869,19 +804,5 @@ if (root) {
         finally { if(button) button.disabled=false; }
     });
 
-    root.querySelector('[data-stock-settings]')?.addEventListener('submit',async event=>{
-        event.preventDefault();
-        const days=Number(event.currentTarget.elements.default_expiry_alert_days.value);
-        const itc=event.currentTarget.elements.default_itc_eligible.checked;
-        try { await call('/settings',{method:'PUT',body:JSON.stringify({default_expiry_alert_days:days,default_itc_eligible:itc})}); notify('सेटिंग सेव हो गई।'); }
-        catch(error) { notify(error.message,true); }
-    });
-
-    const requestedSection = new URLSearchParams(window.location.search).get('section');
-    const allowedDirectSections = ['suppliers', 'settings'];
-    if (requestedSection && allowedDirectSections.includes(requestedSection) && root.querySelector('[data-stock-panel="'+requestedSection+'"]')) {
-        activateStockSection(requestedSection);
-    } else {
-        refresh('batches');
-    }
+    refresh('batches');
 }
