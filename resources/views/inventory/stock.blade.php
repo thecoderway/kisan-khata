@@ -36,6 +36,7 @@
                     <button class="btn btn-outline-primary" type="button" data-stock-section="write-offs" data-stock-group-item="returns">खराब या एक्सपायरी माल</button>
                     <button class="btn btn-outline-primary" type="button" data-stock-section="reconciliation" data-stock-group-item="correction">माल की गिनती मिलाएँ</button>
                     <button class="btn btn-outline-primary" type="button" data-stock-section="adjustments" data-stock-group-item="correction">मात्रा में सुधार दर्ज करें</button>
+                    <button class="btn btn-outline-primary" type="button" data-stock-section="movements" data-stock-group-item="history" hidden>माल आने-जाने का पुराना हिसाब</button>
                 </div>
             </div>
         </div>
