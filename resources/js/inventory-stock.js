@@ -400,7 +400,7 @@ if (root) {
 
     const groupLabels = {
         status: 'माल देखें', inward: 'माल दर्ज करें', returns: 'वापसी या खराब माल',
-        correction: 'स्टॉक मिलाएँ', other: 'इतिहास, सप्लायर और सेटिंग',
+        correction: 'स्टॉक मिलाएँ', history: 'माल आने-जाने का पुराना हिसाब',
     };
     const sectionLabels = {
         batches: 'उपलब्ध माल', alerts: 'कम या एक्सपायरी वाला माल',
@@ -409,63 +409,75 @@ if (root) {
         reconciliation: 'माल की गिनती मिलाएँ', adjustments: 'मात्रा में सुधार दर्ज करें',
         movements: 'माल आने-जाने का पुराना हिसाब',
     };
-    const lastSectionByGroup = {status:'batches'};
+    const groupSections = {
+        status: ['batches', 'alerts'],
+        inward: ['purchases', 'opening'],
+        returns: ['supplier-returns', 'write-offs'],
+        correction: ['reconciliation', 'adjustments'],
+        history: ['movements'],
+    };
     const chooser = root.querySelector('[data-stock-chooser]');
-    const changeButton = root.querySelector('[data-stock-change]');
-    function setChooserOpen(open) {
-        chooser?.classList.toggle('d-none', !open);
-        changeButton?.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (changeButton) changeButton.innerHTML = '<i class="ti ti-switch-horizontal me-1" aria-hidden="true"></i> '+(open ? 'काम चुनना बंद करें' : 'दूसरा काम चुनें');
-    }
+    const mainOptions = root.querySelector('[data-stock-main-options]');
+    const submenu = root.querySelector('[data-stock-submenu]');
+    const submenuTitle = root.querySelector('[data-stock-submenu-title]');
+    const returnHome = root.querySelector('[data-stock-return]');
     function updateBreadcrumb(group, section) {
         const breadcrumb = root.querySelector('[data-stock-breadcrumb]');
         if (!breadcrumb) return;
         breadcrumb.innerHTML = '<span>स्टॉक प्रबंधन</span><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>'+groupLabels[group]+'</strong><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>'+sectionLabels[section]+'</strong>';
     }
-    function activateStockSection(section) {
-        const button = root.querySelector('[data-stock-section="'+section+'"]');
-        const group = button?.dataset.stockGroupItem || 'other';
-        if (!button) return;
-        if (button) {
-            lastSectionByGroup[group] = section;
+    function showMainOptions(updateUrl = true) {
+        chooser?.classList.remove('d-none');
+        mainOptions?.classList.remove('d-none');
+        submenu?.classList.add('d-none');
+        returnHome?.classList.add('d-none');
+        root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.add('d-none'));
+        if (updateUrl) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('section');
+            window.history.pushState({stockChooser:true}, '', url);
         }
-        root.querySelectorAll('[data-stock-section]').forEach(item => {
-            const active = item === button;
-            item.classList.toggle('btn-primary', active);
-            item.classList.toggle('btn-outline-secondary', !active);
-            item.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        root.querySelectorAll('[data-stock-group]').forEach(item => {
-            const active = item.dataset.stockGroup === group;
-            item.classList.toggle('btn-primary', active);
-            item.classList.toggle('btn-outline-secondary', !active);
-            item.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.stockPanel !== section));
+    }
+    function showGroupOptions(group) {
+        const sections = groupSections[group] || [];
+        if (sections.length === 1) {
+            activateStockSection(sections[0]);
+            return;
+        }
+        mainOptions?.classList.add('d-none');
+        submenu?.classList.remove('d-none');
+        if (submenuTitle) submenuTitle.textContent = groupLabels[group];
         root.querySelectorAll('[data-stock-group-item]').forEach(item => {
-            item.hidden = item.dataset.stockGroupItem !== group;
+            item.classList.toggle('d-none', item.dataset.stockGroupItem !== group);
         });
+    }
+    function activateStockSection(section, updateUrl = true) {
+        const button = root.querySelector('[data-stock-section="'+section+'"]');
+        const group = button?.dataset.stockGroupItem;
+        if (!button || !group) return;
+        root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.stockPanel !== section));
+        chooser?.classList.add('d-none');
+        returnHome?.classList.remove('d-none');
         updateBreadcrumb(group, section);
-        setChooserOpen(false);
+        if (updateUrl) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('section', section);
+            window.history.pushState({stockSection:section}, '', url);
+        }
         refresh(section);
     }
-
-    changeButton?.addEventListener('click', () => setChooserOpen(chooser?.classList.contains('d-none')));
-    root.querySelectorAll('[data-stock-group]').forEach(button => button.addEventListener('click', () => {
-        const group = button.dataset.stockGroup;
-        root.querySelectorAll('[data-stock-group]').forEach(item => {
-            const active = item === button;
-            item.classList.toggle('btn-primary', active);
-            item.classList.toggle('btn-outline-secondary', !active);
-            item.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        root.querySelectorAll('[data-stock-group-item]').forEach(item => {
-            item.hidden = item.dataset.stockGroupItem !== group;
-        });
-    }));
-    root.querySelectorAll('[data-stock-section]').forEach(button => button.addEventListener('click', () => {
-        activateStockSection(button.dataset.stockSection);
-    }));
+    root.querySelectorAll('[data-stock-group]').forEach(button => button.addEventListener('click', () => showGroupOptions(button.dataset.stockGroup)));
+    root.querySelector('[data-stock-menu-back]')?.addEventListener('click', () => {
+        mainOptions?.classList.remove('d-none');
+        submenu?.classList.add('d-none');
+    });
+    root.querySelector('[data-stock-return-home]')?.addEventListener('click', () => showMainOptions());
+    root.querySelectorAll('[data-stock-section]').forEach(button => button.addEventListener('click', () => activateStockSection(button.dataset.stockSection)));
+    window.addEventListener('popstate', () => {
+        const section = new URL(window.location.href).searchParams.get('section');
+        if (section && root.querySelector('[data-stock-panel="'+section+'"]')) activateStockSection(section, false);
+        else showMainOptions(false);
+    });
 
     function setupFilterToggle(panel, selector) {
         const controls = panel.querySelector(selector);
@@ -803,5 +815,10 @@ if (root) {
         finally { if(button) button.disabled=false; }
     });
 
-    refresh('batches');
+    const initialSection = new URL(window.location.href).searchParams.get('section');
+    if (initialSection && root.querySelector('[data-stock-panel="'+initialSection+'"]')) {
+        activateStockSection(initialSection, false);
+    } else {
+        showMainOptions(false);
+    }
 }
