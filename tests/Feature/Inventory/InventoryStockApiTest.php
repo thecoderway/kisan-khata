@@ -159,15 +159,22 @@ class InventoryStockApiTest extends TestCase
                 'minimum_stock_qty' => '0',
                 'expiry_applicable' => true,
             ]);
+            $noBatchProduct = Product::query()->create([
+                'name' => 'बिना बैच वाला उत्पाद',
+                'unit_id' => $zeroProduct->unit_id,
+                'selling_price' => '80.00',
+                'minimum_stock_qty' => '0',
+                'expiry_applicable' => true,
+            ]);
             $this->receive($positiveProduct, $owner, 'LOT-POSITIVE', '2.000', '2026-12-20', 982);
 
             Sanctum::actingAs($owner, ['app']);
 
             $this->getJson('/api/v1/inventory/product-stock-summary?expiry=all&availability=zero')
                 ->assertOk()
-                ->assertJsonCount(1, 'data')
-                ->assertJsonPath('data.0.product_id', $zeroProduct->id)
-                ->assertJsonPath('data.0.available_quantity', '0.000');
+                ->assertJsonCount(2, 'data')
+                ->assertJsonFragment(['product_id' => $zeroProduct->id, 'available_quantity' => '0.000'])
+                ->assertJsonFragment(['product_id' => $noBatchProduct->id, 'available_quantity' => '0.000']);
         } finally {
             Carbon::setTestNow();
         }
