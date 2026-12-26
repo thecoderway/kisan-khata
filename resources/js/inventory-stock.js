@@ -172,17 +172,36 @@ if (root) {
         const renderList = type => {
             const state = panel.__alertPagination[type];
             const pageSize = 5;
-            const pageCount = Math.max(1, Math.ceil(state.rows.length / pageSize));
-            state.page = Math.min(Math.max(1, state.page), pageCount);
-            const visibleRows = state.rows.slice((state.page - 1) * pageSize, state.page * pageSize);
-            const pager = state.rows.length > pageSize
-                ? '<nav class="inventory-stock-alert-pagination d-flex align-items-center justify-content-between gap-2 mt-3" aria-label="सूची पृष्ठ">'+
-                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-alert-page="'+type+'" data-page="'+(state.page-1)+'" '+(state.page===1?'disabled':'')+'>पिछला</button>'+
-                    '<span class="small text-secondary" aria-live="polite">पृष्ठ '+state.page+' / '+pageCount+'</span>'+
-                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-alert-page="'+type+'" data-page="'+(state.page+1)+'" '+(state.page===pageCount?'disabled':'')+'>अगला</button>'+
-                '</nav>'
+            const total = state.rows.length;
+            const lastPage = Math.max(1, Math.ceil(total / pageSize));
+            state.page = Math.min(Math.max(1, state.page), lastPage);
+            const firstRecord = total ? ((state.page - 1) * pageSize) + 1 : 0;
+            const lastRecord = Math.min(state.page * pageSize, total);
+            const visibleRows = state.rows.slice(firstRecord - 1, lastRecord);
+            const pageItems = [];
+            const addPage = number => pageItems.push(
+                '<li class="page-item'+(number===state.page?' active':'')+'"><button type="button" class="page-link" data-alert-page="'+type+'" data-page="'+number+'"'+(number===state.page?' aria-current="page"':'')+'>'+number+'</button></li>'
+            );
+            const addEllipsis = () => pageItems.push('<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>');
+            if (lastPage <= 7) {
+                for (let number=1; number<=lastPage; number+=1) addPage(number);
+            } else {
+                addPage(1);
+                if (state.page > 3) addEllipsis();
+                for (let number=Math.max(2,state.page-1); number<=Math.min(lastPage-1,state.page+1); number+=1) addPage(number);
+                if (state.page < lastPage-2) addEllipsis();
+                addPage(lastPage);
+            }
+            const pagination = total > pageSize
+                ? '<div class="customer-pagination-wrap d-flex flex-wrap align-items-center justify-content-between gap-3">'+
+                    '<span class="customer-pagination-summary text-secondary small" aria-live="polite">कुल '+total+' में से '+firstRecord+'–'+lastRecord+' रिकॉर्ड</span>'+
+                    '<div class="customer-pagination-controls d-flex flex-wrap align-items-center gap-3"><nav aria-label="अलर्ट सूची के पृष्ठ"><ul class="pagination">'+
+                    '<li class="page-item'+(state.page===1?' disabled':'')+'"><button type="button" class="page-link" data-alert-page="'+type+'" data-page="'+(state.page-1)+'"'+(state.page===1?' disabled aria-disabled="true"':'')+' aria-label="पिछला पृष्ठ"><i class="ti ti-chevron-left" aria-hidden="true"></i></button></li>'+
+                    pageItems.join('')+
+                    '<li class="page-item'+(state.page===lastPage?' disabled':'')+'"><button type="button" class="page-link" data-alert-page="'+type+'" data-page="'+(state.page+1)+'"'+(state.page===lastPage?' disabled aria-disabled="true"':'')+' aria-label="अगला पृष्ठ"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></li>'+
+                    '</ul></nav></div></div>'
                 : '';
-            return table(state.headers, visibleRows, state.empty, state.rightAligned) + pager;
+            return table(state.headers, visibleRows, state.empty, state.rightAligned) + pagination;
         };
 
         if (!panel.dataset.alertPaginationBound) {
