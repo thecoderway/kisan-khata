@@ -38,11 +38,7 @@ class InventoryStockController extends Controller
                 ->all()
             : [];
 
-        $matchingBatches = function ($query) use ($availability, $expiry, $today, $expiringBatchIds): void {
-            if ($availability === 'available') {
-                $query->where('remaining_qty', '>', 0);
-            }
-
+        $matchingBatches = function ($query) use ($expiry, $today, $expiringBatchIds): void {
             if ($expiry === 'active') {
                 $query->where(fn ($batchQuery) => $batchQuery->whereNull('expiry_date')
                     ->orWhereDate('expiry_date', '>=', $today));
@@ -53,15 +49,28 @@ class InventoryStockController extends Controller
             }
         };
 
+        $positiveMatchingBatches = fn ($query) => $matchingBatches(
+            $query->where('remaining_qty', '>', 0),
+        );
+
         $products = Product::query()
             ->with(['unit:id,name,unit_code'])
+            ->withCount('batches')
             ->withSum(['batches as available_quantity' => $matchingBatches], 'remaining_qty')
-            ->when($availability !== 'all_products', fn ($query) => $query->whereHas('batches', $matchingBatches))
+            ->when(
+                $availability === 'available',
+                fn ($query) => $query->whereHas('batches', $positiveMatchingBatches),
+            )
+            ->when(
+                $availability === 'zero',
+                fn ($query) => $query->whereDoesntHave('batches', $positiveMatchingBatches),
+            )
+            ->when(
+                $availability === 'all',
+                fn ($query) => $query->whereHas('batches', $matchingBatches),
+            )
             ->orderBy('name')
-            ->get()
-            ->when($availability === 'zero', fn ($products) => $products->filter(
-                fn (Product $product): bool => BigDecimal::of((string) ($product->available_quantity ?? '0'))->isZero(),
-            )->values());
+            ->get();
 
         return response()->json(['data' => $products->map(fn (Product $product): array => [
             'product_id' => $product->id,
@@ -69,6 +78,7 @@ class InventoryStockController extends Controller
             'unit_name' => $product->unit?->name,
             'available_quantity' => BigDecimal::of((string) ($product->available_quantity ?? '0'))->toScale(3)->toString(),
             'minimum_stock_qty' => $product->minimum_stock_qty,
+            'batches_count' => $product->batches_count,
             'is_active' => $product->is_active,
         ])->values()]);
     }
