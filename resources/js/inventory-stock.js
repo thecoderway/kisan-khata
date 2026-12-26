@@ -163,14 +163,47 @@ if (root) {
         const expiryItems = expiry.data || [];
         const lowRows = lowItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
         const expiryRows = expiryItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
-        const preview = (rows, headers, empty, rightAligned = []) => table(headers, rows.slice(0, 3), empty, rightAligned);
+        const alertState = {
+            low: {rows:lowRows, headers:['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'], empty:'कम स्टॉक की कोई चेतावनी नहीं।', rightAligned:[1,2], page:1},
+            expiry: {rows:expiryRows, headers:['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'], empty:'समाप्ति की कोई चेतावनी नहीं।', rightAligned:[4], page:1},
+        };
+        panel.__alertPagination = alertState;
+
+        const renderList = type => {
+            const state = panel.__alertPagination[type];
+            const pageSize = 5;
+            const pageCount = Math.max(1, Math.ceil(state.rows.length / pageSize));
+            state.page = Math.min(Math.max(1, state.page), pageCount);
+            const visibleRows = state.rows.slice((state.page - 1) * pageSize, state.page * pageSize);
+            const pager = state.rows.length > pageSize
+                ? '<nav class="inventory-stock-alert-pagination d-flex align-items-center justify-content-between gap-2 mt-3" aria-label="सूची पृष्ठ">'+
+                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-alert-page="'+type+'" data-page="'+(state.page-1)+'" '+(state.page===1?'disabled':'')+'>पिछला</button>'+
+                    '<span class="small text-secondary" aria-live="polite">पृष्ठ '+state.page+' / '+pageCount+'</span>'+
+                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-alert-page="'+type+'" data-page="'+(state.page+1)+'" '+(state.page===pageCount?'disabled':'')+'>अगला</button>'+
+                '</nav>'
+                : '';
+            return table(state.headers, visibleRows, state.empty, state.rightAligned) + pager;
+        };
+
+        if (!panel.dataset.alertPaginationBound) {
+            panel.addEventListener('click', event => {
+                const button = event.target.closest('[data-alert-page]');
+                if (!button || button.disabled) return;
+                const type = button.dataset.alertPage;
+                const state = panel.__alertPagination?.[type];
+                if (!state) return;
+                state.page = Number(button.dataset.page || 1);
+                const target = panel.querySelector('[data-alert-list="'+type+'"]');
+                if (target) target.innerHTML = renderList(type);
+            });
+            panel.dataset.alertPaginationBound = '1';
+        }
+
         panel.innerHTML = '<div class="inventory-stock-metrics">'+
             '<div class="inventory-stock-metric inventory-stock-metric-warning"><span class="inventory-stock-metric-icon"><i class="ti ti-package-off" aria-hidden="true"></i></span><div><span>कम स्टॉक वाले उत्पाद</span><strong>'+lowItems.length+'</strong><small>न्यूनतम तय मात्रा से नीचे</small></div></div>'+
             '<div class="inventory-stock-metric inventory-stock-metric-expiry"><span class="inventory-stock-metric-icon"><i class="ti ti-calendar-exclamation" aria-hidden="true"></i></span><div><span>एक्सपायरी वाले बैच</span><strong>'+expiryItems.length+'</strong><small>समाप्त या जल्द समाप्त होने वाले</small></div></div></div>'+
-            '<section class="inventory-stock-alert-section mb-4"><div class="inventory-stock-section-heading"><div><h3>कम स्टॉक</h3><p>जिन उत्पादों की मात्रा तय सीमा से कम है।</p></div><span>'+lowItems.length+' उत्पाद</span></div>'+preview(lowRows,['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+
-            (lowRows.length>3?'<details class="inventory-stock-more mt-2"><summary>पूरी सूची देखें ('+lowRows.length+')</summary>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'',[1,2])+'</details>':'')+'</section>'+
-            '<section class="inventory-stock-alert-section"><div class="inventory-stock-section-heading"><div><h3>एक्सपायरी पर ध्यान दें</h3><p>समाप्त या जल्द समाप्त होने वाले बैच।</p></div><span>'+expiryItems.length+' बैच</span></div>'+preview(expiryRows,['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],'समाप्ति की कोई चेतावनी नहीं।',[4])+
-            (expiryRows.length>3?'<details class="inventory-stock-more mt-2"><summary>पूरी सूची देखें ('+expiryRows.length+')</summary>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'',[4])+'</details>':'')+'</section>';
+            '<section class="inventory-stock-alert-section mb-4"><div class="inventory-stock-section-heading"><div><h3>कम स्टॉक</h3><p>जिन उत्पादों की मात्रा तय सीमा से कम है।</p></div><span>'+lowItems.length+' उत्पाद</span></div><div data-alert-list="low">'+renderList('low')+'</div></section>'+
+            '<section class="inventory-stock-alert-section"><div class="inventory-stock-section-heading"><div><h3>एक्सपायरी पर ध्यान दें</h3><p>समाप्त या जल्द समाप्त होने वाले बैच।</p></div><span>'+expiryItems.length+' बैच</span></div><div data-alert-list="expiry">'+renderList('expiry')+'</div></section>';
     }
 
     async function loadReconciliation() {
