@@ -608,6 +608,23 @@ if (root) {
     }
 
     root.addEventListener('click', async event => {
+        const batchRetry = event.target.closest('[data-product-batches-retry]');
+        if (batchRetry) {
+            const rowId = batchRetry.dataset.productBatchesRetry;
+            const toggle = root.querySelector('[data-product-batches-toggle="'+rowId+'"]');
+            const content = root.querySelector('[data-product-batches-content="'+rowId+'"]');
+            if (toggle && content) {
+                content.innerHTML = '<div class="text-secondary small py-2">बैच की जानकारी लोड हो रही है…</div>';
+                try {
+                    const batches = await fetchProductBatches(toggle.dataset.productId);
+                    content.innerHTML = renderBatchDetails(batches);
+                    content.dataset.loaded = '1';
+                } catch (error) {
+                    content.innerHTML = '<div class="text-danger small">'+esc(error.message)+'</div><button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-product-batches-retry="'+rowId+'">दोबारा कोशिश करें</button>';
+                }
+            }
+            return;
+        }
         const batchToggle = event.target.closest('[data-product-batches-toggle]');
         if (batchToggle) {
             const rowId = batchToggle.dataset.productBatchesToggle;
@@ -633,17 +650,6 @@ if (root) {
                 } catch (error) {
                     content.innerHTML = '<div class="text-danger small">'+esc(error.message)+'</div><button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-product-batches-retry="'+rowId+'">दोबारा कोशिश करें</button>';
                 }
-            }
-            return;
-        }
-        const batchRetry = event.target.closest('[data-product-batches-retry]');
-        if (batchRetry) {
-            const rowId = batchRetry.dataset.productBatchesRetry;
-            const toggle = root.querySelector('[data-product-batches-toggle="'+rowId+'"]');
-            const content = root.querySelector('[data-product-batches-content="'+rowId+'"]');
-            if (toggle && content) {
-                content.dataset.loaded = '';
-                toggle.click();
             }
             return;
         }
