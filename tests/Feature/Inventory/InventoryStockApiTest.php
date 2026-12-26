@@ -144,6 +144,43 @@ class InventoryStockApiTest extends TestCase
         }
     }
 
+    public function test_product_stock_summary_can_list_products_with_zero_remaining_quantity(): void
+    {
+        Carbon::setTestNow('2026-12-07 12:00:00');
+        try {
+            [, $owner, $zeroProduct] = $this->shopAndProduct('5');
+            $this->receive($zeroProduct, $owner, 'LOT-ZERO', '1.000', '2026-12-20', 981);
+            DB::table('product_batches')->where('product_id', $zeroProduct->id)->update(['remaining_qty' => '0.000']);
+
+            $positiveProduct = Product::query()->create([
+                'name' => 'डीएपी उपलब्ध',
+                'unit_id' => $zeroProduct->unit_id,
+                'selling_price' => '100.00',
+                'minimum_stock_qty' => '0',
+                'expiry_applicable' => true,
+            ]);
+            $noBatchProduct = Product::query()->create([
+                'name' => 'बिना बैच वाला उत्पाद',
+                'unit_id' => $zeroProduct->unit_id,
+                'selling_price' => '80.00',
+                'minimum_stock_qty' => '0',
+                'expiry_applicable' => true,
+            ]);
+            $this->receive($positiveProduct, $owner, 'LOT-POSITIVE', '2.000', '2026-12-20', 982);
+
+            Sanctum::actingAs($owner, ['app']);
+
+            $this->getJson('/api/v1/inventory/product-stock-summary?expiry=all&availability=zero')
+                ->assertOk()
+                ->assertJsonCount(2, 'data')
+                ->assertJsonFragment(['product_id' => $zeroProduct->id, 'available_quantity' => '0.000'])
+                ->assertJsonFragment(['product_id' => $noBatchProduct->id, 'available_quantity' => '0.000'])
+                ->assertJsonMissing(['product_id' => $positiveProduct->id]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_staff_can_read_batches_and_immutable_stock_movements(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00');

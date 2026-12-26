@@ -64,41 +64,72 @@ if (root) {
         suppliers = payload.data || [];
     }
 
+    function renderBatchDetails(batches, unitName = '') {
+        if (!batches.length) {
+            return '<div class="inventory-stock-empty"><strong>इस उत्पाद का कोई बैच दर्ज नहीं है।</strong></div>';
+        }
+
+        const labels = ['बैच कोड', 'निर्माण', 'समाप्ति', 'उपलब्ध मात्रा', 'इकाई लागत', 'स्थिति'];
+        const rows = batches.map(batch => {
+            const values = [
+                esc(batch.batch_code || '—'),
+                esc(batch.manufacturing_date || '—'),
+                esc(batch.expiry_date || 'नहीं दी गई'),
+                esc(batch.remaining_qty)+' '+esc(batch.product?.unit?.name || unitName || ''),
+                esc(money(batch.unit_cost)),
+                batch.is_expired ? '<span class="text-danger">समाप्त</span>' : '<span class="text-success">मान्य</span>',
+            ];
+            return '<tr>'+values.map((value,index) =>
+                '<td data-label="'+labels[index]+'"'+(index===3||index===4?' class="text-end"':'')+'>'+value+'</td>'
+            ).join('')+'</tr>';
+        }).join('');
+
+        return '<div class="inventory-stock-batch-cards"><table class="table table-sm table-vcenter mb-0 stock-batch-details-table"><thead><tr>'+
+            labels.map((label,index)=>'<th'+(index===3||index===4?' class="text-end"':'')+'>'+label+'</th>').join('')+
+            '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+    }
+
+    async function fetchProductBatches(productId) {
+        const params = new URLSearchParams({product_id:String(productId), expiry:'all', availability:'all', pageSize:'100'});
+        const first = await call('/batches?'+params);
+        const batches = [...(first.data || [])];
+        const lastPage = Number(first.meta?.last_page || first.last_page || 1);
+        for (let page = 2; page <= lastPage; page++) {
+            params.set('page', String(page));
+            const next = await call('/batches?'+params);
+            batches.push(...(next.data || []));
+        }
+        return batches;
+    }
+
     async function loadBatches() {
         const panel = root.querySelector('[data-stock-panel="batches"]');
         const expiry = panel.querySelector('[data-batch-expiry]').value;
         const availability = panel.querySelector('[data-batch-availability]').value;
-        const params = new URLSearchParams({expiry, availability:availability === 'all_products' ? 'all' : availability, pageSize:'100'});
-        const [firstPage, summary] = await Promise.all([
-            call('/batches?'+params),
-            call('/product-stock-summary?'+new URLSearchParams({expiry, availability}).toString()),
-        ]);
-        const batches = [...(firstPage.data || [])];
-        const lastPage = Number(firstPage.meta?.last_page || firstPage.last_page || 1);
-        for (let page = 2; page <= lastPage; page++) {
-            params.set('page', String(page));
-            const nextPage = await call('/batches?'+params);
-            batches.push(...(nextPage.data || []));
-        }
-
-        const batchesByProduct = new Map();
-        batches.forEach(batch => {
-            const productId = Number(batch.product.id);
-            if (!batchesByProduct.has(productId)) batchesByProduct.set(productId, []);
-            batchesByProduct.get(productId).push(batch);
-        });
-
+        const params = new URLSearchParams({expiry, availability});
+        const summary = await call('/product-stock-summary?'+params);
         const summaryRows = (summary.data || []).map(product => {
             const productId = Number(product.product_id);
-            const productBatches = batchesByProduct.get(productId) || [];
             const rowId = 'stock-product-batches-'+productId;
-            const batchRows = productBatches.map(batch => '<tr><td>'+esc(batch.batch_code || '—')+'</td><td>'+esc(batch.manufacturing_date || '—')+'</td><td>'+esc(batch.expiry_date || 'नहीं दी गई')+'</td><td class="text-end">'+esc(batch.remaining_qty)+' '+esc(batch.product.unit?.name || product.unit_name || '')+'</td><td class="text-end">'+money(batch.unit_cost)+'</td><td>'+(batch.is_expired?'<span class="text-danger">समाप्त</span>':'<span class="text-success">मान्य</span>')+'</td></tr>').join('');
-            const batchDetails = productBatches.length
-                ? '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0 stock-batch-details-table"><thead><tr><th>बैच कोड</th><th>निर्माण</th><th>समाप्ति</th><th class="text-end">उपलब्ध मात्रा</th><th class="text-end">इकाई लागत</th><th>स्थिति</th></tr></thead><tbody>'+batchRows+'</tbody></table></div>'
-                : '<div class="text-secondary small">चुने गए फ़िल्टर के अनुसार कोई बैच नहीं मिला।</div>';
-            return '<tr><td>'+esc(product.product_name)+'</td><td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td><td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td><td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-product-batches-toggle="'+rowId+'" aria-expanded="false" '+(productBatches.length?'':'disabled')+'>'+ (productBatches.length ? 'बैच देखें ('+productBatches.length+')' : 'बैच नहीं')+'</button></td></tr><tr class="d-none" data-product-batches-row="'+rowId+'"><td colspan="5" class="bg-light-lt"><div class="p-2">'+batchDetails+'</div></td></tr>';
+            const quantity = Number(product.available_quantity || 0);
+            const minimum = Number(product.minimum_stock_qty || 0);
+            const lowStock = quantity <= minimum;
+            const count = Number(product.batches_count || 0);
+            const batchAction = count > 0
+                ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-product-batches-toggle="'+rowId+'" data-product-id="'+productId+'" aria-expanded="false"><i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें ('+count+')</button>'
+                : '<span class="text-secondary small">बैच नहीं</span>';
+
+            return '<tr class="'+(lowStock?'inventory-stock-low-row':'')+'"><td>'+esc(product.product_name)+'</td>'+
+                '<td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td>'+
+                '<td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td>'+
+                '<td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td>'+
+                '<td class="text-end">'+batchAction+'</td></tr>'+
+                '<tr class="d-none" data-product-batches-row="'+rowId+'"><td colspan="5" class="bg-light-lt"><div class="p-2" data-product-batches-content="'+rowId+'"></div></td></tr>';
         });
-        panel.querySelector('[data-product-stock-summary]').innerHTML = '<h3 class="h4 mb-2">फ़िल्टर के अनुसार उत्पाद का स्टॉक</h3>'+table(['उत्पाद','चुने फ़िल्टर में मात्रा','न्यूनतम मात्रा','स्थिति','बैच विवरण'],summaryRows,'चुने गए फ़िल्टर में कोई उत्पाद नहीं मिला।',[1,2,4]);
+
+        panel.querySelector('[data-product-stock-summary]').innerHTML =
+            '<h3 class="h4 mb-2">उत्पाद का उपलब्ध स्टॉक</h3>'+
+            table(['उत्पाद','उपलब्ध स्टॉक','न्यूनतम स्टॉक','स्थिति','बैच विवरण'],summaryRows,'चुने गए फ़िल्टर में कोई उत्पाद नहीं मिला।',[1,2,4]);
         panel.querySelector('[data-stock-batches]').innerHTML = '';
     }
 
@@ -491,9 +522,9 @@ if (root) {
         toggle.type = 'button';
         toggle.className = 'btn btn-outline-secondary inventory-stock-filter-toggle';
         content.classList.add('inventory-stock-filter-content');
-        content.classList.remove('d-none');
-        toggle.setAttribute('aria-expanded', 'true');
-        toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर छिपाएँ';
+        content.classList.add('d-none');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर दिखाएँ';
         toggle.addEventListener('click', () => {
             const open = content.classList.contains('d-none');
             content.classList.toggle('d-none', !open);
@@ -577,13 +608,49 @@ if (root) {
     }
 
     root.addEventListener('click', async event => {
+        const batchRetry = event.target.closest('[data-product-batches-retry]');
+        if (batchRetry) {
+            const rowId = batchRetry.dataset.productBatchesRetry;
+            const toggle = root.querySelector('[data-product-batches-toggle="'+rowId+'"]');
+            const content = root.querySelector('[data-product-batches-content="'+rowId+'"]');
+            if (toggle && content) {
+                content.innerHTML = '<div class="text-secondary small py-2">बैच की जानकारी लोड हो रही है…</div>';
+                try {
+                    const batches = await fetchProductBatches(toggle.dataset.productId);
+                    content.innerHTML = renderBatchDetails(batches);
+                    content.dataset.loaded = '1';
+                } catch (error) {
+                    content.innerHTML = '<div class="text-danger small">'+esc(error.message)+'</div><button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-product-batches-retry="'+rowId+'">दोबारा कोशिश करें</button>';
+                }
+            }
+            return;
+        }
         const batchToggle = event.target.closest('[data-product-batches-toggle]');
         if (batchToggle) {
-            const row = root.querySelector('[data-product-batches-row="'+batchToggle.dataset.productBatchesToggle+'"]');
+            const rowId = batchToggle.dataset.productBatchesToggle;
+            const row = root.querySelector('[data-product-batches-row="'+rowId+'"]');
+            const content = root.querySelector('[data-product-batches-content="'+rowId+'"]');
             const expanded = batchToggle.getAttribute('aria-expanded') === 'true';
-            row?.classList.toggle('d-none', expanded);
-            batchToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-            batchToggle.textContent = expanded ? batchToggle.textContent.replace('छिपाएँ', 'देखें') : batchToggle.textContent.replace('देखें', 'छिपाएँ');
+            if (expanded) {
+                row?.classList.add('d-none');
+                batchToggle.setAttribute('aria-expanded', 'false');
+                batchToggle.innerHTML = '<i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें';
+                return;
+            }
+
+            row?.classList.remove('d-none');
+            batchToggle.setAttribute('aria-expanded', 'true');
+            batchToggle.innerHTML = '<i class="ti ti-eye-off me-1" aria-hidden="true"></i> बैच छिपाएँ';
+            if (content && content.dataset.loaded !== '1') {
+                content.innerHTML = '<div class="text-secondary small py-2">बैच की जानकारी लोड हो रही है…</div>';
+                try {
+                    const batches = await fetchProductBatches(batchToggle.dataset.productId);
+                    content.innerHTML = renderBatchDetails(batches);
+                    content.dataset.loaded = '1';
+                } catch (error) {
+                    content.innerHTML = '<div class="text-danger small">'+esc(error.message)+'</div><button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-product-batches-retry="'+rowId+'">दोबारा कोशिश करें</button>';
+                }
+            }
             return;
         }
         const view = event.target.closest('[data-doc-view]');
