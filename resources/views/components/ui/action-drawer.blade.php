@@ -60,6 +60,46 @@
                 {{ $footer }}
             </footer>
         @endisset
+
+        <div
+            class="kk-confirmation-backdrop"
+            x-cloak
+            x-show="confirmOpen"
+            x-transition.opacity
+            aria-hidden="true"
+        >
+            <section
+                class="kk-confirmation-dialog"
+                x-show="confirmOpen"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="{{ $id }}-confirmation-title"
+                aria-describedby="{{ $id }}-confirmation-message"
+                tabindex="-1"
+                data-confirmation-dialog
+                x-on:click.stop
+            >
+                <header class="kk-confirmation-header">
+                    <span class="kk-confirmation-icon" aria-hidden="true"><i class="ti ti-clipboard-check"></i></span>
+                    <div>
+                        <h2 id="{{ $id }}-confirmation-title" x-text="confirmationTitle">कार्रवाई की पुष्टि करें</h2>
+                        <p>कृपया विवरण जाँच लें</p>
+                    </div>
+                </header>
+                <div class="kk-confirmation-body">
+                    <p id="{{ $id }}-confirmation-message" x-text="confirmationMessage"></p>
+                    <ul class="kk-confirmation-details" x-show="confirmationDetails.length">
+                        <template x-for="(detail, index) in confirmationDetails" :key="index">
+                            <li x-text="detail"></li>
+                        </template>
+                    </ul>
+                </div>
+                <footer class="kk-confirmation-footer">
+                    <button type="button" class="btn btn-outline-secondary" x-ref="confirmationCancel" x-on:click="cancelConfirmation()">वापस जाएँ</button>
+                    <button type="button" class="btn btn-primary" x-on:click="confirmSubmission()" x-text="confirmationActionLabel">हाँ, आगे बढ़ें</button>
+                </footer>
+            </section>
+        </div>
     </section>
 </div>
 
