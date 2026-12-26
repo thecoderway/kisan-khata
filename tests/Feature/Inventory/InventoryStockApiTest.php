@@ -144,7 +144,6 @@ class InventoryStockApiTest extends TestCase
         }
     }
 
-
     public function test_product_stock_summary_can_list_products_with_zero_remaining_quantity(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00');
