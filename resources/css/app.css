@@ -2476,3 +2476,81 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .inventory-stock-sections .btn { width:100%; min-height:52px; padding:13px 14px; font-size:14px; }
     .inventory-stock-return .btn { width:100%; min-height:48px; white-space:normal; }
 }
+
+
+/* Stock management task dashboard — clear hierarchy without nested panels. */
+.inventory-stock-navigation { margin-top:2px; }
+.inventory-stock-chooser { width:100%; }
+.inventory-stock-groups {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:14px;
+    padding:0;
+    border:0;
+    background:transparent;
+}
+.inventory-stock-task {
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr) 18px;
+    align-items:center;
+    gap:13px;
+    min-width:0;
+    min-height:94px;
+    padding:17px 18px;
+    border:1px solid #e2e8f0;
+    border-radius:13px;
+    background:#fff;
+    color:var(--kk-text,#172033);
+    text-align:left;
+    box-shadow:0 2px 8px rgb(15 23 42 / 3%);
+    transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease,background .16s ease;
+}
+.inventory-stock-task:hover {
+    border-color:#86b99a;
+    background:#fcfefc;
+    color:var(--kk-text,#172033);
+    box-shadow:0 7px 20px rgb(22 101 52 / 8%);
+    transform:translateY(-1px);
+}
+.inventory-stock-task:focus-visible { outline:3px solid rgb(21 128 61 / 22%); outline-offset:2px; }
+.inventory-stock-task-icon {
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    border-radius:11px;
+    background:var(--kk-green-soft,#dcfce7);
+    color:var(--kk-green,#166534);
+    font-size:22px;
+}
+.inventory-stock-task-copy { display:grid; min-width:0; gap:4px; }
+.inventory-stock-task-copy strong { color:#172033; font-size:15px; font-weight:750; line-height:1.4; }
+.inventory-stock-task-copy small { color:var(--kk-muted,#64748b); font-size:11px; font-weight:450; line-height:1.5; }
+.inventory-stock-task-arrow { color:#94a3b8; font-size:18px; }
+.inventory-stock-task-secondary { background:#f8fafc; }
+.inventory-stock-task-secondary .inventory-stock-task-icon { background:#e9eef5; color:#475569; }
+.inventory-stock-submenu { border-color:#e2e8f0; box-shadow:0 2px 10px rgb(15 23 42 / 3%); }
+@media(max-width:1100px) {
+    .inventory-stock-groups { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:767px) {
+    .inventory-stock-groups { grid-template-columns:minmax(0,1fr); gap:9px; }
+    .inventory-stock-task {
+        grid-template-columns:42px minmax(0,1fr) 18px;
+        min-height:76px;
+        gap:12px;
+        padding:12px 13px;
+        border-radius:11px;
+    }
+    .inventory-stock-task-icon { width:42px; height:42px; font-size:21px; }
+    .inventory-stock-task-copy strong { font-size:14px; }
+    .inventory-stock-task-copy small { font-size:11px; }
+    .inventory-stock-task-secondary { margin-top:2px; }
+}
+@media(max-width:380px) {
+    .inventory-stock-task { grid-template-columns:38px minmax(0,1fr) 16px; gap:10px; padding:11px; }
+    .inventory-stock-task-icon { width:38px; height:38px; font-size:19px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .inventory-stock-task { transition:none; }
+}
