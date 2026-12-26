@@ -16,11 +16,31 @@
     <nav class="inventory-stock-navigation mb-3" aria-label="स्टॉक प्रबंधन">
         <div class="inventory-stock-chooser" id="stock-task-chooser" data-stock-chooser>
             <div class="inventory-stock-groups" data-stock-main-options role="group" aria-label="स्टॉक का काम चुनें">
-                <button class="btn btn-primary" type="button" data-stock-group="status">माल देखें <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                <button class="btn btn-primary" type="button" data-stock-group="inward">माल दर्ज करें <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                <button class="btn btn-primary" type="button" data-stock-group="returns">वापसी या खराब माल <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                <button class="btn btn-primary" type="button" data-stock-group="correction">स्टॉक मिलाएँ <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-                <button class="btn btn-primary" type="button" data-stock-group="history">माल आने-जाने का पुराना हिसाब <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                <button class="inventory-stock-task" type="button" data-stock-group="status">
+                    <span class="inventory-stock-task-icon"><i class="ti ti-package" aria-hidden="true"></i></span>
+                    <span class="inventory-stock-task-copy"><strong>माल देखें</strong><small>उपलब्ध, कम और एक्सपायरी वाला माल देखें</small></span>
+                    <i class="ti ti-chevron-right inventory-stock-task-arrow" aria-hidden="true"></i>
+                </button>
+                <button class="inventory-stock-task" type="button" data-stock-group="inward">
+                    <span class="inventory-stock-task-icon"><i class="ti ti-package-import" aria-hidden="true"></i></span>
+                    <span class="inventory-stock-task-copy"><strong>माल दर्ज करें</strong><small>नई खरीद या पहले से रखे माल की एंट्री करें</small></span>
+                    <i class="ti ti-chevron-right inventory-stock-task-arrow" aria-hidden="true"></i>
+                </button>
+                <button class="inventory-stock-task" type="button" data-stock-group="returns">
+                    <span class="inventory-stock-task-icon"><i class="ti ti-package-export" aria-hidden="true"></i></span>
+                    <span class="inventory-stock-task-copy"><strong>वापसी या खराब माल</strong><small>सप्लायर वापसी और खराब माल दर्ज करें</small></span>
+                    <i class="ti ti-chevron-right inventory-stock-task-arrow" aria-hidden="true"></i>
+                </button>
+                <button class="inventory-stock-task" type="button" data-stock-group="correction">
+                    <span class="inventory-stock-task-icon"><i class="ti ti-clipboard-check" aria-hidden="true"></i></span>
+                    <span class="inventory-stock-task-copy"><strong>स्टॉक मिलाएँ</strong><small>गिनती करें और मात्रा में अंतर सुधारें</small></span>
+                    <i class="ti ti-chevron-right inventory-stock-task-arrow" aria-hidden="true"></i>
+                </button>
+                <button class="inventory-stock-task inventory-stock-task-secondary" type="button" data-stock-group="history">
+                    <span class="inventory-stock-task-icon"><i class="ti ti-history" aria-hidden="true"></i></span>
+                    <span class="inventory-stock-task-copy"><strong>माल आने-जाने का पुराना हिसाब</strong><small>स्टॉक के पुराने लेन-देन देखें</small></span>
+                    <i class="ti ti-chevron-right inventory-stock-task-arrow" aria-hidden="true"></i>
+                </button>
             </div>
             <div class="inventory-stock-submenu d-none" data-stock-submenu>
                 <div class="inventory-stock-submenu-heading">
