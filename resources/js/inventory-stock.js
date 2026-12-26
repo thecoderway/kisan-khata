@@ -116,7 +116,7 @@ if (root) {
             const lowStock = quantity <= minimum;
             const count = Number(product.batches_count || 0);
             const productName = esc(product.product_name);
-            const quantity = esc(product.available_quantity)+' '+esc(product.unit_name || '');
+            const quantityLabel = esc(product.available_quantity)+' '+esc(product.unit_name || '');
             const batchTrigger = (label, className, kind = 'label') =>
                 '<button type="button" class="inventory-stock-batch-trigger '+className+'" data-product-batches-toggle="'+rowId+'" data-product-id="'+productId+'" data-batch-toggle-kind="'+kind+'" aria-expanded="false" aria-label="बैच देखें: '+productName+'">'+label+'</button>';
             const batchAction = count > 0
@@ -126,8 +126,8 @@ if (root) {
                 ? batchTrigger('<strong>'+productName+'</strong>', 'inventory-stock-product-trigger')
                 : '<strong>'+productName+'</strong>';
             const quantityCell = count > 0
-                ? batchTrigger(quantity, 'inventory-stock-quantity-trigger')
-                : quantity;
+                ? batchTrigger(quantityLabel, 'inventory-stock-quantity-trigger')
+                : quantityLabel;
 
             return '<tr class="'+(lowStock?'inventory-stock-low-row':'')+'"><td>'+productCell+'</td>'+
                 '<td class="text-end">'+quantityCell+'</td>'+
