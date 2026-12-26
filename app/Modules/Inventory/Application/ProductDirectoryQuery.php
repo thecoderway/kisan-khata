@@ -19,7 +19,11 @@ class ProductDirectoryQuery
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $query = Product::query()->with(['category', 'unit', 'barcodes'])->orderBy('name')->orderBy('id');
+        $query = Product::query()
+            ->with(['category', 'unit', 'barcodes'])
+            ->withSum(['batches as available_quantity' => fn ($batches) => $batches->where('remaining_qty', '>', 0)], 'remaining_qty')
+            ->orderBy('name')
+            ->orderBy('id');
         $status = $validated['status'] ?? 'active';
 
         if (! $request->user()->can('create', Product::class)) {
