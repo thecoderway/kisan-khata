@@ -3005,3 +3005,58 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         margin-left:0;
     }
 }
+
+
+/* Available-stock: make low/at-minimum rows unmistakable and batch details readable on phones. */
+[data-inventory-stock] .inventory-stock-table .table tbody tr.inventory-stock-low-row > td {
+    color:#9a6700 !important;
+    background:#fff8df !important;
+    font-weight:650;
+}
+[data-inventory-stock] .inventory-stock-table .table tbody tr.inventory-stock-low-row > td .text-success,
+[data-inventory-stock] .inventory-stock-table .table tbody tr.inventory-stock-low-row > td .text-secondary {
+    color:#9a6700 !important;
+}
+[data-inventory-stock] .inventory-stock-batch-cards { min-width:0; }
+@media(max-width:767px) {
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table {
+        width:100%;
+        min-width:0;
+        border-collapse:separate;
+        border-spacing:0;
+    }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table thead { display:none; }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table tbody {
+        display:grid;
+        gap:9px;
+        padding:4px 0;
+    }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table tbody tr {
+        display:block;
+        padding:8px 11px;
+        border:1px solid #e5eaf0;
+        border-radius:9px;
+        background:#fff;
+    }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table tbody td {
+        display:grid;
+        grid-template-columns:minmax(90px,38%) minmax(0,1fr);
+        gap:8px;
+        align-items:start;
+        padding:7px 0;
+        border:0;
+        text-align:right !important;
+        overflow-wrap:anywhere;
+        white-space:normal;
+    }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table tbody td::before {
+        content:attr(data-label);
+        color:#64748b;
+        font-size:10px;
+        font-weight:700;
+        text-align:left;
+    }
+    [data-inventory-stock] .inventory-stock-batch-cards .stock-batch-details-table tbody td + td {
+        border-top:1px solid #f1f5f9;
+    }
+}
