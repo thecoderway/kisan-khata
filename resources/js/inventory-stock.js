@@ -448,7 +448,8 @@ if (root) {
         submenu?.classList.remove('d-none');
         if (submenuTitle) submenuTitle.textContent = groupLabels[group];
         root.querySelectorAll('[data-stock-group-item]').forEach(item => {
-            item.classList.toggle('d-none', item.dataset.stockGroupItem !== group);
+            item.hidden = item.dataset.stockGroupItem !== group;
+            item.setAttribute('aria-hidden', item.hidden ? 'true' : 'false');
         });
     }
     function activateStockSection(section, updateUrl = true) {
