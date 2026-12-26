@@ -61,12 +61,13 @@
             </footer>
         @endisset
 
+    </section>
+
         <div
             class="kk-confirmation-backdrop"
             x-cloak
             x-show="confirmOpen"
             x-transition.opacity
-            aria-hidden="true"
         >
             <section
                 class="kk-confirmation-dialog"
@@ -76,8 +77,8 @@
                 aria-labelledby="{{ $id }}-confirmation-title"
                 aria-describedby="{{ $id }}-confirmation-message"
                 tabindex="-1"
+                x-ref="confirmationDialog"
                 data-confirmation-dialog
-                x-on:click.stop
             >
                 <header class="kk-confirmation-header">
                     <span class="kk-confirmation-icon" aria-hidden="true"><i class="ti ti-clipboard-check"></i></span>
@@ -100,6 +101,4 @@
                 </footer>
             </section>
         </div>
-    </section>
 </div>
-
