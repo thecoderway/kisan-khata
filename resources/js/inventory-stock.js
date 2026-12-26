@@ -105,7 +105,7 @@ if (root) {
                     money(batch.unit_cost),
                     batch.is_expired ? '<span class="text-danger">समाप्त</span>' : '<span class="text-success">मान्य</span>',
                 ];
-                return '<tr>'+cells.map((value,index)=>'<td data-label="'+['बैच कोड','निर्माण','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'][index]+'"'+(index===3||index===4?' class="text-end"':'')+'>'+ (index===3?value:esc(value))+'</td>').join('')+'</tr>';
+                return '<tr>'+cells.map((value,index)=>'<td data-label="'+['बैच कोड','निर्माण','समाप्ति','उपलब्ध मात्रा','इकाई लागत','स्थिति'][index]+'"'+(index===3||index===4?' class="text-end"':'')+'>'+ (index===3 || index===5 ? value : esc(value))+'</td>').join('')+'</tr>';
             }).join('');
             const batchDetails = productBatches.length
                 ? '<div class="inventory-stock-batch-cards"><table class="table table-sm table-vcenter mb-0 stock-batch-details-table"><thead><tr><th>बैच कोड</th><th>निर्माण</th><th>समाप्ति</th><th class="text-end">उपलब्ध मात्रा</th><th class="text-end">इकाई लागत</th><th>स्थिति</th></tr></thead><tbody>'+batchRows+'</tbody></table></div>'
