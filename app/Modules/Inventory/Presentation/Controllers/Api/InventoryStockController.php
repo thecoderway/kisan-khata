@@ -49,9 +49,10 @@ class InventoryStockController extends Controller
             }
         };
 
-        $positiveMatchingBatches = fn ($query) => $matchingBatches(
-            $query->where('remaining_qty', '>', 0),
-        );
+        $positiveMatchingBatches = function ($query) use ($matchingBatches): void {
+            $query->where('remaining_qty', '>', 0);
+            $matchingBatches($query);
+        };
 
         $products = Product::query()
             ->with(['unit:id,name,unit_code'])
