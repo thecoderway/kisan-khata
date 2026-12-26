@@ -2825,3 +2825,93 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         font-size:11px;
     }
 }
+
+
+/* Stock sub-options deliberately reuse the primary task-card language. */
+.inventory-stock-submenu {
+    display:grid;
+    gap:18px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+}
+.inventory-stock-submenu-heading {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    min-width:0;
+    padding:2px 0 4px;
+}
+.inventory-stock-back {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    flex:0 0 auto;
+    min-height:42px;
+    padding:0 13px;
+    border:1px solid var(--tblr-border-color,#dce3ea);
+    border-radius:9px;
+    background:var(--tblr-bg-surface,#fff);
+    color:var(--kk-text,#172033);
+    font-size:13px;
+    font-weight:700;
+    transition:background .16s ease,border-color .16s ease;
+}
+.inventory-stock-back:hover { border-color:var(--kk-green,#166534); background:var(--kk-green-soft,#dcfce7); }
+.inventory-stock-back i { font-size:17px; }
+.inventory-stock-submenu-title-wrap { display:grid; min-width:0; gap:2px; }
+.inventory-stock-submenu-eyebrow {
+    color:var(--kk-muted,#64748b);
+    font-size:10px;
+    font-weight:750;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+}
+.inventory-stock-submenu-title-wrap h2 {
+    margin:0;
+    color:var(--kk-text,#172033);
+    font-size:21px;
+    font-weight:800;
+    line-height:1.3;
+}
+.inventory-stock-sections {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:14px;
+    min-width:0;
+}
+.inventory-stock-subtask {
+    min-height:88px;
+    padding:15px 16px;
+}
+.inventory-stock-subtask .inventory-stock-task-icon { width:42px; height:42px; }
+.inventory-stock-subtask .inventory-stock-task-copy strong { font-size:14px; }
+.inventory-stock-subtask .inventory-stock-task-copy small { font-size:11px; }
+.inventory-stock-subtask[hidden] { display:none !important; }
+@media(max-width:1100px) {
+    .inventory-stock-sections { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:767px) {
+    .inventory-stock-submenu { gap:14px; }
+    .inventory-stock-submenu-heading { align-items:flex-start; gap:11px; }
+    .inventory-stock-back { min-height:44px; padding:0 11px; }
+    .inventory-stock-submenu-title-wrap h2 { font-size:18px; }
+    .inventory-stock-sections { grid-template-columns:minmax(0,1fr); gap:9px; }
+    .inventory-stock-subtask {
+        grid-template-columns:42px minmax(0,1fr) 18px;
+        width:100%;
+        min-height:76px;
+        padding:12px 13px;
+        border-radius:11px;
+    }
+    .inventory-stock-subtask .inventory-stock-task-icon { width:42px; height:42px; }
+    .inventory-stock-subtask .inventory-stock-task-copy strong { font-size:14px; }
+    .inventory-stock-subtask .inventory-stock-task-copy small { font-size:11px; }
+}
+@media(max-width:420px) {
+    .inventory-stock-submenu-heading { flex-wrap:wrap; }
+    .inventory-stock-submenu-title-wrap { flex:1 1 100%; padding-left:2px; }
+}
