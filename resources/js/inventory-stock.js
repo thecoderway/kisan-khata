@@ -115,12 +115,22 @@ if (root) {
             const minimum = Number(product.minimum_stock_qty || 0);
             const lowStock = quantity <= minimum;
             const count = Number(product.batches_count || 0);
+            const productName = esc(product.product_name);
+            const quantityLabel = esc(product.available_quantity)+' '+esc(product.unit_name || '');
+            const batchTrigger = (label, className, kind = 'label') =>
+                '<button type="button" class="inventory-stock-batch-trigger '+className+'" data-product-batches-toggle="'+rowId+'" data-product-id="'+productId+'" data-batch-toggle-kind="'+kind+'" aria-expanded="false" aria-label="बैच देखें: '+productName+'">'+label+'</button>';
             const batchAction = count > 0
-                ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-product-batches-toggle="'+rowId+'" data-product-id="'+productId+'" aria-expanded="false"><i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें ('+count+')</button>'
+                ? batchTrigger('<i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें ('+count+')', 'btn btn-sm btn-outline-secondary', 'action')
                 : '<span class="text-secondary small">बैच नहीं</span>';
+            const productCell = count > 0
+                ? batchTrigger('<strong>'+productName+'</strong>', 'inventory-stock-product-trigger')
+                : '<strong>'+productName+'</strong>';
+            const quantityCell = count > 0
+                ? batchTrigger(quantityLabel, 'inventory-stock-quantity-trigger')
+                : quantityLabel;
 
-            return '<tr class="'+(lowStock?'inventory-stock-low-row':'')+'"><td>'+esc(product.product_name)+'</td>'+
-                '<td class="text-end">'+esc(product.available_quantity)+' '+esc(product.unit_name || '')+'</td>'+
+            return '<tr class="'+(lowStock?'inventory-stock-low-row':'')+'"><td>'+productCell+'</td>'+
+                '<td class="text-end">'+quantityCell+'</td>'+
                 '<td class="text-end">'+esc(product.minimum_stock_qty ?? '—')+'</td>'+
                 '<td>'+(product.is_active?'<span class="text-success">सक्रिय</span>':'<span class="text-secondary">निष्क्रिय</span>')+'</td>'+
                 '<td class="text-end">'+batchAction+'</td></tr>'+
@@ -631,16 +641,18 @@ if (root) {
             const row = root.querySelector('[data-product-batches-row="'+rowId+'"]');
             const content = root.querySelector('[data-product-batches-content="'+rowId+'"]');
             const expanded = batchToggle.getAttribute('aria-expanded') === 'true';
-            if (expanded) {
-                row?.classList.add('d-none');
-                batchToggle.setAttribute('aria-expanded', 'false');
-                batchToggle.innerHTML = '<i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें';
-                return;
-            }
+            const nextExpanded = !expanded;
+            row?.classList.toggle('d-none', !nextExpanded);
+            root.querySelectorAll('[data-product-batches-toggle="'+rowId+'"]').forEach(trigger => {
+                trigger.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+                if (trigger.dataset.batchToggleKind === 'action') {
+                    trigger.innerHTML = nextExpanded
+                        ? '<i class="ti ti-eye-off me-1" aria-hidden="true"></i> बैच छिपाएँ'
+                        : '<i class="ti ti-eye me-1" aria-hidden="true"></i> बैच देखें';
+                }
+            });
+            if (!nextExpanded) return;
 
-            row?.classList.remove('d-none');
-            batchToggle.setAttribute('aria-expanded', 'true');
-            batchToggle.innerHTML = '<i class="ti ti-eye-off me-1" aria-hidden="true"></i> बैच छिपाएँ';
             if (content && content.dataset.loaded !== '1') {
                 content.innerHTML = '<div class="text-secondary small py-2">बैच की जानकारी लोड हो रही है…</div>';
                 try {

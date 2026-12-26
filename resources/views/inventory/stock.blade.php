@@ -194,7 +194,6 @@
                     <option value="zero">जिनमें मात्रा बाकी नहीं है</option>
                 </select>
             </div>
-            <div class="inventory-stock-filter-action"></div>
         </div>
         <div class="p-3 pb-0" data-product-stock-summary></div>
         <div class="table-responsive" data-stock-batches></div>
