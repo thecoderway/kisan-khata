@@ -68,7 +68,7 @@
 
     <div id="stock-feedback" class="mb-3" role="status" aria-live="polite"></div>
     <section class="content-card d-none" data-stock-panel="alerts">
-        <div class="content-card-header"><div><h2 class="h3 mb-1">चेतावनियाँ</h2><p class="text-secondary mb-0 small">कम स्टॉक और समाप्ति के करीब पहुँच रहे उत्पाद यहाँ देखें।</p></div></div>
+        <div class="content-card-header"><div><h2 class="h3 mb-1">स्टॉक पर ध्यान दें</h2><p class="text-secondary mb-0 small">कम मात्रा और समाप्ति के जोखिम वाले उत्पादों की समीक्षा करें।</p></div></div>
         <div class="p-3" data-stock-alerts></div>
     </section>
 
@@ -79,7 +79,7 @@
                 <button class="btn btn-primary" type="button" data-stock-create="purchase"><i class="ti ti-plus me-1"></i> नई खरीद</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
+        <div class="inventory-stock-filterbar p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
     </section>
 
@@ -90,7 +90,7 @@
                 <button class="btn btn-primary" type="button" data-adjustment-create><i class="ti ti-plus me-1"></i> मात्रा में सुधार दर्ज करें</button>
             @endcan
         </div>
-        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
+        <div class="inventory-stock-filterbar p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
             <select class="form-select" style="max-width:180px" data-adjustment-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select>
         </div>
         <div class="table-responsive" data-stock-adjustments></div>
@@ -134,8 +134,8 @@
     </section>
 
     <section class="content-card" data-stock-panel="batches">
-        <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">हर उत्पाद की कुल बची मात्रा और उसके अलग-अलग बैच देखें।</p></div></div>
-        <div class="inventory-stock-filters p-3" data-stock-filter-content>
+        <div class="content-card-header"><div><h2 class="h3 mb-1">उपलब्ध स्टॉक</h2><p class="text-secondary mb-0 small">उत्पाद के अनुसार बची मात्रा देखें और ज़रूरत पर बैच का विवरण खोलें।</p></div></div>
+        <div class="inventory-stock-filters inventory-stock-filterbar p-3" data-stock-filter-content>
             <div>
                 <label class="form-label" for="stock-batch-expiry">बैच की एक्सपायरी तारीख</label>
                 <select class="form-select" id="stock-batch-expiry" data-batch-expiry>
@@ -162,8 +162,11 @@
     </section>
 
     <section class="content-card d-none" data-stock-panel="movements">
-        <div class="content-card-header"><h2 class="h3 mb-0">अपरिवर्तनीय स्टॉक हिसाब</h2></div>
-        <div class="p-3 d-flex flex-wrap gap-2" data-stock-filter-content><input class="form-control" type="date" data-movement-from style="max-width:180px"><input class="form-control" type="date" data-movement-to style="max-width:180px"></div>
+        <div class="content-card-header"><div><h2 class="h3 mb-1">माल आने-जाने का पुराना हिसाब</h2><p class="text-secondary mb-0 small">स्टॉक में हुई हर आवक और जावक की तारीखवार जानकारी। पुराने रिकॉर्ड बदले नहीं जाते।</p></div></div>
+        <div class="inventory-stock-filterbar inventory-stock-date-filters p-3 d-flex flex-wrap gap-2" data-stock-filter-content>
+            <label><span>किस तारीख से</span><input class="form-control" type="date" data-movement-from aria-label="किस तारीख से"></label>
+            <label><span>किस तारीख तक</span><input class="form-control" type="date" data-movement-to aria-label="किस तारीख तक"></label>
+        </div>
         <div class="table-responsive" data-stock-movements></div>
     </section>
 
@@ -171,7 +174,7 @@
         <div class="content-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h3 mb-0">स्टॉक मिलान</h2><p class="small text-secondary mb-0">स्टॉक हिसाब और उपलब्ध मात्रा का मिलान करें।</p></div>
         </div>
-        <div class="p-3" data-stock-filter-content><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
+        <div class="inventory-stock-filterbar p-3" data-stock-filter-content><label class="form-check"><input class="form-check-input" type="checkbox" data-reconciliation-mismatches><span class="form-check-label">केवल अंतर दिखाएँ</span></label></div>
         <div class="p-3" data-stock-reconciliation></div>
     </section>
 

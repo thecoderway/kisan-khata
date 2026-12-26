@@ -34,7 +34,7 @@ if (root) {
         });
         return rows.length
             ? '<div class="inventory-stock-table"><table class="table table-vcenter card-table"><thead><tr>' + headers.map((label, index)=>'<th'+(rightAligned.has(index)?' class="text-end"':'')+'>'+label+'</th>').join('') + '</tr></thead><tbody>' + labelledRows.join('') + '</tbody></table></div>'
-            : '<div class="p-4 text-secondary">' + empty + '</div>';
+            : '<div class="inventory-stock-empty"><span class="inventory-stock-empty-icon"><i class="ti ti-inbox" aria-hidden="true"></i></span><strong>' + esc(empty) + '</strong><span>फ़िल्टर बदलकर दोबारा देखें या नया रिकॉर्ड दर्ज करें।</span></div>';
     }
 
     function documentRows(items, kind) {
@@ -123,13 +123,13 @@ if (root) {
         const lowRows = lowItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td class="text-end">'+esc(x.available_quantity)+'</td><td class="text-end">'+esc(x.minimum_stock_qty)+'</td></tr>');
         const expiryRows = expiryItems.map(x => '<tr><td>'+esc(x.product_name)+'</td><td>'+esc(x.batch_code || '—')+'</td><td>'+esc(x.expiry_date)+'</td><td>'+ (x.status==='expired'?'<span class="text-danger">समाप्त</span>':'<span class="text-warning">समाप्ति नज़दीक</span>') +'</td><td class="text-end">'+esc(x.remaining_qty)+'</td></tr>');
         const preview = (rows, headers, empty, rightAligned = []) => table(headers, rows.slice(0, 3), empty, rightAligned);
-        panel.innerHTML = '<div class="row g-3 mb-3">'+
-            '<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="text-secondary small">कम स्टॉक वाले उत्पाद</div><div class="h2 mb-0">'+lowItems.length+'</div><p class="text-secondary small mb-0">जिनका उपलब्ध माल तय न्यूनतम मात्रा से कम है।</p></div></div>'+
-            '<div class="col-md-6"><div class="border rounded p-3 h-100"><div class="text-secondary small">एक्सपायरी पर ध्यान देने वाले बैच</div><div class="h2 mb-0">'+expiryItems.length+'</div><p class="text-secondary small mb-0">समाप्त या जल्द समाप्त होने वाले बैच।</p></div></div></div>'+
-            '<section class="mb-3"><h3 class="h4">कम स्टॉक</h3>'+preview(lowRows,['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+
-            (lowRows.length>3?'<details class="mt-2"><summary class="btn btn-outline-secondary">पूरी सूची देखें ('+lowRows.length+')</summary>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'',[1,2])+'</details>':'')+'</section>'+
-            '<section><h3 class="h4">समाप्ति चेतावनी</h3>'+preview(expiryRows,['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],'समाप्ति की कोई चेतावनी नहीं।',[4])+
-            (expiryRows.length>3?'<details class="mt-2"><summary class="btn btn-outline-secondary">पूरी सूची देखें ('+expiryRows.length+')</summary>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'',[4])+'</details>':'')+'</section>';
+        panel.innerHTML = '<div class="inventory-stock-metrics">'+
+            '<div class="inventory-stock-metric inventory-stock-metric-warning"><span class="inventory-stock-metric-icon"><i class="ti ti-package-off" aria-hidden="true"></i></span><div><span>कम स्टॉक वाले उत्पाद</span><strong>'+lowItems.length+'</strong><small>न्यूनतम तय मात्रा से नीचे</small></div></div>'+
+            '<div class="inventory-stock-metric inventory-stock-metric-expiry"><span class="inventory-stock-metric-icon"><i class="ti ti-calendar-exclamation" aria-hidden="true"></i></span><div><span>एक्सपायरी वाले बैच</span><strong>'+expiryItems.length+'</strong><small>समाप्त या जल्द समाप्त होने वाले</small></div></div></div>'+
+            '<section class="inventory-stock-alert-section mb-4"><div class="inventory-stock-section-heading"><div><h3>कम स्टॉक</h3><p>जिन उत्पादों की मात्रा तय सीमा से कम है।</p></div><span>'+lowItems.length+' उत्पाद</span></div>'+preview(lowRows,['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],'कम स्टॉक की कोई चेतावनी नहीं।',[1,2])+
+            (lowRows.length>3?'<details class="inventory-stock-more mt-2"><summary>पूरी सूची देखें ('+lowRows.length+')</summary>'+table(['उत्पाद','उपलब्ध मात्रा','न्यूनतम मात्रा'],lowRows,'',[1,2])+'</details>':'')+'</section>'+
+            '<section class="inventory-stock-alert-section"><div class="inventory-stock-section-heading"><div><h3>एक्सपायरी पर ध्यान दें</h3><p>समाप्त या जल्द समाप्त होने वाले बैच।</p></div><span>'+expiryItems.length+' बैच</span></div>'+preview(expiryRows,['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],'समाप्ति की कोई चेतावनी नहीं।',[4])+
+            (expiryRows.length>3?'<details class="inventory-stock-more mt-2"><summary>पूरी सूची देखें ('+expiryRows.length+')</summary>'+table(['उत्पाद','बैच','समाप्ति तारीख','स्थिति','मात्रा'],expiryRows,'',[4])+'</details>':'')+'</section>';
     }
 
     async function loadReconciliation() {
@@ -138,7 +138,7 @@ if (root) {
         const payload = await call('/reconciliation?mismatches_only='+(onlyMismatches?'1':'0')+'&pageSize=100');
         const rows = (payload.data || []).map(row => '<tr><td>'+esc(row.product_name)+'</td><td>'+esc(row.batch_code || '—')+'</td><td class="text-end">'+esc(row.projected_quantity)+'</td><td class="text-end">'+esc(row.ledger_quantity)+'</td><td class="text-end">'+esc(row.difference)+'</td><td>'+(row.is_reconciled?'<span class="text-success">मिला हुआ</span>':'<span class="text-danger">अंतर</span>')+'</td></tr>');
         const mismatchCount = payload.meta?.mismatches ?? 0;
-        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<p class="mb-3">कुल बैच: <strong>'+esc(payload.meta?.total || 0)+'</strong> · अंतर वाले बैच: <strong class="'+(mismatchCount?'text-danger':'text-success')+'">'+esc(mismatchCount)+'</strong></p>'+table(['उत्पाद','बैच','दर्ज मात्रा','स्टॉक हिसाब में मात्रा','अंतर','स्थिति'],rows,'कोई batch रिकॉर्ड नहीं मिला।',[2,3,4]);
+        panel.querySelector('[data-stock-reconciliation]').innerHTML = '<div class="inventory-stock-metrics inventory-stock-reconciliation-metrics"><div class="inventory-stock-metric"><span class="inventory-stock-metric-icon"><i class="ti ti-boxes" aria-hidden="true"></i></span><div><span>जाँचे गए बैच</span><strong>'+esc(payload.meta?.total || 0)+'</strong><small>कुल रिकॉर्ड</small></div></div><div class="inventory-stock-metric '+(mismatchCount?'inventory-stock-metric-warning':'inventory-stock-metric-healthy')+'"><span class="inventory-stock-metric-icon"><i class="ti '+(mismatchCount?'ti-alert-triangle':'ti-circle-check')+'" aria-hidden="true"></i></span><div><span>मात्रा में अंतर</span><strong>'+esc(mismatchCount)+'</strong><small>'+(mismatchCount?'जाँच की ज़रूरत है':'सभी मात्रा मेल खाती हैं')+'</small></div></div></div>'+table(['उत्पाद','बैच','दर्ज मात्रा','स्टॉक हिसाब में मात्रा','अंतर','स्थिति'],rows,'कोई बैच रिकॉर्ड नहीं मिला।',[2,3,4]);
     }
 
     async function loadAdjustments() {
