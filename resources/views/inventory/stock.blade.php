@@ -112,11 +112,13 @@
     </section>
 
     <section class="content-card d-none" data-stock-panel="purchases">
-        <div class="content-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">खरीद को स्टॉक में दर्ज करने पर ही उपलब्ध मात्रा बढ़ेगी।</p></div>
-            @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                <button class="btn btn-primary" type="button" data-stock-create="purchase"><i class="ti ti-plus me-1"></i> नई खरीद</button>
-            @endcan
+        <div class="content-card-header inventory-stock-purchase-header">
+            <div class="inventory-stock-purchase-heading"><h2 class="h3 mb-0">खरीद रजिस्टर</h2><p class="text-secondary mb-0 small">खरीद को स्टॉक में दर्ज करने पर ही उपलब्ध मात्रा बढ़ेगी।</p></div>
+            <div class="inventory-stock-header-actions">
+                @can('create', App\Modules\Inventory\Domain\Models\Product::class)
+                    <button class="btn btn-primary inventory-stock-purchase-create" type="button" data-stock-create="purchase"><i class="ti ti-plus me-1"></i> नई खरीद</button>
+                @endcan
+            </div>
         </div>
         <div class="inventory-stock-filterbar p-3 d-flex flex-wrap gap-2" data-stock-filter-content><select class="form-select" style="max-width:180px" data-doc-status><option value="all">सभी स्थितियाँ</option><option value="draft">अधूरा</option><option value="posted">स्टॉक में दर्ज</option></select></div>
         <div class="table-responsive" data-stock-documents></div>
