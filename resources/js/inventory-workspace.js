@@ -45,6 +45,7 @@ if (page) {
     }
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     const money = v => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v || 0));
+    const formatQuantity = v => new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(Number(v ?? 0));
     const notify = (msg, type='success') => window.dispatchEvent(new CustomEvent('kk-toast:show',{detail:{message:msg,variant:type==='danger'?'error':'success'}}));
     async function call(path, options={}) {
         const response = await fetch(api+path,{credentials:'same-origin',...options,headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf,...(options.headers||{})}});
