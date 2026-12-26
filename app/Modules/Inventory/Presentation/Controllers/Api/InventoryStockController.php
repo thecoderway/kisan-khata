@@ -24,7 +24,7 @@ class InventoryStockController extends Controller
         Gate::authorize('viewAny', Product::class);
 
         $filters = $request->validate([
-            'availability' => ['nullable', Rule::in(['available', 'all', 'all_products'])],
+            'availability' => ['nullable', Rule::in(['available', 'zero', 'all', 'all_products'])],
             'expiry' => ['nullable', Rule::in(['active', 'expired', 'expiring', 'all'])],
         ]);
 
@@ -58,7 +58,10 @@ class InventoryStockController extends Controller
             ->withSum(['batches as available_quantity' => $matchingBatches], 'remaining_qty')
             ->when($availability !== 'all_products', fn ($query) => $query->whereHas('batches', $matchingBatches))
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->when($availability === 'zero', fn ($products) => $products->filter(
+                fn (Product $product): bool => BigDecimal::of((string) ($product->available_quantity ?? '0'))->isZero(),
+            )->values());
 
         return response()->json(['data' => $products->map(fn (Product $product): array => [
             'product_id' => $product->id,
