@@ -625,7 +625,7 @@ if (root) {
                 const payload = await call('/adjustments/'+edit.dataset.adjustmentEdit);
                 await adjustmentForm(payload.data);
             } else if (post) {
-                if (!window.confirm('स्टॉक में दर्ज करने के बाद मात्रा का यह सुधार बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
+                if (!await window.KKConfirm.confirm({title:'स्टॉक सुधार पोस्ट करें?',message:'स्टॉक में दर्ज होने के बाद मात्रा का यह सुधार बदला नहीं जा सकेगा।',confirmLabel:'सुधार पोस्ट करें',variant:'danger'})) return;
                 await call('/adjustments/'+post.dataset.adjustmentPost+'/post', {method:'POST', body:'{}'});
                 notify('स्टॉक की मात्रा में सुधार दर्ज हो गया।');
                 await loadAdjustments();
@@ -648,7 +648,7 @@ if (root) {
                 const payload = await call('/write-offs/'+edit.dataset.writeoffEdit);
                 await writeOffForm(payload.data);
             } else if (post) {
-                if (!window.confirm('खराब या समाप्त माल स्टॉक में दर्ज करने के बाद बदला नहीं जा सकेगा और चुने हुए बैच की मात्रा घटेगी। क्या आगे बढ़ें?')) return;
+                if (!await window.KKConfirm.confirm({title:'खराब / समाप्त माल पोस्ट करें?',message:'यह रिकॉर्ड बदल नहीं सकेगा और चुने हुए बैच की उपलब्ध मात्रा घटेगी।',confirmLabel:'Write-off पोस्ट करें',variant:'danger'})) return;
                 await call('/write-offs/'+post.dataset.writeoffPost+'/post', {method:'POST', body:'{}'});
                 notify('खराब / समाप्त माल स्टॉक में दर्ज हो गया।');
                 await loadWriteOffs();
@@ -728,7 +728,7 @@ if (root) {
             }
             if(post) {
                 const kind = post.dataset.kind, type = kind==='purchase'?'purchases':'opening-stocks';
-                if(!window.confirm('स्टॉक में दर्ज करने के बाद यह दस्तावेज़ बदला नहीं जा सकेगा। क्या आगे बढ़ें?')) return;
+                if(!await window.KKConfirm.confirm({title:'स्टॉक दस्तावेज़ पोस्ट करें?',message:'पोस्ट होने के बाद यह दस्तावेज़ बदला नहीं जा सकेगा। जाँच लें कि सभी उत्पाद, बैच और मात्राएँ सही हैं।',confirmLabel:'दस्तावेज़ पोस्ट करें',variant:'danger'})) return;
                 await call('/'+type+'/'+post.dataset.docPost+'/post',{method:'POST',body:'{}'});
                 notify('दस्तावेज़ स्टॉक में दर्ज हो गया।');
                 await loadDocuments(kind);

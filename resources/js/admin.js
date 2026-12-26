@@ -1,3 +1,5 @@
+import './confirmation-dialog.js';
+
 const initializeAdminMenu = () => {
     const toggle = document.getElementById('adminMenuToggle');
     const sidebar = document.getElementById('adminSidebar');

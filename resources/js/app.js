@@ -1,4 +1,5 @@
 import '@tabler/core/dist/js/tabler.min.js';
+import './confirmation-dialog.js';
 
 import Alpine from 'alpinejs';
 import { registerCustomerLocation } from './customer-location';

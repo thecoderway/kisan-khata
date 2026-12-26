@@ -92,7 +92,7 @@ if (root) {
         try {
             if(view) await show((await call('/supplier-returns/'+view.dataset.supplierReturnView)).data);
             if(edit) await form((await call('/supplier-returns/'+edit.dataset.supplierReturnEdit)).data);
-            if(post && window.confirm('इस Supplier Return को Post करने पर चुने गए बैच से स्टॉक घटेगा। क्या आगे बढ़ें?')) {
+            if(post && await window.KKConfirm.confirm({title:'Supplier Return पोस्ट करें?',message:'पोस्ट करने पर चुने गए मूल Purchase बैच से स्टॉक घटेगा। पोस्ट करने से पहले सप्लायर, उत्पाद और वापसी मात्रा जाँच लें।',confirmLabel:'Return पोस्ट करें',variant:'danger'})) {
                 await call('/supplier-returns/'+post.dataset.supplierReturnPost+'/post',{method:'POST',body:JSON.stringify({})});
                 notify('Supplier Return Post हो गया।');
                 await loadRegister();
