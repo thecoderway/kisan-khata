@@ -51,7 +51,7 @@
                             @endif
                             @can('update', $customer)
                                 @if (! $customer->trashed())
-                                    <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.edit', [$customer, 'drawer' => 1]) }}" data-title="ग्राहक संपादित करें" data-width="wide">संपादित करें</button>
+                                    <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.edit', [$customer, 'drawer' => 1]) }}" data-title="ग्राहक संपादित करें" data-width="wide">जानकारी बदलें</button>
                                 @endif
                             @endcan
                             @if ($customer->trashed())
@@ -112,7 +112,7 @@
                                     @endif
                                     @can('update', $customer)
                                         @if (! $customer->trashed())
-                                            <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.edit', [$customer, 'drawer' => 1]) }}" data-title="ग्राहक संपादित करें" data-width="wide">संपादित करें</button>
+                                            <button type="button" class="dropdown-item" data-customer-drawer data-url="{{ route('customers.edit', [$customer, 'drawer' => 1]) }}" data-title="ग्राहक संपादित करें" data-width="wide">जानकारी बदलें</button>
                                         @endif
                                     @endcan
                                     @if ($customer->trashed())
