@@ -193,7 +193,6 @@
                     <option value="available" selected>जिनमें मात्रा बाकी है</option>
                     <option value="zero">जिनमें मात्रा बाकी नहीं है</option>
                 </select>
-                
             </div>
             <div class="inventory-stock-filter-action"></div>
         </div>
