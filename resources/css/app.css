@@ -3152,3 +3152,97 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     .kk-calendar-selectors { grid-template-columns:minmax(0,1fr) 72px; gap:5px; }
     .kk-calendar-selectors select { padding-left:6px; font-size:11px; }
 }
+
+
+/* Reusable, accessible confirmation dialog layered above the action drawer. */
+.kk-confirmation-backdrop {
+    position:fixed;
+    z-index:1100;
+    inset:0;
+    display:grid;
+    place-items:center;
+    padding:16px;
+    background:rgb(15 23 42 / 58%);
+}
+.kk-confirmation-dialog {
+    width:min(440px,100%);
+    max-height:min(82dvh,680px);
+    overflow:auto;
+    border:1px solid #e2e8f0;
+    border-radius:16px;
+    background:#fff;
+    box-shadow:0 24px 70px rgb(15 23 42 / 28%);
+    outline:none;
+}
+.kk-confirmation-header {
+    display:flex;
+    align-items:center;
+    gap:13px;
+    padding:20px 20px 15px;
+    border-bottom:1px solid #eef2f6;
+}
+.kk-confirmation-icon {
+    display:grid;
+    flex:0 0 44px;
+    width:44px;
+    height:44px;
+    place-items:center;
+    border-radius:12px;
+    background:#eaf2ff;
+    color:#206bc4;
+    font-size:23px;
+}
+.kk-confirmation-header h2 {
+    margin:0;
+    color:#172033;
+    font-size:16px;
+    font-weight:800;
+}
+.kk-confirmation-header p {
+    margin:3px 0 0;
+    color:#64748b;
+    font-size:12px;
+}
+.kk-confirmation-body { padding:17px 20px 19px; }
+.kk-confirmation-body > p {
+    margin:0;
+    color:#334155;
+    font-size:14px;
+    line-height:1.6;
+}
+.kk-confirmation-details {
+    display:grid;
+    gap:7px;
+    margin:14px 0 0;
+    padding:12px 14px;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    background:#f8fafc;
+    color:#475569;
+    font-size:12px;
+    list-style:none;
+}
+.kk-confirmation-details li { overflow-wrap:anywhere; }
+.kk-confirmation-footer {
+    display:flex;
+    justify-content:flex-end;
+    gap:9px;
+    padding:14px 20px 18px;
+    border-top:1px solid #eef2f6;
+}
+.kk-confirmation-footer .btn {
+    min-height:44px;
+    padding-inline:16px;
+    font-weight:700;
+}
+@media(max-width:480px) {
+    .kk-confirmation-backdrop { padding:12px; }
+    .kk-confirmation-dialog { border-radius:14px; }
+    .kk-confirmation-header { padding:17px 16px 13px; }
+    .kk-confirmation-body { padding:15px 16px 17px; }
+    .kk-confirmation-footer { display:grid; grid-template-columns:1fr; padding:12px 16px 16px; }
+    .kk-confirmation-footer .btn { width:100%; min-height:48px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .kk-confirmation-backdrop { transition:none!important; }
+}
