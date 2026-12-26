@@ -427,6 +427,7 @@ if (root) {
         breadcrumb.innerHTML = '<span>स्टॉक प्रबंधन</span><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>'+groupLabels[group]+'</strong><i class="ti ti-chevron-right" aria-hidden="true"></i><strong>'+sectionLabels[section]+'</strong>';
     }
     function showMainOptions(updateUrl = true) {
+        root.querySelector('.inventory-stock-navigation')?.classList.remove('d-none');
         chooser?.classList.remove('d-none');
         mainOptions?.classList.remove('d-none');
         submenu?.classList.add('d-none');
@@ -457,6 +458,7 @@ if (root) {
         const group = button?.dataset.stockGroupItem;
         if (!button || !group) return;
         root.querySelectorAll('[data-stock-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.stockPanel !== section));
+        root.querySelector('.inventory-stock-navigation')?.classList.add('d-none');
         chooser?.classList.add('d-none');
         returnHome?.classList.remove('d-none');
         updateBreadcrumb(group, section);
@@ -488,15 +490,17 @@ if (root) {
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'btn btn-outline-secondary inventory-stock-filter-toggle';
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर दिखाएँ';
+        content.classList.add('inventory-stock-filter-content');
+        content.classList.remove('d-none');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर छिपाएँ';
         toggle.addEventListener('click', () => {
             const open = content.classList.contains('d-none');
             content.classList.toggle('d-none', !open);
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             toggle.innerHTML = '<i class="ti ti-filter me-1" aria-hidden="true"></i> फ़िल्टर '+(open ? 'छिपाएँ' : 'दिखाएँ');
         });
-        header.append(toggle);
+        (header.querySelector('.inventory-stock-header-actions') || header).append(toggle);
     }
     [
         ['batches', '[data-batch-expiry]'],
