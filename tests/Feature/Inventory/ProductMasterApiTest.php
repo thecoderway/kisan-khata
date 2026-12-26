@@ -280,6 +280,45 @@ class ProductMasterApiTest extends TestCase
         ]);
     }
 
+    public function test_product_directory_returns_available_stock_aggregate_for_product_master(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->postJson('/api/v1/products', $this->productPayload($shop, [
+            'product_code' => 'STOCK-60',
+        ]))->assertCreated();
+
+        $productId = (int) DB::table('products')
+            ->where('shop_id', $shop->id)
+            ->where('product_code', 'STOCK-60')
+            ->value('id');
+
+        $purchase = $this->postJson('/api/v1/inventory/purchases', [
+            'purchase_date' => '2026-12-26',
+            'items' => [[
+                'product_id' => $productId,
+                'batch_code' => 'STOCK-60-BATCH',
+                'quantity' => '60.000',
+                'unit_cost' => '10.0000',
+                'manufacturing_date' => null,
+                'expiry_date' => null,
+            ]],
+        ])->assertCreated();
+
+        $purchaseId = (int) $purchase->json('data.id');
+        $this->postJson("/api/v1/inventory/purchases/{$purchaseId}/post")->assertOk();
+
+        $this->getJson('/api/v1/products?status=active&pageSize=100')
+            ->assertOk()
+            ->assertJsonPath('data.0.available_quantity', '60.000');
+
+        $this->getJson('/api/v1/products?status=active&pageSize=100&q=STOCK-60')
+            ->assertOk()
+            ->assertJsonPath('data.0.available_quantity', '60.000');
+    }
+
     public function test_product_directory_search_matches_name_code_and_barcode_for_stock_document_picker(): void
     {
         $shop = Shop::factory()->create();
