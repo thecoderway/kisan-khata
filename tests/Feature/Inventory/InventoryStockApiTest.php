@@ -174,7 +174,8 @@ class InventoryStockApiTest extends TestCase
                 ->assertOk()
                 ->assertJsonCount(2, 'data')
                 ->assertJsonFragment(['product_id' => $zeroProduct->id, 'available_quantity' => '0.000'])
-                ->assertJsonFragment(['product_id' => $noBatchProduct->id, 'available_quantity' => '0.000']);
+                ->assertJsonFragment(['product_id' => $noBatchProduct->id, 'available_quantity' => '0.000'])
+                ->assertJsonMissing(['product_id' => $positiveProduct->id]);
         } finally {
             Carbon::setTestNow();
         }
