@@ -1875,7 +1875,7 @@ document.addEventListener('submit', async (event) => {
     if (!lines.size) return showMessage('कम से कम एक उत्पाद की वापसी मात्रा दर्ज करें।', 'error');
     const data = Object.fromEntries(new FormData(form).entries());
     data.items = [...lines.values()].map((line) => ({ ...line, quantity: line.quantity.toFixed(3) }));
-    if (!window.confirm('ग्राहक वापसी पोस्ट करने के बाद इसे बदला या हटाया नहीं जा सकेगा। क्या आप आगे बढ़ना चाहते हैं?')) return;
+    if (!await window.KKConfirm.confirm({title:'ग्राहक वापसी पोस्ट करें?',message:'पोस्ट होने के बाद ग्राहक वापसी को बदला या हटाया नहीं जा सकेगा। उत्पाद और वापसी मात्रा जाँच लें।',confirmLabel:'वापसी पोस्ट करें',variant:'danger'})) return;
     const submit = getDrawerRoot()?.querySelector('[data-financial-drawer-submit]');
     if (submit) submit.disabled = true;
     try {
@@ -2273,7 +2273,7 @@ document.getElementById('projection-repair-form')?.addEventListener('submit', as
     if (!id) return showMessage('पहले ग्राहक चुनें।', 'error');
     if (!reconciliationReport || reconciliationReport.consistent) return showMessage('इस खाते में सुधार की जरूरत नहीं है।', 'error');
     if (!form.reportValidity()) return;
-    if (!window.confirm('खाते के शेष का projection दोबारा बनाया जाएगा। सुधार से पहले और बाद का परिणाम लेखा-जाँच अभिलेख में दर्ज होगा। क्या आपने अंतर जाँच लिया है और आगे बढ़ना चाहते हैं?')) return;
+    if (!await window.KKConfirm.confirm({title:'खाते का शेष दोबारा बनाएँ?',message:'खाते के शेष का projection दोबारा बनेगा। सुधार से पहले और बाद का परिणाम लेखा-जाँच अभिलेख में दर्ज होगा। आगे बढ़ने से पहले अंतर की जाँच कर लें।',confirmLabel:'खाते में सुधार करें',variant:'danger'})) return;
     const originalLabel = submit?.textContent;
     if (submit) { submit.disabled = true; submit.textContent = 'सुधार हो रहा है…'; }
     if (repairFeedback) repairFeedback.textContent = '';
