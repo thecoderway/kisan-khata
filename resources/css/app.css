@@ -2963,3 +2963,45 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
     [data-inventory-stock] .inventory-stock-purchase-create { order:0; }
     [data-inventory-stock] .inventory-stock-filter-toggle { order:1; }
 }
+
+
+/* Consistent action alignment across every stock workspace. */
+[data-inventory-stock] [data-stock-panel] .content-card-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:14px 18px;
+}
+[data-inventory-stock] [data-stock-panel] .content-card-header > div:first-child {
+    min-width:0;
+    flex:1 1 260px;
+}
+[data-inventory-stock] [data-stock-panel] .content-card-header > .btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    min-height:44px;
+    margin-left:auto;
+    white-space:normal;
+    text-align:center;
+    font-weight:700;
+}
+@media(max-width:767px) {
+    [data-inventory-stock] [data-stock-panel] .content-card-header {
+        display:grid;
+        grid-template-columns:minmax(0,1fr);
+        align-items:stretch;
+        gap:12px;
+    }
+    [data-inventory-stock] [data-stock-panel] .content-card-header > div:first-child {
+        width:100%;
+        min-width:0;
+    }
+    [data-inventory-stock] [data-stock-panel] .content-card-header > .btn {
+        width:100%;
+        min-height:48px;
+        margin-left:0;
+    }
+}
