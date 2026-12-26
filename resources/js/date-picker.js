@@ -47,9 +47,20 @@ const enhanceDateInput = (input) => {
         const selected=parseDate(input.value),today=new Date();pop.innerHTML='';
         const head=document.createElement('div');head.className='kk-calendar-header';
         const prev=document.createElement('button');prev.type='button';prev.className='kk-calendar-nav';prev.setAttribute('aria-label','पिछला महीना');prev.textContent='‹';prev.addEventListener('click',()=>{view=new Date(y,m-1,1);render();positionPopup();});
-        const title=document.createElement('strong');title.textContent=MONTHS[m]+' '+y;
+        const selectors=document.createElement('div');selectors.className='kk-calendar-selectors';
+        const monthSelect=document.createElement('select');monthSelect.className='kk-calendar-month';monthSelect.setAttribute('aria-label','महीना चुनें');
+        MONTHS.forEach((month,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=month;option.selected=index===m;monthSelect.append(option);});
+        monthSelect.addEventListener('change',()=>{view=new Date(view.getFullYear(),Number(monthSelect.value),1);render();positionPopup();});
+        const yearSelect=document.createElement('select');yearSelect.className='kk-calendar-year';yearSelect.setAttribute('aria-label','साल चुनें');
+        const currentYear=new Date().getFullYear();
+        const minYear=input.min?Number(input.min.slice(0,4)):currentYear-80;
+        const maxYear=input.max?Number(input.max.slice(0,4)):currentYear+20;
+        const firstYear=Math.min(minYear,maxYear,y),lastYear=Math.max(minYear,maxYear,y);
+        for(let year=firstYear;year<=lastYear;year++){const option=document.createElement('option');option.value=String(year);option.textContent=String(year);option.selected=year===y;yearSelect.append(option);}
+        yearSelect.addEventListener('change',()=>{view=new Date(Number(yearSelect.value),view.getMonth(),1);render();positionPopup();});
+        selectors.append(monthSelect,yearSelect);
         const next=document.createElement('button');next.type='button';next.className='kk-calendar-nav';next.setAttribute('aria-label','अगला महीना');next.textContent='›';next.addEventListener('click',()=>{view=new Date(y,m+1,1);render();positionPopup();});
-        head.append(prev,title,next);
+        head.append(prev,selectors,next);
         const grid=document.createElement('div');grid.className='kk-calendar-grid';
         WEEKDAYS.forEach(day=>{const el=document.createElement('span');el.className='kk-calendar-weekday';el.textContent=day;grid.append(el);});
         for(let i=0;i<first;i++){const blank=document.createElement('span');blank.className='kk-calendar-blank';grid.append(blank);}

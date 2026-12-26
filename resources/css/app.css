@@ -3124,3 +3124,31 @@ body.app-shell { min-height:100vh; margin:0; background:var(--kk-bg); color:var(
         white-space:normal;
     }
 }
+
+
+/* Shared date picker: direct month and year selection in the calendar header. */
+.kk-calendar-header { display:grid; grid-template-columns:36px minmax(0,1fr) 36px; align-items:center; gap:8px; }
+.kk-calendar-selectors { display:grid; grid-template-columns:minmax(0,1fr) minmax(76px,.72fr); gap:7px; min-width:0; }
+.kk-calendar-selectors select {
+    width:100%;
+    min-width:0;
+    min-height:36px;
+    padding:5px 25px 5px 9px;
+    border:1px solid #dbe3ec;
+    border-radius:8px;
+    background-color:#fff;
+    color:#172033;
+    font:inherit;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+.kk-calendar-selectors select:focus-visible {
+    outline:2px solid var(--kk-green-strong,#15803d);
+    outline-offset:2px;
+}
+@media(max-width:380px) {
+    .kk-calendar-header { grid-template-columns:32px minmax(0,1fr) 32px; gap:5px; }
+    .kk-calendar-selectors { grid-template-columns:minmax(0,1fr) 72px; gap:5px; }
+    .kk-calendar-selectors select { padding-left:6px; font-size:11px; }
+}
