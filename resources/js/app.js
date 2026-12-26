@@ -167,7 +167,7 @@ Alpine.data('actionDrawer', () => ({
     focusableElements() {
         if (!this.$refs.panel) return [];
         const scope = this.confirmOpen
-            ? this.$refs.panel.querySelector('[data-confirmation-dialog]')
+            ? this.$refs.confirmationDialog
             : this.$refs.panel;
         if (!scope) return [];
         return Array.from(scope.querySelectorAll(
