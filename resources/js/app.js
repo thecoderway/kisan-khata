@@ -46,6 +46,13 @@ registerUserAuditHistory();
 
 Alpine.data('actionDrawer', () => ({
     isOpen: false,
+    confirmOpen: false,
+    confirmationTitle: 'कार्रवाई की पुष्टि करें',
+    confirmationMessage: '',
+    confirmationDetails: [],
+    confirmationActionLabel: 'हाँ, आगे बढ़ें',
+    pendingConfirmationForm: null,
+    confirmationPreviousFocus: null,
     title: '',
     subtitle: '',
     submitLabel: 'जारी रखें',
@@ -95,6 +102,10 @@ Alpine.data('actionDrawer', () => ({
     },
 
     close() {
+        if (this.confirmOpen) {
+            this.cancelConfirmation();
+            return;
+        }
         if (!this.isOpen || this.$refs.panel?.querySelector('form[data-submitting="true"]')) return;
 
         this.isOpen = false;
@@ -111,12 +122,55 @@ Alpine.data('actionDrawer', () => ({
     onEscape(event) {
         if (!this.isOpen) return;
         event.preventDefault();
+        if (this.confirmOpen) {
+            this.cancelConfirmation();
+            return;
+        }
         this.close();
+    },
+
+    openConfirmation({ title, message, details = [], actionLabel, form }) {
+        this.confirmationTitle = title;
+        this.confirmationMessage = message;
+        this.confirmationDetails = details;
+        this.confirmationActionLabel = actionLabel;
+        this.pendingConfirmationForm = form;
+        this.confirmationPreviousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        this.confirmOpen = true;
+
+        this.$nextTick(() => this.$refs.confirmationCancel?.focus());
+    },
+
+    cancelConfirmation() {
+        if (!this.confirmOpen) return;
+        this.confirmOpen = false;
+        this.pendingConfirmationForm = null;
+        this.$nextTick(() => {
+            if (this.confirmationPreviousFocus?.isConnected) this.confirmationPreviousFocus.focus();
+            this.confirmationPreviousFocus = null;
+        });
+    },
+
+    confirmSubmission() {
+        if (!this.confirmOpen || !this.pendingConfirmationForm?.isConnected) {
+            this.cancelConfirmation();
+            return;
+        }
+
+        const form = this.pendingConfirmationForm;
+        this.confirmOpen = false;
+        this.pendingConfirmationForm = null;
+        this.confirmationPreviousFocus = null;
+        this.submitDrawerForm(form);
     },
 
     focusableElements() {
         if (!this.$refs.panel) return [];
-        return Array.from(this.$refs.panel.querySelectorAll(
+        const scope = this.confirmOpen
+            ? this.$refs.confirmationDialog
+            : this.$refs.panel;
+        if (!scope) return [];
+        return Array.from(scope.querySelectorAll(
             'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )).filter((element) => element.getClientRects().length > 0);
     },
@@ -179,8 +233,29 @@ Alpine.data('actionDrawer', () => ({
                 method ? 'माध्यम: ' + method : null,
                 paymentChoice ? 'भुगतान स्थिति: ' + paymentChoice : null,
             ].filter(Boolean);
-            const message = [form.dataset.confirm, ...summary].join('\n');
-            if (!window.confirm(message)) return;
+
+            const saleItems = Array.from(form.querySelectorAll('[data-sale-item-row]')).map((row) => {
+                const product = row.querySelector('[data-sale-product]')?.selectedOptions?.[0];
+                const quantity = row.querySelector('[data-sale-quantity]')?.value?.trim();
+                return product?.value && quantity
+                    ? '• ' + product.textContent.split(' · ')[0].trim() + ' × ' + quantity
+                    : null;
+            }).filter(Boolean);
+            if (saleItems.length) {
+                summary.push('सामान:');
+                summary.push(...saleItems);
+                const productTotal = form.querySelector('[data-sale-product-total]')?.textContent?.trim();
+                if (productTotal) summary.push('सामान की कुल रकम: ' + productTotal);
+            }
+
+            this.openConfirmation({
+                title: form.dataset.confirmTitle || 'कार्रवाई की पुष्टि करें',
+                message: form.dataset.confirm,
+                details: summary,
+                actionLabel: form.dataset.confirmAction || 'हाँ, आगे बढ़ें',
+                form,
+            });
+            return;
         }
 
         this.submitDrawerForm(form);
