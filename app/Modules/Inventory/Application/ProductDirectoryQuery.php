@@ -3,11 +3,11 @@
 namespace App\Modules\Inventory\Application;
 
 use App\Modules\Inventory\Domain\Models\Product;
+use App\Tenancy\CurrentShop;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\Tenancy\CurrentShop;
-use Carbon\CarbonImmutable;
 
 class ProductDirectoryQuery
 {
@@ -27,7 +27,7 @@ class ProductDirectoryQuery
             ->with(['category', 'unit', 'barcodes'])
             ->withSum(['batches as available_quantity' => fn ($batches) => $batches
                 ->where('remaining_qty', '>', 0)
-                ->where(fn ($expiry) => $expiry->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', $today))], 'remaining_qty')
+                ->where(fn ($batchQuery) => $batchQuery->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', $today))], 'remaining_qty')
             ->orderBy('name')
             ->orderBy('id');
         $status = $validated['status'] ?? 'active';
