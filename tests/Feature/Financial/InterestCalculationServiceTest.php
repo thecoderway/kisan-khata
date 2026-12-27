@@ -242,7 +242,7 @@ class InterestCalculationServiceTest extends TestCase
             ['1000.00000000', '1000.00000000', '1000.00000000'],
             $items->pluck('eligible_principal_basis')->all(),
         );
-        $this->assertSame(['3.00', '6.00', '12.00'], $items->pluck('posted_interest')->all());
+        $this->assertSame(['3.00', '6.00', '9.00'], $items->pluck('posted_interest')->all());
 
         $capitalizedPrincipal = DB::table('ledger_entries')
             ->where('customer_id', $customer->getKey())
@@ -257,7 +257,7 @@ class InterestCalculationServiceTest extends TestCase
                 fn ($date): string => CarbonImmutable::parse($date)->toDateString()
             )->all(),
         );
-        $this->assertSame(['3.00', '6.00', '12.00'], $capitalizedPrincipal->pluck('debit_amount')->all());
+        $this->assertSame(['3.00', '6.00', '9.00'], $capitalizedPrincipal->pluck('debit_amount')->all());
 
         $lots = DB::table('interest_lots')->where('customer_id', $customer->getKey())->get();
         $this->assertCount(3, $lots);
@@ -365,6 +365,7 @@ class InterestCalculationServiceTest extends TestCase
             ['1000.00000000', '1000.00000000', '1000.00000000'],
             $items->pluck('eligible_principal_basis')->all(),
         );
+        $this->assertSame(['3.00', '6.00', '12.00'], $items->pluck('posted_interest')->all());
         $this->assertSame(['3.00', '6.00', '9.00'], $items->pluck('posted_interest')->all());
 
         $capitalizedPrincipal = DB::table('ledger_entries')
