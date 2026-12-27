@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Modules\Financial\Application\ReadOnlyCustomerBalancePreviewService;
 use App\Tenancy\CurrentShop;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -22,8 +23,14 @@ class CustomerBalancePreviewController extends Controller
 
         $today = now($currentShop->require()->timezone)->toImmutable()->startOfDay();
 
-        return response()->json([
-            'data' => $preview->preview($customer, $today),
-        ]);
+        try {
+            return response()->json([
+                'data' => $preview->preview($customer, $today),
+            ]);
+        } catch (DomainException $exception) {
+            return response()->json([
+                'message' => 'इस ग्राहक का हिसाब अभी नहीं निकल सका। दुकान की लेट फीस सेटिंग जाँचें।',
+            ], 422);
+        }
     }
 }
