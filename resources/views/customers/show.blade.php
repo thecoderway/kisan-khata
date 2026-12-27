@@ -260,7 +260,6 @@
                         throw new Error(payload.message || 'आज तक का हिसाब नहीं निकल सका।');
                     }
                     const data = payload.data;
-                    renderSalesBreakdown(data.sales_breakdown || []);
                     root.querySelector('[data-preview-principal]').textContent = previewMoney(data.principal_outstanding);
                     root.querySelector('[data-preview-posted-interest]').textContent = previewMoney(data.posted_late_fee_outstanding);
                     root.querySelector('[data-preview-estimated-interest]').textContent = previewMoney(data.unposted_late_fee_estimate);
