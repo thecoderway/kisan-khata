@@ -2,9 +2,17 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Customer;
+use App\Models\Payment;
+use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Modules\Financial\Application\PaymentReversalService;
+use App\Modules\Financial\Application\PaymentPostingService;
+use App\Modules\Financial\Application\SalePostingService;
+use App\Tenancy\CurrentShop;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -83,4 +91,151 @@ class DashboardFinancialSummaryTest extends TestCase
             ->assertDontSee('₹99,000.00')
             ->assertDontSee('₹8,800.00');
     }
+
+    public function test_monthly_deposits_include_sale_day_auto_and_normal_payments_less_reversals_for_current_shop(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-27 12:00:00'));
+
+        try {
+            [$shop, $owner, $customer] = $this->makeCustomerContext();
+            $this->createPolicy($shop, $owner);
+
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                Sale::PAYMENT_CHOICE_PAID,
+                CarbonImmutable::parse('2026-12-10'),
+                '100.00',
+                'Paid sale',
+                'dashboard-paid-sale',
+            );
+
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                Sale::PAYMENT_CHOICE_UNPAID,
+                CarbonImmutable::parse('2026-12-11'),
+                '200.00',
+                'Credit sale',
+                'dashboard-credit-sale',
+            );
+
+            $normalPayment = app(PaymentPostingService::class)->post(
+                $owner,
+                $customer,
+                '50.00',
+                CarbonImmutable::parse('2026-12-12'),
+                'CASH',
+                null,
+                'Normal receipt',
+                'dashboard-normal-payment',
+            );
+
+            app(PaymentReversalService::class)->correct(
+                $owner,
+                $customer,
+                $normalPayment,
+                'Reverse test receipt',
+                'dashboard-normal-reversal',
+            );
+
+            $otherShop = Shop::factory()->create();
+            $otherOwner = User::factory()->create([
+                'shop_id' => $otherShop->getKey(),
+                'role' => User::ROLE_OWNER,
+                'is_active' => true,
+            ]);
+            app(CurrentShop::class)->set($otherShop);
+            $otherCustomerId = DB::table('customers')->insertGetId([
+                'shop_id' => $otherShop->getKey(),
+                'name_original' => 'Other Shop Customer',
+                'name_original_language' => 'en',
+                'name_en' => 'Other Shop Customer',
+                'status' => 'active',
+                'created_by' => $otherOwner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $otherCustomer = Customer::query()->findOrFail($otherCustomerId);
+            $this->createPolicy($otherShop, $otherOwner);
+            app(SalePostingService::class)->post(
+                $otherOwner,
+                $otherCustomer,
+                Sale::PAYMENT_CHOICE_PAID,
+                CarbonImmutable::parse('2026-12-15'),
+                '900.00',
+                'Other shop paid sale',
+                'dashboard-other-shop-sale',
+            );
+
+            app(CurrentShop::class)->set($shop);
+            $response = $this->actingAs($owner)->get(route('dashboard'));
+
+            $response->assertOk()
+                ->assertSee('₹100.00')
+                ->assertDontSee('₹900.00');
+            $this->assertSame(Payment::TYPE_SALE_DAY_AUTO, Payment::query()
+                ->where('customer_id', $customer->getKey())
+                ->where('payment_type', Payment::TYPE_SALE_DAY_AUTO)
+                ->firstOrFail()->payment_type);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    private function createPolicy(Shop $shop, User $owner): void
+    {
+        $policyId = DB::table('interest_policies')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'policy_code' => 'DEFAULT',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('interest_policy_versions')->insert([
+            'shop_id' => $shop->getKey(),
+            'interest_policy_id' => $policyId,
+            'version_number' => 1,
+            'effective_from' => '2026-01-01',
+            'effective_to' => null,
+            'monthly_rate_percent' => '0.00000000',
+            'grace_days' => 30,
+            'capitalization_enabled' => false,
+            'payment_waterfall' => 'PRINCIPAL_FIRST',
+            'annual_settlement_month_1' => 3,
+            'annual_settlement_day_1' => 30,
+            'annual_settlement_month_2' => 10,
+            'annual_settlement_day_2' => 30,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+
+    /** @return array{Shop, User, Customer} */
+    private function makeCustomerContext(): array
+    {
+        $shop = Shop::factory()->create();
+        $owner = User::factory()->create([
+            'shop_id' => $shop->getKey(),
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+        app(CurrentShop::class)->set($shop);
+
+        $customerId = DB::table('customers')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'name_original' => 'रामलाल',
+            'name_original_language' => 'hi',
+            'name_hi' => 'रामलाल',
+            'name_en' => 'Ramlal',
+            'mobile' => '9876543210',
+            'status' => Customer::STATUS_ACTIVE,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$shop, $owner, Customer::query()->findOrFail($customerId)];
+    }
+
 }
