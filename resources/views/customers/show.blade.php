@@ -88,7 +88,7 @@
                 <div class="mt-3" data-balance-preview-result hidden aria-live="polite">
                     <div class="row g-3">
                         <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">खाते का मूलधन बकाया</div><strong class="fs-3" data-preview-principal>—</strong><div class="text-secondary small">पहले मूलधन में जोड़ी गई लेट फीस भी शामिल हो सकती है</div></div></div>
-                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">अलग से बाकी लेट फीस</div><strong class="fs-3" data-preview-posted-interest>—</strong></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">पुरानी लेट फीस बाकी</div><strong class="fs-3 d-block" data-preview-posted-interest>—</strong><div class="text-secondary small mt-1">इस लेट फीस पर दोबारा लेट फीस नहीं लगेगी।</div></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">आज तक की अतिरिक्त लेट फीस</div><strong class="fs-3 text-warning" data-preview-estimated-interest>—</strong><div class="text-secondary small">अभी खाते में दर्ज नहीं है</div></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="bg-success-lt rounded p-3 h-100"><div class="text-success small fw-semibold">आज तक कुल बाकी</div><strong class="fs-2 text-success" data-preview-total>—</strong></div></div>
                     </div>
@@ -199,7 +199,7 @@
                     [
                         ['बिक्री रकम', sale.sale_amount],
                         ['बाकी मूलधन*', sale.remaining_principal],
-                        ['पहले से बाकी लेट फीस', sale.posted_late_fee_outstanding],
+                        ['पुरानी लेट फीस बाकी', sale.posted_late_fee_outstanding],
                     ].forEach(([label, value]) => {
                         const column = makeElement('div', 'col-12 col-sm-4');
                         const amountBox = makeElement('div', 'bg-light rounded p-2 h-100');
@@ -212,7 +212,7 @@
                     });
                     card.append(amounts);
                     card.append(makeElement('p', 'text-secondary small mt-2 mb-0',
-                        '* पहले कभी लेट फीस मूलधन में जोड़ी गई हो, तो वह भी बाकी मूलधन में शामिल रहती है।'));
+                        '* पहले कभी लेट फीस मूलधन में जोड़ी गई हो, तो वह बाकी मूलधन में शामिल रहती है। पुरानी लेट फीस बाकी वाले हिस्से पर दोबारा लेट फीस नहीं लगती।'));
 
                     const details = document.createElement('details');
                     details.className = 'mt-3';
