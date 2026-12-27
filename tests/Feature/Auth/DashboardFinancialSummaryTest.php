@@ -414,7 +414,7 @@ class DashboardFinancialSummaryTest extends TestCase
             'expiry_batches' => $expiryBatches,
         ];
 
-        $businessOverview = \\Mockery::mock(DashboardBusinessOverview::class);
+        $businessOverview = \Mockery::mock(DashboardBusinessOverview::class);
         $businessOverview->shouldReceive('forCurrentShop')->once()->andReturn($overview);
         $this->app->instance(DashboardBusinessOverview::class, $businessOverview);
 
