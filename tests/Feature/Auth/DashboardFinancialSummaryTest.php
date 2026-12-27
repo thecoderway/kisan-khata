@@ -237,5 +237,4 @@ class DashboardFinancialSummaryTest extends TestCase
 
         return [$shop, $owner, Customer::query()->findOrFail($customerId)];
     }
-
 }
