@@ -3578,3 +3578,41 @@ body.kk-confirmation-open { overflow:hidden; }
         grid-column:1 / -1;
     }
 }
+
+
+/* Daily return breakdown mirrors the cash/credit sales card; deposits stay distinct. */
+.dashboard-today-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.dashboard-today-sales,
+.dashboard-today-returns {
+    grid-column:auto;
+    display:grid;
+    grid-template-columns:minmax(145px,.8fr) minmax(0,1.7fr);
+    gap:14px 18px;
+    align-items:center;
+    min-width:0;
+    width:100%;
+    box-sizing:border-box;
+    margin:0;
+    padding:17px 18px;
+}
+.dashboard-today-returns {
+    border:1px solid #f1e5c9;
+    border-radius:12px;
+    background:linear-gradient(115deg,#fffcf5 0%,#fff 72%);
+}
+.dashboard-today-returns .dashboard-today-sales-total .dashboard-today-icon {
+    background:#fff1cf;
+    color:#a16207;
+}
+.dashboard-today-card--deposits { grid-column:1 / -1; min-height:112px; }
+@media(max-width:1100px) {
+    .dashboard-today-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dashboard-today-sales,
+    .dashboard-today-returns { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:767px) {
+    .dashboard-today-grid { grid-template-columns:minmax(0,1fr); }
+    .dashboard-today-sales,
+    .dashboard-today-returns { grid-column:1 / -1; }
+    .dashboard-today-card--deposits { grid-column:1 / -1; }
+}
