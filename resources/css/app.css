@@ -3651,7 +3651,10 @@ body.kk-confirmation-open { overflow:hidden; }
 }
 @media(max-width:1100px) {
     .dashboard-today-grid {
-        grid-template-columns:repeat(2,minmax(0,1fr));
+        grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+    .dashboard-today-sales-split {
+        grid-template-columns:minmax(0,1fr);
     }
 }
 @media(max-width:767px) {
