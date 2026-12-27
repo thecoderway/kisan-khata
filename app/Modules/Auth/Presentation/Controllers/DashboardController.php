@@ -6,6 +6,7 @@ use App\Models\CustomerAccount;
 use App\Models\CustomerReturn;
 use App\Models\Payment;
 use App\Models\Sale;
+use App\Modules\Auth\Application\DashboardBusinessOverview;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
