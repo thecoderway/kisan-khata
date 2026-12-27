@@ -71,7 +71,31 @@
     @endif
 
     <section data-customer-settlement-history
-        data-ledger-url="{{ url('/api/v1/customers/'.$customer->getKey().'/ledger') }}">
+        data-ledger-url="{{ url('/api/v1/customers/'.$customer->getKey().'/ledger') }}"
+        data-preview-url="{{ url('/api/v1/customers/'.$customer->getKey().'/balance-preview') }}">
+        <div class="card mb-4 border-primary-subtle" data-balance-preview-card>
+            <div class="card-body">
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                    <div>
+                        <h2 class="h3 mb-1">आज तक कितना बाकी है?</h2>
+                        <p class="text-secondary small mb-0">मूल बकाया और आज तक की लेट फीस एक साथ देखें।</p>
+                    </div>
+                    <button type="button" class="btn btn-primary kk-primary" data-balance-preview-button>
+                        <i class="ti ti-calculator me-1" aria-hidden="true"></i> आज तक का हिसाब देखें
+                    </button>
+                </div>
+                <p class="small text-secondary mt-3 mb-0" data-balance-preview-status role="status" aria-live="polite">यह हिसाब देखने से खाते में कोई नई एंट्री नहीं होगी।</p>
+                <div class="mt-3" data-balance-preview-result hidden aria-live="polite">
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">बिक्री का बकाया</div><strong class="fs-3" data-preview-principal>—</strong><div class="text-secondary small">पहले जोड़ी गई लेट फीस इसमें शामिल हो सकती है</div></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">अलग से बाकी लेट फीस</div><strong class="fs-3" data-preview-posted-interest>—</strong></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">आज तक की अतिरिक्त लेट फीस</div><strong class="fs-3 text-warning" data-preview-estimated-interest>—</strong><div class="text-secondary small">अभी खाते में दर्ज नहीं है</div></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="bg-success-lt rounded p-3 h-100"><div class="text-success small fw-semibold">आज तक कुल बाकी</div><strong class="fs-2 text-success" data-preview-total>—</strong></div></div>
+                    </div>
+                    <p class="text-secondary small mt-3 mb-0"><i class="ti ti-info-circle me-1" aria-hidden="true"></i> अतिरिक्त लेट फीस केवल हिसाब में दिखाई गई है। भुगतान दर्ज होने तक इसे खाते में नहीं जोड़ा जाएगा। <span data-preview-as-of></span></p>
+                </div>
+            </div>
+        </div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h2 class="h2 mb-1">ग्राहक का पूरा हिसाब</h2>
@@ -117,6 +141,47 @@
             const status = root.querySelector('[data-settlement-status]');
             const target = root.querySelector('[data-settlement-sections]');
             const endpoint = root.dataset.ledgerUrl;
+            const previewEndpoint = root.dataset.previewUrl;
+            const previewButton = root.querySelector('[data-balance-preview-button]');
+            const previewStatus = root.querySelector('[data-balance-preview-status]');
+            const previewResult = root.querySelector('[data-balance-preview-result]');
+            const previewMoney = (value) => new Intl.NumberFormat('en-IN', {
+                style: 'currency', currency: 'INR', minimumFractionDigits: 2,
+            }).format(Number(value || 0));
+
+            previewButton?.addEventListener('click', async () => {
+                previewButton.disabled = true;
+                previewButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>हिसाब निकाला जा रहा है…';
+                previewStatus.textContent = 'आज तक का हिसाब निकाला जा रहा है…';
+                previewStatus.classList.remove('text-danger');
+                previewResult.hidden = true;
+                try {
+                    const response = await fetch(previewEndpoint, {
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || !payload.data || payload.data.is_read_only !== true) {
+                        throw new Error(payload.message || 'आज तक का हिसाब नहीं निकल सका।');
+                    }
+                    const data = payload.data;
+                    root.querySelector('[data-preview-principal]').textContent = previewMoney(data.principal_outstanding);
+                    root.querySelector('[data-preview-posted-interest]').textContent = previewMoney(data.posted_late_fee_outstanding);
+                    root.querySelector('[data-preview-estimated-interest]').textContent = previewMoney(data.unposted_late_fee_estimate);
+                    root.querySelector('[data-preview-total]').textContent = previewMoney(data.total_payable_estimate);
+                    const [year, month, day] = data.as_of_date.split('-').map(Number);
+                    root.querySelector('[data-preview-as-of]').textContent = 'हिसाब की तारीख: ' + new Date(year, month - 1, day).toLocaleDateString('hi-IN');
+                    previewResult.hidden = false;
+                    previewStatus.textContent = 'हिसाब तैयार है। इसे देखने से खाते में कोई बदलाव नहीं हुआ।';
+                } catch (error) {
+                    previewStatus.textContent = error.message || 'हिसाब नहीं निकल सका। दोबारा कोशिश करें।';
+                    previewStatus.classList.add('text-danger');
+                } finally {
+                    previewButton.disabled = false;
+                    previewButton.innerHTML = '<i class="ti ti-calculator me-1" aria-hidden="true"></i> दोबारा हिसाब देखें';
+                }
+            });
 
             const money = (value) => new Intl.NumberFormat('en-IN', {
                 style: 'currency',

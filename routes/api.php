@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Users\UserAuditHistoryController;
 use App\Http\Resources\UserResource;
 use App\Modules\Customers\Presentation\Controllers\Api\CustomerController;
 use App\Modules\Customers\Presentation\Controllers\CustomerLifecycleController;
+use App\Modules\Financial\Presentation\Controllers\Api\CustomerBalancePreviewController;
 use App\Modules\Financial\Presentation\Controllers\Api\CustomerLedgerController;
 use App\Modules\Financial\Presentation\Controllers\Api\CustomerReconciliationController;
 use App\Modules\Financial\Presentation\Controllers\Api\FinancialAdministrationController;
@@ -152,6 +153,7 @@ Route::middleware(['auth:sanctum', 'verified', 'abilities:app'])->group(function
             Route::delete('/customers/{customer}', [CustomerLifecycleController::class, 'softDelete']);
             Route::post('/customers/{customer}/restore', [CustomerLifecycleController::class, 'restore']);
             Route::get('/customers/{customer}/ledger', [CustomerLedgerController::class, 'show']);
+            Route::get('/customers/{customer}/balance-preview', [CustomerBalancePreviewController::class, 'show']);
             Route::get('/customers/{customer}/interest-history', [InterestCalculationHistoryController::class, 'index']);
             Route::get('/customers/{customer}/interest-history/{run}', [InterestCalculationHistoryController::class, 'show']);
             Route::get('/reconciliation/customers/{customer}', [CustomerReconciliationController::class, 'show']);
