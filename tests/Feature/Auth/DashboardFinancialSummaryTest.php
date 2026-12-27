@@ -180,8 +180,9 @@ class DashboardFinancialSummaryTest extends TestCase
                 ->assertSee('इस महीने कुल पैसा मिला')
                 ->assertSee('₹300.00')
                 ->assertSee('₹200.00')
-                ->assertSee('इस महीने नकद बिक्री')
-                ->assertSee('पुराने बकाये की वसूली');
+                ->assertSee('नकद बिक्री')
+                ->assertSee('पुराने बकाये की वसूली')
+                ->assertSee('₹100.00');
             $this->assertSame(Payment::TYPE_SALE_DAY_AUTO, DB::table('payments')
                 ->where('shop_id', $shop->getKey())
                 ->where('customer_id', $customer->getKey())
