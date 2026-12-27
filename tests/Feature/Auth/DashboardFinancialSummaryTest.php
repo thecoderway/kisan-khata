@@ -85,6 +85,7 @@ class DashboardFinancialSummaryTest extends TestCase
         $response = $this->actingAs($owner)->get(route('dashboard'));
 
         $response->assertOk()
+            ->assertSee('dashboard-balance-summary', false)
             ->assertSee('ग्राहकों से कुल बाकी')
             ->assertSee('मूलधन बाकी')
             ->assertSee('जोड़ी गई लेट फीस बाकी')

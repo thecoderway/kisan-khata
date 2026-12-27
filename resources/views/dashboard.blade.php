@@ -12,28 +12,30 @@
         </div>
     </div>
 
-    <section class="dashboard-financial-grid" aria-label="दुकान का वित्तीय सारांश">
-        <article class="dashboard-financial-card dashboard-financial-card--balance">
-            <div class="dashboard-financial-card-top">
-                <span class="dashboard-financial-icon"><i class="ti ti-wallet"></i></span>
-                <span class="dashboard-financial-period">अभी बाकी</span>
-            </div>
-            <p>ग्राहकों से कुल बाकी</p>
-            <strong>₹{{ number_format((float) $dashboardTotals['total_outstanding'], 2) }}</strong>
-
-            <div class="dashboard-balance-breakdown">
-                <div>
-                    <span>मूलधन बाकी</span>
-                    <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
+    <section class="dashboard-balance-summary" aria-label="ग्राहकों से कुल बाकी का सारांश">
+        <div class="dashboard-balance-summary-main">
+            <span class="dashboard-balance-summary-icon"><i class="ti ti-wallet"></i></span>
+            <div class="dashboard-balance-summary-total">
+                <div class="dashboard-balance-summary-heading">
+                    <span>ग्राहकों से कुल बाकी</span>
+                    <span class="dashboard-balance-summary-period">अभी बाकी</span>
                 </div>
-                <div>
-                    <span>जोड़ी गई लेट फीस बाकी</span>
-                    <strong>₹{{ number_format((float) $dashboardTotals['outstanding_late_fee'], 2) }}</strong>
-                </div>
+                <strong>₹{{ number_format((float) $dashboardTotals['total_outstanding'], 2) }}</strong>
             </div>
-            <small class="dashboard-financial-note">लेट फीस में केवल पहले से खाते में जोड़ी गई रकम शामिल है।</small>
-        </article>
+        </div>
 
+        <div class="dashboard-balance-summary-breakdown">
+            <div>
+                <span>मूलधन बाकी</span>
+                <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
+            </div>
+            <div>
+                <span>जोड़ी गई लेट फीस बाकी</span>
+                <strong>₹{{ number_format((float) $dashboardTotals['outstanding_late_fee'], 2) }}</strong>
+            </div>
+        </div>
+
+        <small class="dashboard-balance-summary-note">लेट फीस में केवल पहले से खाते में जोड़ी गई रकम शामिल है।</small>
     </section>
 
     <section class="dashboard-operations-section" aria-label="दुकान के जरूरी काम">
