@@ -67,8 +67,14 @@ class DashboardController
         $todayCashRefunds = CustomerReturn::query()
             ->where('status', 'POSTED')
             ->whereNotNull('posted_at')
-            ->whereDate('return_date', $today)
+            ->where('return_date', $today)
             ->sum('cash_refund_amount');
+
+        $todayCreditAdjustments = CustomerReturn::query()
+            ->where('status', 'POSTED')
+            ->whereNotNull('posted_at')
+            ->where('return_date', $today)
+            ->sum('credit_adjustment_amount');
 
         $todayDeposits = Payment::query()
             ->whereIn('payment_type', [
@@ -100,6 +106,7 @@ class DashboardController
                 'today_returns' => (float) $todayReturns,
                 'today_net_deposits' => (float) $todayDeposits - (float) $todayReversals,
                 'today_cash_refunds' => (float) $todayCashRefunds,
+                'today_credit_adjustments' => (float) $todayCreditAdjustments,
                 'outstanding_principal' => $outstandingPrincipal,
                 'outstanding_late_fee' => $outstandingLateFee,
                 'total_outstanding' => $outstandingPrincipal + $outstandingLateFee,
