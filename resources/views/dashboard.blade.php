@@ -135,11 +135,39 @@
                 <small class="dashboard-today-sales-note">नकद वापस + खाते में जमा = आज की कुल माल वापसी।</small>
             </article>
 
-            <article class="dashboard-today-card dashboard-today-card--deposits">
-                <span class="dashboard-today-icon dashboard-today-icon--blue"><i class="ti ti-cash"></i></span>
-                <p>आज मिला पैसा</p>
-                <strong>₹{{ number_format((float) $dashboardTotals['today_net_deposits'], 2) }}</strong>
-                <small>बिक्री के साथ और बाद में मिली जमा, रिवर्स जमा घटाकर</small>
+            <article class="dashboard-today-deposits" aria-label="आज मिले पैसे का बिक्री और पुराने बकाये के अनुसार विवरण">
+                <div class="dashboard-today-sales-total">
+                    <span class="dashboard-today-icon dashboard-today-icon--blue"><i class="ti ti-cash"></i></span>
+                    <div>
+                        <p>आज कुल पैसा मिला</p>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_net_deposits'], 2) }}</strong>
+                    </div>
+                </div>
+
+                <div class="dashboard-today-sales-split">
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--cash">
+                        <span><i class="ti ti-shopping-cart"></i> बिक्री के साथ नगद जमा</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_sale_day_deposits'], 2) }}</strong>
+                        <small>आज की बिक्री के समय मिला पैसा</small>
+                    </div>
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--credit">
+                        <span><i class="ti ti-wallet"></i> पुराने बकाये की वसूली</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_old_balance_collections'], 2) }}</strong>
+                        <small>पहले की उधारी पर मिला पैसा</small>
+                    </div>
+                </div>
+
+                <div class="dashboard-today-sales-bar" role="img" aria-label="बिक्री के साथ जमा और पुराने बकाये की वसूली का अनुपात">
+                    @php
+                        $todayDepositsTotal = (float) $dashboardTotals['today_net_deposits'];
+                        $todaySaleDayDepositPercent = $todayDepositsTotal > 0
+                            ? ((float) $dashboardTotals['today_sale_day_deposits'] / $todayDepositsTotal) * 100
+                            : 0;
+                    @endphp
+                    <span class="dashboard-today-sales-bar-cash" style="width: {{ $todaySaleDayDepositPercent }}%"></span>
+                    <span class="dashboard-today-sales-bar-credit" style="width: {{ 100 - $todaySaleDayDepositPercent }}%"></span>
+                </div>
+                <small class="dashboard-today-sales-note">दोनों हिस्सों का जोड़ ही आज मिला कुल पैसा है। जमा में रिवर्स की गई रकम घटाई गई है।</small>
             </article>
         </div>
         <p class="dashboard-today-note">ये आज के काम का हिसाब है। जमा और रिफंड को जोड़कर हाथ की नकदी न समझें।</p>
