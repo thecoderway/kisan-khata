@@ -54,4 +54,45 @@
             <small class="dashboard-financial-note">बिक्री के समय और बाद में मिली जमा, रिवर्स जमा घटाकर। यह हाथ की नकदी नहीं है।</small>
         </article>
     </section>
+
+    <section class="dashboard-today-section" aria-labelledby="dashboard-today-title">
+        <div class="dashboard-section-heading">
+            <div>
+                <h2 id="dashboard-today-title">आज का काम</h2>
+                <p>आज की तारीख: {{ $dashboardDate }}</p>
+            </div>
+            <span class="dashboard-today-label"><i class="ti ti-calendar-event"></i> आज</span>
+        </div>
+
+        <div class="dashboard-today-grid">
+            <article class="dashboard-today-card">
+                <span class="dashboard-today-icon"><i class="ti ti-shopping-cart"></i></span>
+                <p>आज की बिक्री</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['today_sales'], 2) }}</strong>
+                <small>आज दर्ज हुई कुल बिक्री</small>
+            </article>
+
+            <article class="dashboard-today-card">
+                <span class="dashboard-today-icon dashboard-today-icon--amber"><i class="ti ti-package-export"></i></span>
+                <p>माल वापसी</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['today_returns'], 2) }}</strong>
+                <small>आज ग्राहकों से वापस लिया गया माल</small>
+            </article>
+
+            <article class="dashboard-today-card">
+                <span class="dashboard-today-icon dashboard-today-icon--blue"><i class="ti ti-cash"></i></span>
+                <p>आज मिला पैसा</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['today_net_deposits'], 2) }}</strong>
+                <small>बिक्री के साथ और बाद में मिली जमा, रिवर्स जमा घटाकर</small>
+            </article>
+
+            <article class="dashboard-today-card">
+                <span class="dashboard-today-icon dashboard-today-icon--rose"><i class="ti ti-cash-off"></i></span>
+                <p>ग्राहक को नकद लौटाया</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['today_cash_refunds'], 2) }}</strong>
+                <small>आज की ग्राहक वापसी पर किया गया नकद रिफंड</small>
+            </article>
+        </div>
+        <p class="dashboard-today-note">ये आज के काम का हिसाब है। जमा और रिफंड को जोड़कर हाथ की नकदी न समझें।</p>
+    </section>
 @endsection
