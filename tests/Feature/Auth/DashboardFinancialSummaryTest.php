@@ -236,7 +236,11 @@ class DashboardFinancialSummaryTest extends TestCase
                 ->assertSee('आज की कुल माल वापसी')
                 ->assertSee('नकद वापस')
                 ->assertSee('खाते में जमा')
-                ->assertSee('आज मिला पैसा')
+                ->assertSee('आज कुल पैसा मिला')
+                ->assertSee('बिक्री के साथ नगद जमा')
+                ->assertSee('पुराने बकाये की वसूली')
+                ->assertSee('₹75.00')
+                ->assertSee('₹40.00')
                 ->assertDontSee('ग्राहक को नकद लौटाया')
                 ->assertSee('₹200.00')
                 ->assertSee('₹115.00');

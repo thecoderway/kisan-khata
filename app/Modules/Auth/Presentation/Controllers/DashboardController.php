@@ -76,11 +76,14 @@ class DashboardController
             ->where('return_date', $today)
             ->sum('credit_adjustment_amount');
 
-        $todayDeposits = Payment::query()
-            ->whereIn('payment_type', [
-                Payment::TYPE_NORMAL,
-                Payment::TYPE_SALE_DAY_AUTO,
-            ])
+        $todaySaleDayDeposits = Payment::query()
+            ->where('payment_type', Payment::TYPE_SALE_DAY_AUTO)
+            ->whereNotNull('posted_at')
+            ->where('payment_date', $today)
+            ->sum('amount');
+
+        $todayNormalPayments = Payment::query()
+            ->where('payment_type', Payment::TYPE_NORMAL)
             ->whereNotNull('posted_at')
             ->where('payment_date', $today)
             ->sum('amount');
@@ -90,6 +93,9 @@ class DashboardController
             ->whereNotNull('posted_at')
             ->whereDate('payment_date', $today)
             ->sum('amount');
+
+        $todayOldBalanceCollections = (float) $todayNormalPayments - (float) $todayReversals;
+        $todayNetDeposits = (float) $todaySaleDayDeposits + $todayOldBalanceCollections;
 
         $outstandingPrincipal = (float) CustomerAccount::query()->sum('principal_balance');
         $outstandingLateFee = (float) CustomerAccount::query()->sum('interest_balance');
@@ -104,7 +110,9 @@ class DashboardController
                 'today_cash_sales' => (float) $todayCashSales,
                 'today_credit_sales' => (float) $todayCreditSales,
                 'today_returns' => (float) $todayReturns,
-                'today_net_deposits' => (float) $todayDeposits - (float) $todayReversals,
+                'today_net_deposits' => $todayNetDeposits,
+                'today_sale_day_deposits' => (float) $todaySaleDayDeposits,
+                'today_old_balance_collections' => $todayOldBalanceCollections,
                 'today_cash_refunds' => (float) $todayCashRefunds,
                 'today_credit_adjustments' => (float) $todayCreditAdjustments,
                 'outstanding_principal' => $outstandingPrincipal,
