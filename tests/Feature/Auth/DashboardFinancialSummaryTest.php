@@ -183,7 +183,6 @@ class DashboardFinancialSummaryTest extends TestCase
         }
     }
 
-
     public function test_daily_dashboard_metrics_use_shop_timezone_and_include_both_receipt_types(): void
     {
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-31 19:00:00', 'UTC'));
