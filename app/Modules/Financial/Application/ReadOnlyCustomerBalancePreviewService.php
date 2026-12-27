@@ -101,7 +101,7 @@ class ReadOnlyCustomerBalancePreviewService
             ...$this->policyBoundaries((int) $customer->shop_id, (int) $customer->getKey(), $startDate, $cutoffExclusive),
             ...$principalEntries
                 ->pluck('effective_date')
-                ->map(fn ($date): string => $date->format('Y-m-d'))
+                ->map(fn ($date): string => (string) $date)
                 ->filter(fn (string $date): bool => $date > $startDate && $date < $cutoffExclusive)
                 ->all(),
         ]));
