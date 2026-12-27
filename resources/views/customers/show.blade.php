@@ -206,7 +206,7 @@
                         const table = makeElement('table', 'table table-sm table-vcenter');
                         const thead = document.createElement('thead');
                         const header = document.createElement('tr');
-                        ['लेट फीस की अवधि', 'मूलधन', 'मासिक दर', 'छूट', 'दिन', 'मूलधन में जोड़ी?', 'अनुमान'].forEach((label) => {
+                        ['लेट फीस की अवधि', 'मूलधन', 'मासिक दर', 'छूट', 'दिन', 'पूंजीकरण की सेटिंग', 'अनुमान'].forEach((label) => {
                             header.append(makeElement('th', 'text-nowrap', label));
                         });
                         thead.append(header);
@@ -224,7 +224,7 @@
                                 String(Number(interval.monthly_rate_percent)) + '%',
                                 String(interval.grace_days) + ' दिन',
                                 String(interval.actual_days),
-                                interval.capitalization_enabled ? 'हाँ' : 'नहीं',
+                                interval.capitalization_enabled ? 'चालू' : 'बंद',
                                 previewMoney(interval.estimated_late_fee),
                             ].forEach((value) => row.append(makeElement('td', 'text-nowrap', value)));
                             tbody.append(row);
@@ -233,7 +233,7 @@
                         tableWrap.append(table);
                         details.append(tableWrap);
                         details.append(makeElement('p', 'text-secondary small mb-0',
-                            'गिनती वास्तविक दिनों से होती है। एक ही दिन की दोहरी गिनती नहीं होती।'));
+                            'गिनती वास्तविक दिनों से होती है। पूंजीकरण की सेटिंग केवल उस अवधि की नीति बताती है; यह अनुमान कोई रकम खाते में नहीं जोड़ता।'));
                     }
 
                     card.append(details);
