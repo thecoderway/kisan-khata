@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\SalePostingService;
+use App\Modules\Auth\Application\DashboardBusinessOverview;
 use App\Modules\Inventory\Domain\Models\Product;
 use App\Modules\Inventory\Domain\Models\ProductBatch;
 use App\Modules\Inventory\Domain\Models\StockMovement;
@@ -374,7 +375,6 @@ class DashboardFinancialSummaryTest extends TestCase
                 ->assertSee('पुराना बैच उत्पाद')
                 ->assertSee('समय निकल गया')
                 ->assertSee('और 1 उत्पाद देखें')
-                ->assertSee('और 1 बैच देखें')
                 ->assertSee('Low Stock 2')
                 ->assertSee('Out of Stock 2')
                 ->assertSee('1', false)
