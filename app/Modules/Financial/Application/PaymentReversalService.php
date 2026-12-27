@@ -331,10 +331,17 @@ class PaymentReversalService
             throw new ConflictHttpException('This Payment cannot be reversed after another normal Payment on the same or a later date.');
         }
 
+        $paymentCutoffExclusive = (new DateTimeImmutable($paymentDate))
+            ->modify('+1 day')
+            ->format('Y-m-d');
+
+        // The payment's own calculation now ends at the exclusive boundary
+        // immediately after its payment date. It is not a later dependent run.
         $laterInterestRunExists = DB::table('interest_calculation_runs')
             ->where('shop_id', $customer->shop_id)
             ->where('customer_id', $customer->getKey())
-            ->where('cutoff_date_exclusive', '>', $paymentDate)
+            ->where('trigger_payment_id', '<>', $payment->getKey())
+            ->where('cutoff_date_exclusive', '>', $paymentCutoffExclusive)
             ->exists();
         if ($laterInterestRunExists) {
             throw new ConflictHttpException('This Payment cannot be reversed after a later interest checkpoint; historical interest restatement is not yet supported.');
