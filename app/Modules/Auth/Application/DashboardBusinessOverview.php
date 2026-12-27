@@ -20,6 +20,7 @@ class DashboardBusinessOverview
      *   low_stock_count: int,
      *   out_of_stock_count: int,
      *   low_stock_products: Collection<int, object>,
+     *   out_of_stock_products: Collection<int, object>,
      *   expiry_batch_count: int,
      *   expiry_batches: Collection<int, object>
      * }
@@ -116,6 +117,19 @@ class DashboardBusinessOverview
             ->limit(5)
             ->get();
 
+        $outOfStockProducts = (clone $products)
+            ->whereRaw($stockExpression.' <= 0')
+            ->select([
+                'products.id',
+                'products.name',
+                'products.minimum_stock_qty',
+                'units.name as unit_name',
+            ])
+            ->selectRaw($stockExpression.' AS available_quantity')
+            ->orderBy('products.name')
+            ->limit(5)
+            ->get();
+
         $expiryQuery = DB::table('product_batches')
             ->join('products', function ($join): void {
                 $join->on('products.id', '=', 'product_batches.product_id')
@@ -166,6 +180,7 @@ class DashboardBusinessOverview
             'low_stock_count' => $lowStockCount,
             'out_of_stock_count' => $outOfStockCount,
             'low_stock_products' => $lowStockProducts,
+            'out_of_stock_products' => $outOfStockProducts,
             'expiry_batch_count' => $expiryBatchCount,
             'expiry_batches' => $expiryBatches,
         ];
