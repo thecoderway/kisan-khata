@@ -48,13 +48,16 @@ class InterestCalculationService
             throw new DomainException('Interest calculation requires a normal payment belonging to this customer.');
         }
 
+        $paymentDate = new DateTimeImmutable($payment->payment_date->format('Y-m-d'));
+
         return $this->calculate(
             $actor,
             $customer,
             self::TRIGGER_CUSTOMER_PAYMENT,
             $payment,
             null,
-            $payment->payment_date,
+            $paymentDate,
+            $paymentDate->modify('+1 day'),
         );
     }
 
@@ -86,6 +89,7 @@ class InterestCalculationService
             self::TRIGGER_ANNUAL_AUTO_SETTLEMENT,
             null,
             $settlement,
+            new DateTimeImmutable($settlement->settlement_date->format('Y-m-d')),
             $settlement->cutoff_date_exclusive,
         );
     }
@@ -96,8 +100,10 @@ class InterestCalculationService
         string $triggerType,
         ?Payment $payment,
         ?InterestSettlementRun $settlement,
+        DateTimeInterface $triggerDate,
         DateTimeInterface $cutoff,
     ): InterestCalculationRun {
+        $triggerDateString = $triggerDate->format('Y-m-d');
         $cutoffDate = $cutoff->format('Y-m-d');
         $triggerId = $payment?->getKey() ?? $settlement?->getKey();
         $eventIdentity = implode('|', [$triggerType, $customer->getKey(), $triggerId, $cutoffDate]);
@@ -120,17 +126,40 @@ class InterestCalculationService
                 $triggerType,
                 $payment,
                 $settlement,
+                $triggerDateString,
                 $cutoffDate,
                 $eventHash,
             ): FinancialTransaction {
                 $checkpoint = $account->last_interest_cutoff_date;
+                $calculationCutoffDate = $cutoffDate;
 
                 if (
                     $settlement !== null
                     && $checkpoint !== null
                     && $checkpoint->format('Y-m-d') > $cutoffDate
                 ) {
-                    throw new DomainException('An annual settlement cannot move a customer interest checkpoint backwards.');
+                    $nextDayAfterSettlement = (new DateTimeImmutable($settlement->settlement_date->format('Y-m-d')))
+                        ->modify('+1 day')
+                        ->format('Y-m-d');
+                    $sameDayPaymentAlreadyCalculated = DB::table('interest_calculation_runs as runs')
+                        ->join('payments', 'payments.id', '=', 'runs.trigger_payment_id')
+                        ->where('runs.customer_id', $customer->getKey())
+                        ->where('runs.trigger_type', self::TRIGGER_CUSTOMER_PAYMENT)
+                        ->where('runs.cutoff_date_exclusive', $nextDayAfterSettlement)
+                        ->where('runs.status', 'COMPLETED')
+                        ->where('payments.payment_date', $settlement->settlement_date->format('Y-m-d'))
+                        ->exists();
+
+                    if (
+                        $checkpoint->format('Y-m-d') !== $nextDayAfterSettlement
+                        || ! $sameDayPaymentAlreadyCalculated
+                    ) {
+                        throw new DomainException('An annual settlement cannot move a customer interest checkpoint backwards.');
+                    }
+
+                    // A same-day Payment already posted interest through the
+                    // settlement date; do not accrue or capitalize it twice.
+                    $calculationCutoffDate = $nextDayAfterSettlement;
                 }
 
                 $sourceType = $payment !== null ? 'payment' : 'interest_settlement_run';
@@ -140,7 +169,7 @@ class InterestCalculationService
                     $customer,
                     $key,
                     FinancialTransaction::TYPE_INTEREST_POSTING,
-                    new DateTimeImmutable($cutoffDate),
+                    new DateTimeImmutable($triggerDateString),
                     $sourceType,
                     (int) $sourceId,
                 );
@@ -150,7 +179,7 @@ class InterestCalculationService
                     'trigger_type' => $triggerType,
                     'trigger_payment_id' => $payment?->getKey(),
                     'settlement_run_id' => $settlement?->getKey(),
-                    'cutoff_date_exclusive' => $cutoffDate,
+                    'cutoff_date_exclusive' => $calculationCutoffDate,
                     'event_key_hash' => $eventHash,
                     'started_at' => now(),
                     'status' => 'PENDING',
@@ -162,7 +191,7 @@ class InterestCalculationService
                 $interestIncrease = BigDecimal::zero();
                 $sales = Sale::query()
                     ->where('customer_id', $customer->getKey())
-                    ->where('sale_date', '<', $cutoffDate)
+                    ->where('sale_date', '<', $calculationCutoffDate)
                     ->whereNotNull('posted_at')
                     ->orderBy('sale_date')
                     ->orderBy('id')
@@ -175,7 +204,8 @@ class InterestCalculationService
                         $run,
                         $transaction,
                         $settlement,
-                        $cutoffDate,
+                        $calculationCutoffDate,
+                        $triggerDateString,
                         $sequence,
                         $principalIncrease,
                         $interestIncrease,
@@ -185,9 +215,9 @@ class InterestCalculationService
                 $this->projections->rebuildLocked(
                     $account,
                     $customer,
-                    $cutoffDate,
+                    $triggerDateString,
                     (int) $transaction->getKey(),
-                    $cutoffDate,
+                    $calculationCutoffDate,
                 );
 
                 $run->forceFill(['status' => 'COMPLETED', 'completed_at' => now()])->save();
@@ -204,7 +234,7 @@ class InterestCalculationService
                     [
                         'calculation_run_id' => $run->getKey(),
                         'trigger_type' => $triggerType,
-                        'cutoff_date_exclusive' => $cutoffDate,
+                        'cutoff_date_exclusive' => $calculationCutoffDate,
                         'principal_increase' => (string) $principalIncrease->toScale(2),
                         'interest_increase' => (string) $interestIncrease->toScale(2),
                     ],
@@ -226,6 +256,7 @@ class InterestCalculationService
         FinancialTransaction $transaction,
         ?InterestSettlementRun $settlement,
         string $cutoffDate,
+        string $triggerDateString,
         int &$sequence,
         BigDecimal &$principalIncrease,
         BigDecimal &$interestIncrease,
@@ -312,6 +343,8 @@ class InterestCalculationService
                 continue;
             }
 
+            $effectiveDate = $intervalEnd === $cutoffDate ? $triggerDateString : $intervalEnd;
+
             $sequence++;
             $interestEntry = LedgerEntry::query()->create([
                 'customer_id' => $customer->getKey(),
@@ -322,7 +355,7 @@ class InterestCalculationService
                 'entry_kind' => 'INTEREST',
                 'debit_amount' => (string) $amount->toScale(2),
                 'credit_amount' => '0.00',
-                'effective_date' => $intervalEnd,
+                'effective_date' => $effectiveDate,
                 'sequence_number' => $sequence,
             ]);
 
@@ -343,7 +376,7 @@ class InterestCalculationService
                 'lot_type' => $shouldCapitalize ? 'CAPITALIZED_INTEREST' : 'NON_CAPITALIZED_INTEREST',
                 // A capitalized lot becomes allocatable only on the payment or
                 // annual-settlement date that triggered this calculation.
-                'lot_date' => $shouldCapitalize ? $cutoffDate : $intervalEnd,
+                'lot_date' => $shouldCapitalize ? $triggerDateString : $effectiveDate,
                 'original_amount' => (string) $amount->toScale(2),
             ]);
 
@@ -358,7 +391,7 @@ class InterestCalculationService
                     'customer_id' => $customer->getKey(),
                     'interest_lot_id' => $lot->getKey(),
                     'event_type' => 'POSTED',
-                    'event_date' => $intervalEnd,
+                    'event_date' => $effectiveDate,
                     'amount' => (string) $amount->toScale(2),
                     'financial_transaction_id' => $transaction->getKey(),
                     'event_key_hash' => hash('sha256', $itemHash.'|lot-event'),
@@ -393,7 +426,7 @@ class InterestCalculationService
                 'entry_kind' => 'CAPITALIZATION',
                 'debit_amount' => '0.00',
                 'credit_amount' => (string) $amount->toScale(2),
-                'effective_date' => $cutoffDate,
+                'effective_date' => $triggerDateString,
                 'sequence_number' => $sequence,
             ]);
 
@@ -407,7 +440,7 @@ class InterestCalculationService
                 'entry_kind' => 'CAPITALIZATION',
                 'debit_amount' => (string) $amount->toScale(2),
                 'credit_amount' => '0.00',
-                'effective_date' => $cutoffDate,
+                'effective_date' => $triggerDateString,
                 'sequence_number' => $sequence,
             ]);
 
@@ -415,7 +448,7 @@ class InterestCalculationService
                 'customer_id' => $customer->getKey(),
                 'interest_lot_id' => $capitalizationLot['lot_id'],
                 'event_type' => 'CAPITALIZED',
-                'event_date' => $cutoffDate,
+                'event_date' => $triggerDateString,
                 'amount' => (string) $amount->toScale(2),
                 'financial_transaction_id' => $transaction->getKey(),
                 'event_key_hash' => hash('sha256', $capitalizationLot['item_hash'].'|lot-event'),
