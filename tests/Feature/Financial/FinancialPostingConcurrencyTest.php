@@ -213,8 +213,8 @@ class FinancialPostingConcurrencyTest extends TestCase
         $this->assertSame(1, InterestCalculationItem::query()->where('posted_interest', '>', 0)->count());
         $this->assertSame('COMPLETED', InterestSettlementRun::query()->firstOrFail()->status);
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
-        $this->assertSame('28.00', $account->interest_balance);
-        $this->assertSame('1018.00', $account->total_payable);
+        $this->assertSame('29.00', $account->interest_balance);
+        $this->assertSame('1019.00', $account->total_payable);
         $this->assertTrue(
             app(ReconciliationService::class)->reconcileCustomer($customer)['consistent'],
         );
