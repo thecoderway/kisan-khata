@@ -353,7 +353,7 @@
                             </div>
                             @if ($businessOverview['out_of_stock_count'] > 3)
                                 <details class="dashboard-stock-more">
-                                    <summary>और {{ number_format(min($businessOverview['out_of_stock_count'], $businessOverview['out_of_stock_products']->count()) - 3) }} उत्पाद देखें</summary>
+                                    <summary>और {{ number_format($businessOverview['out_of_stock_products']->count() - 3) }} उत्पाद देखें</summary>
                                     <div class="dashboard-operations-list">
                                         @foreach ($businessOverview['out_of_stock_products']->slice(3) as $product)
                                             <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
@@ -395,7 +395,7 @@
                             </div>
                             @if ($businessOverview['low_stock_count'] > 3)
                                 <details class="dashboard-stock-more">
-                                    <summary>और {{ number_format(min($businessOverview['low_stock_count'], $businessOverview['low_stock_products']->count()) - 3) }} उत्पाद देखें</summary>
+                                    <summary>और {{ number_format($businessOverview['low_stock_products']->count() - 3) }} उत्पाद देखें</summary>
                                     <div class="dashboard-operations-list">
                                         @foreach ($businessOverview['low_stock_products']->slice(3) as $product)
                                             <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
@@ -439,7 +439,7 @@
                             </div>
                             @if ($businessOverview['expiry_batch_count'] > 3)
                                 <details class="dashboard-stock-more">
-                                    <summary>और {{ number_format(min($businessOverview['expiry_batch_count'], $businessOverview['expiry_batches']->count()) - 3) }} बैच देखें</summary>
+                                    <summary>और {{ number_format($businessOverview['expiry_batches']->count() - 3) }} बैच देखें</summary>
                                     <div class="dashboard-operations-list">
                                         @foreach ($businessOverview['expiry_batches']->slice(3) as $batch)
                                             <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
