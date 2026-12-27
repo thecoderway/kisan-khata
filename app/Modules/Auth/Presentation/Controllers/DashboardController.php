@@ -23,23 +23,61 @@ class DashboardController
 
         $monthlySales = Sale::query()
             ->whereNotNull('posted_at')
-            ->whereBetween('sale_date', [$monthStart, $monthEnd])
+            ->whereBetween('sale_date', [$monthStart, $today])
             ->sum('amount');
 
-        $monthlyDeposits = Payment::query()
-            ->whereIn('payment_type', [
-                Payment::TYPE_NORMAL,
-                Payment::TYPE_SALE_DAY_AUTO,
-            ])
+        $monthlyCashSales = Sale::query()
             ->whereNotNull('posted_at')
-            ->whereBetween('payment_date', [$monthStart, $monthEnd])
+            ->whereBetween('sale_date', [$monthStart, $today])
+            ->where('sale_payment_choice', Sale::PAYMENT_CHOICE_PAID)
             ->sum('amount');
 
+        $monthlyCreditSales = Sale::query()
+            ->whereNotNull('posted_at')
+            ->whereBetween('sale_date', [$monthStart, $today])
+            ->where('sale_payment_choice', Sale::PAYMENT_CHOICE_UNPAID)
+            ->sum('amount');
+
+        $monthlyReturns = CustomerReturn::query()
+            ->where('status', 'POSTED')
+            ->whereNotNull('posted_at')
+            ->whereBetween('return_date', [$monthStart, $today])
+            ->sum('return_amount');
+
+        $monthlyCashRefunds = CustomerReturn::query()
+            ->where('status', 'POSTED')
+            ->whereNotNull('posted_at')
+            ->whereBetween('return_date', [$monthStart, $today])
+            ->sum('cash_refund_amount');
+
+        $monthlyCreditAdjustments = CustomerReturn::query()
+            ->where('status', 'POSTED')
+            ->whereNotNull('posted_at')
+            ->whereBetween('return_date', [$monthStart, $today])
+            ->sum('credit_adjustment_amount');
+
+        $monthlySaleDayDeposits = Payment::query()
+            ->where('payment_type', Payment::TYPE_SALE_DAY_AUTO)
+            ->whereNotNull('posted_at')
+            ->whereBetween('payment_date', [$monthStart, $today])
+            ->sum('amount');
+
+        $monthlyNormalPayments = Payment::query()
+            ->where('payment_type', Payment::TYPE_NORMAL)
+            ->whereNotNull('posted_at')
+            ->whereBetween('payment_date', [$monthStart, $today])
+            ->sum('amount');
+
+        // Reversals are only permitted for NORMAL payments, and retain the
+        // original payment_date so they offset the same monthly collection.
         $monthlyReversals = Payment::query()
             ->where('payment_type', Payment::TYPE_REVERSAL)
             ->whereNotNull('posted_at')
-            ->whereBetween('payment_date', [$monthStart, $monthEnd])
+            ->whereBetween('payment_date', [$monthStart, $today])
             ->sum('amount');
+
+        $monthlyOldBalanceCollections = (float) $monthlyNormalPayments - (float) $monthlyReversals;
+        $monthlyNetDeposits = (float) $monthlySaleDayDeposits + $monthlyOldBalanceCollections;
 
         $todaySales = Sale::query()
             ->whereNotNull('posted_at')
@@ -103,9 +141,17 @@ class DashboardController
         return view('dashboard', [
             'shop' => $shop,
             'dashboardDate' => $now->format('d-m-Y'),
+            'dashboardMonthStartDate' => $now->startOfMonth()->format('d-m-Y'),
             'dashboardTotals' => [
-                'monthly_sales' => $monthlySales,
-                'monthly_net_deposits' => (float) $monthlyDeposits - (float) $monthlyReversals,
+                'monthly_sales' => (float) $monthlySales,
+                'monthly_cash_sales' => (float) $monthlyCashSales,
+                'monthly_credit_sales' => (float) $monthlyCreditSales,
+                'monthly_returns' => (float) $monthlyReturns,
+                'monthly_cash_refunds' => (float) $monthlyCashRefunds,
+                'monthly_credit_adjustments' => (float) $monthlyCreditAdjustments,
+                'monthly_net_deposits' => $monthlyNetDeposits,
+                'monthly_sale_day_deposits' => (float) $monthlySaleDayDeposits,
+                'monthly_old_balance_collections' => $monthlyOldBalanceCollections,
                 'today_sales' => (float) $todaySales,
                 'today_cash_sales' => (float) $todayCashSales,
                 'today_credit_sales' => (float) $todayCreditSales,
