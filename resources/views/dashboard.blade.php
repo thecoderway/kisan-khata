@@ -326,84 +326,147 @@
                     <span class="dashboard-operations-icon dashboard-operations-icon--stock"><i class="ti ti-package"></i></span>
                     <div>
                         <h3>माल की स्थिति</h3>
-                        <p>दुकान के स्टॉक पर एक नज़र</p>
+                        <p>कहाँ माल मँगाना है और किसकी expiry देखनी है</p>
                     </div>
                 </div>
 
-                <div class="dashboard-stock-metrics">
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--warning">
-                        <strong>{{ number_format($businessOverview['low_stock_count']) }}</strong>
-                        <span>कम स्टॉक</span>
-                    </a>
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--danger">
-                        <strong>{{ number_format($businessOverview['out_of_stock_count']) }}</strong>
-                        <span>स्टॉक खत्म</span>
-                    </a>
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--expiry">
-                        <strong>{{ number_format($businessOverview['expiry_batch_count']) }}</strong>
-                        <span>Expiry Alert बैच</span>
-                    </a>
+                <div class="dashboard-stock-alerts">
+                    <section class="dashboard-stock-alert dashboard-stock-alert--danger" aria-labelledby="dashboard-stock-out-title">
+                        <div class="dashboard-stock-alert-heading">
+                            <div>
+                                <h4 id="dashboard-stock-out-title">स्टॉक खत्म</h4>
+                                <p>{{ number_format($businessOverview['out_of_stock_count']) }} सक्रिय उत्पाद जिनका उपयोग योग्य उपलब्ध स्टॉक शून्य है।</p>
+                            </div>
+                            <strong class="dashboard-stock-alert-count">{{ number_format($businessOverview['out_of_stock_count']) }}</strong>
+                        </div>
+                        @if ($businessOverview['out_of_stock_products']->isNotEmpty())
+                            <div class="dashboard-operations-list">
+                                @foreach ($businessOverview['out_of_stock_products']->take(3) as $product)
+                                    <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                        <span class="dashboard-operations-row-main">
+                                            <strong>{{ $product->name }}</strong>
+                                            <small>{{ $product->unit_name ?: 'इकाई उपलब्ध नहीं' }}</small>
+                                        </span>
+                                        <span class="dashboard-stock-alert-value dashboard-stock-alert-value--danger">0 उपलब्ध</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                            @if ($businessOverview['out_of_stock_count'] > 3)
+                                <details class="dashboard-stock-more">
+                                    <summary>और {{ number_format(min($businessOverview['out_of_stock_count'], $businessOverview['out_of_stock_products']->count()) - 3) }} उत्पाद देखें</summary>
+                                    <div class="dashboard-operations-list">
+                                        @foreach ($businessOverview['out_of_stock_products']->slice(3) as $product)
+                                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                                <span class="dashboard-operations-row-main">
+                                                    <strong>{{ $product->name }}</strong>
+                                                    <small>{{ $product->unit_name ?: 'इकाई उपलब्ध नहीं' }}</small>
+                                                </span>
+                                                <span class="dashboard-stock-alert-value dashboard-stock-alert-value--danger">0 उपलब्ध</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                    @if ($businessOverview['out_of_stock_count'] > $businessOverview['out_of_stock_products']->count())
+                                        <a class="dashboard-stock-more-link" href="{{ route('inventory.stock') }}">बाकी उत्पाद पूरा स्टॉक में देखें</a>
+                                    @endif
+                                </details>
+                            @endif
+                        @endif
+                    </section>
+
+                    <section class="dashboard-stock-alert dashboard-stock-alert--warning" aria-labelledby="dashboard-stock-low-title">
+                        <div class="dashboard-stock-alert-heading">
+                            <div>
+                                <h4 id="dashboard-stock-low-title">कम स्टॉक</h4>
+                                <p>{{ number_format($businessOverview['low_stock_count']) }} सक्रिय उत्पाद जिनका उपलब्ध स्टॉक तय न्यूनतम मात्रा के बराबर या उससे कम है।</p>
+                            </div>
+                            <strong class="dashboard-stock-alert-count">{{ number_format($businessOverview['low_stock_count']) }}</strong>
+                        </div>
+                        @if ($businessOverview['low_stock_products']->isNotEmpty())
+                            <div class="dashboard-operations-list">
+                                @foreach ($businessOverview['low_stock_products']->take(3) as $product)
+                                    <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                        <span class="dashboard-operations-row-main">
+                                            <strong>{{ $product->name }}</strong>
+                                            <small>न्यूनतम {{ number_format((float) $product->minimum_stock_qty, 3) }} {{ $product->unit_name }}</small>
+                                        </span>
+                                        <span class="dashboard-stock-alert-value dashboard-stock-alert-value--warning">{{ number_format((float) $product->available_quantity, 3) }} {{ $product->unit_name }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                            @if ($businessOverview['low_stock_count'] > 3)
+                                <details class="dashboard-stock-more">
+                                    <summary>और {{ number_format(min($businessOverview['low_stock_count'], $businessOverview['low_stock_products']->count()) - 3) }} उत्पाद देखें</summary>
+                                    <div class="dashboard-operations-list">
+                                        @foreach ($businessOverview['low_stock_products']->slice(3) as $product)
+                                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                                <span class="dashboard-operations-row-main">
+                                                    <strong>{{ $product->name }}</strong>
+                                                    <small>न्यूनतम {{ number_format((float) $product->minimum_stock_qty, 3) }} {{ $product->unit_name }}</small>
+                                                </span>
+                                                <span class="dashboard-stock-alert-value dashboard-stock-alert-value--warning">{{ number_format((float) $product->available_quantity, 3) }} {{ $product->unit_name }}</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                    @if ($businessOverview['low_stock_count'] > $businessOverview['low_stock_products']->count())
+                                        <a class="dashboard-stock-more-link" href="{{ route('inventory.stock') }}">बाकी उत्पाद पूरा स्टॉक में देखें</a>
+                                    @endif
+                                </details>
+                            @endif
+                        @endif
+                    </section>
+
+                    <section class="dashboard-stock-alert dashboard-stock-alert--expiry" aria-labelledby="dashboard-stock-expiry-title">
+                        <div class="dashboard-stock-alert-heading">
+                            <div>
+                                <h4 id="dashboard-stock-expiry-title">Expiry Alert</h4>
+                                <p>{{ number_format($businessOverview['expiry_batch_count']) }} ऐसे बैच जिनमें माल बाकी है और expiry alert सीमा के अंदर है। Expire हो चुके बैच भी शामिल हैं।</p>
+                            </div>
+                            <strong class="dashboard-stock-alert-count">{{ number_format($businessOverview['expiry_batch_count']) }}</strong>
+                        </div>
+                        @if ($businessOverview['expiry_batches']->isNotEmpty())
+                            <div class="dashboard-operations-list">
+                                @foreach ($businessOverview['expiry_batches']->take(3) as $batch)
+                                    <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                        <span class="dashboard-operations-row-main">
+                                            <strong>{{ $batch->product_name }}</strong>
+                                            <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
+                                        </span>
+                                        <span class="dashboard-stock-alert-value {{ $batch->expiry_status === 'expired' ? 'dashboard-stock-alert-value--danger' : 'dashboard-stock-alert-value--warning' }}">
+                                            {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \\Carbon\\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </div>
+                            @if ($businessOverview['expiry_batch_count'] > 3)
+                                <details class="dashboard-stock-more">
+                                    <summary>और {{ number_format(min($businessOverview['expiry_batch_count'], $businessOverview['expiry_batches']->count()) - 3) }} बैच देखें</summary>
+                                    <div class="dashboard-operations-list">
+                                        @foreach ($businessOverview['expiry_batches']->slice(3) as $batch)
+                                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                                <span class="dashboard-operations-row-main">
+                                                    <strong>{{ $batch->product_name }}</strong>
+                                                    <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
+                                                </span>
+                                                <span class="dashboard-stock-alert-value {{ $batch->expiry_status === 'expired' ? 'dashboard-stock-alert-value--danger' : 'dashboard-stock-alert-value--warning' }}">
+                                                    {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \\Carbon\\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
+                                                </span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                    @if ($businessOverview['expiry_batch_count'] > $businessOverview['expiry_batches']->count())
+                                        <a class="dashboard-stock-more-link" href="{{ route('inventory.stock') }}">बाकी बैच पूरा स्टॉक में देखें</a>
+                                    @endif
+                                </details>
+                            @endif
+                        @endif
+                    </section>
                 </div>
 
-                @if ($businessOverview['low_stock_products']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">कम स्टॉक वाले उत्पाद</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['low_stock_products'] as $product)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $product->name }}</strong>
-                                    <small>कम से कम {{ number_format((float) $product->minimum_stock_qty, 3) }} {{ $product->unit_name }}</small>
-                                </span>
-                                <span class="dashboard-operations-amount">
-                                    {{ number_format((float) $product->available_quantity, 3) }} {{ $product->unit_name }}
-                                    <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['out_of_stock_products']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">स्टॉक खत्म उत्पाद</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['out_of_stock_products'] as $product)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $product->name }}</strong>
-                                    <small>स्टॉक उपलब्ध नहीं</small>
-                                </span>
-                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
-                                    दोबारा मँगाएँ <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['expiry_batches']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">जल्द Expire होने वाला माल</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['expiry_batches'] as $batch)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $batch->product_name }}</strong>
-                                    <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
-                                </span>
-                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
-                                    <span>{{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }}</span>
-                                    {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
-                                    <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['low_stock_products']->isEmpty() && $businessOverview['out_of_stock_products']->isEmpty() && $businessOverview['expiry_batches']->isEmpty() && $businessOverview['out_of_stock_count'] === 0)
+                @if ($businessOverview['low_stock_count'] === 0 && $businessOverview['out_of_stock_count'] === 0 && $businessOverview['expiry_batch_count'] === 0)
                     <div class="dashboard-operations-empty">
                         <i class="ti ti-circle-check"></i>
                         <strong>स्टॉक ठीक है</strong>
-                        <span>फिलहाल कम स्टॉक या Expiry Alert नहीं है।</span>
+                        <span>फिलहाल कम स्टॉक, खत्म स्टॉक या Expiry Alert नहीं है।</span>
                     </div>
                 @endif
 
