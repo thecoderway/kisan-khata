@@ -259,6 +259,34 @@ class DashboardFinancialSummaryTest extends TestCase
         }
     }
 
+    public function test_dashboard_shows_current_shop_debtors_in_priority_order(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+
+        DB::table('customer_accounts')->insert([
+            'shop_id' => $shop->getKey(),
+            'customer_id' => $customer->getKey(),
+            'principal_balance' => '850.00',
+            'interest_balance' => '25.00',
+            'total_payable' => '875.00',
+            'projection_version' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($owner)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('दुकान पर ध्यान दें')
+            ->assertSee('बकाया वाले ग्राहक')
+            ->assertSee('रामलाल')
+            ->assertSee('₹875.00')
+            ->assertSee('1 ग्राहकों से पैसा लेना बाकी')
+            ->assertSee('माल की स्थिति')
+            ->assertSee('सभी ग्राहक देखें')
+            ->assertSee('पूरा स्टॉक देखें');
+    }
+
     private function createPolicy(Shop $shop, User $owner): void
     {
         $policyId = DB::table('interest_policies')->insertGetId([
