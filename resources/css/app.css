@@ -3674,4 +3674,5 @@ body.kk-confirmation-open { overflow:hidden; }
 .dashboard-financial-grid {
     grid-template-columns:minmax(0,1fr);
     max-width:560px;
+    margin-inline:auto;
 }
