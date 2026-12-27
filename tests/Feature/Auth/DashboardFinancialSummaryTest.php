@@ -183,6 +183,63 @@ class DashboardFinancialSummaryTest extends TestCase
         }
     }
 
+
+    public function test_daily_dashboard_metrics_use_shop_timezone_and_include_both_receipt_types(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-31 19:00:00', 'UTC'));
+
+        try {
+            [$shop, $owner, $customer] = $this->makeCustomerContext();
+            $shop->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+            $this->createPolicy($shop, $owner);
+
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                Sale::PAYMENT_CHOICE_PAID,
+                CarbonImmutable::parse('2027-01-01'),
+                '75.00',
+                'Today paid sale',
+                'dashboard-today-paid-sale',
+            );
+
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                Sale::PAYMENT_CHOICE_UNPAID,
+                CarbonImmutable::parse('2027-01-01'),
+                '125.00',
+                'Today credit sale',
+                'dashboard-today-credit-sale',
+            );
+
+            app(PaymentPostingService::class)->post(
+                $owner,
+                $customer,
+                '40.00',
+                CarbonImmutable::parse('2027-01-01'),
+                'CASH',
+                null,
+                'Today normal receipt',
+                'dashboard-today-normal-payment',
+            );
+
+            $response = $this->actingAs($owner)->get(route('dashboard'));
+
+            $response->assertOk()
+                ->assertSee('आज का काम')
+                ->assertSee('01-01-2027')
+                ->assertSee('आज की बिक्री')
+                ->assertSee('माल वापसी')
+                ->assertSee('आज मिला पैसा')
+                ->assertSee('ग्राहक को नकद लौटाया')
+                ->assertSee('₹200.00')
+                ->assertSee('₹115.00');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function createPolicy(Shop $shop, User $owner): void
     {
         $policyId = DB::table('interest_policies')->insertGetId([
