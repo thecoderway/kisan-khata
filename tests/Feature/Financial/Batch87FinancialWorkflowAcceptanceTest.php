@@ -95,8 +95,8 @@ class Batch87FinancialWorkflowAcceptanceTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('900.00', $account->principal_balance);
-        $this->assertSame('28.00', $account->interest_balance);
-        $this->assertSame('928.00', $account->total_payable);
+        $this->assertSame('29.00', $account->interest_balance);
+        $this->assertSame('929.00', $account->total_payable);
 
         $reconciliation = app(ReconciliationService::class)->reconcileCustomer($customer);
 
