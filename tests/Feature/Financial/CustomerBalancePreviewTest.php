@@ -74,7 +74,8 @@ class CustomerBalancePreviewTest extends TestCase
                 ->assertJsonPath('data.sales_breakdown.0.sale_amount', '1000.00')
                 ->assertJsonPath('data.sales_breakdown.0.remaining_principal', '1000.00')
                 ->assertJsonPath('data.sales_breakdown.0.estimated_late_fee', '1.00')
-                ->assertJsonPath('data.sales_breakdown.0.intervals.0.actual_days', 1)
+                ->assertJsonPath('data.sales_breakdown.0.intervals.0.actual_days', 0)
+                ->assertJsonPath('data.sales_breakdown.0.intervals.1.actual_days', 1)
                 ->assertJsonPath('data.sales_breakdown.0.intervals.0.monthly_rate_percent', '3.00000000')
                 ->assertJsonPath('data.sales_breakdown.0.intervals.0.capitalization_enabled', false)
                 ->assertJsonPath('data.is_read_only', true);
