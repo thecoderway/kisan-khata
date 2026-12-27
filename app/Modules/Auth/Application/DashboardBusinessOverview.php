@@ -153,6 +153,7 @@ class DashboardBusinessOverview
                 'product_batches.expiry_date',
                 'product_batches.remaining_qty',
             ])
+            ->selectRaw('CASE WHEN product_batches.expiry_date < ? THEN ? ELSE ? END AS expiry_status', [$today, 'expired', 'expiring_soon'])
             ->orderBy('product_batches.expiry_date')
             ->orderBy('products.name')
             ->limit(5)
