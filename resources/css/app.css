@@ -3668,3 +3668,10 @@ body.kk-confirmation-open { overflow:hidden; }
         min-height:0;
     }
 }
+
+
+/* Monthly report reuses the daily work cards; keep the remaining balance card focused. */
+.dashboard-financial-grid {
+    grid-template-columns:minmax(0,1fr);
+    max-width:560px;
+}
