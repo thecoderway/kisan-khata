@@ -148,7 +148,6 @@ class ReadOnlyCustomerBalancePreviewService
         ]));
         sort($boundaries, SORT_STRING);
 
-        $projectedCapitalizedPrincipal = BigDecimal::zero();
         $totalEstimate = BigDecimal::zero();
         $intervals = [];
 
@@ -170,7 +169,9 @@ class ReadOnlyCustomerBalancePreviewService
                 $credits = (string) BigDecimal::of($credits)->plus((string) $entry->credit_amount);
             }
 
-            $principalAtStart = BigDecimal::of($debits)->minus($credits)->plus($projectedCapitalizedPrincipal)->toScale(2);
+            // A preview is not a payment or settlement trigger, so unposted estimates
+            // never roll forward as capitalized principal inside this calculation.
+            $principalAtStart = BigDecimal::of($debits)->minus($credits)->toScale(2);
             if ($principalAtStart->isNegative()) {
                 throw new DomainException('A Sale has a negative principal ledger balance.');
             }
@@ -202,9 +203,6 @@ class ReadOnlyCustomerBalancePreviewService
                 'estimated_late_fee' => (string) $intervalEstimate->toScale(2),
             ];
 
-            if ($policy['capitalization_enabled']) {
-                $projectedCapitalizedPrincipal = $projectedCapitalizedPrincipal->plus($intervalEstimate);
-            }
         }
 
         return [...$base, 'estimated_late_fee' => (string) $totalEstimate->toScale(2), 'intervals' => $intervals];

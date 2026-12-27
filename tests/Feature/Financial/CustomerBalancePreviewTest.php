@@ -162,6 +162,94 @@ class CustomerBalancePreviewTest extends TestCase
         }
     }
 
+    public function test_read_only_preview_does_not_capitalize_estimates_before_a_real_trigger(): void
+    {
+        CarbonImmutable::setTestNow('2026-10-11 12:00:00');
+
+        try {
+            [$shop, $owner, $customer] = $this->makeCustomerContext();
+            app(SalePostingService::class)->post(
+                $owner,
+                $customer,
+                Sale::PAYMENT_CHOICE_UNPAID,
+                CarbonImmutable::parse('2026-10-01'),
+                '1000.00',
+                'Capitalized preview policy-boundary test',
+                'readonly-preview-capitalized-sale-001',
+            );
+
+            $policyId = DB::table('interest_policies')->insertGetId([
+                'shop_id' => $shop->getKey(),
+                'policy_code' => 'DEFAULT',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('interest_policy_versions')->insert([
+                [
+                    'shop_id' => $shop->getKey(),
+                    'interest_policy_id' => $policyId,
+                    'version_number' => 1,
+                    'effective_from' => '2026-10-01',
+                    'effective_to' => '2026-10-05',
+                    'monthly_rate_percent' => '3.00000000',
+                    'grace_days' => 0,
+                    'capitalization_enabled' => true,
+                    'payment_waterfall' => 'PRINCIPAL_FIRST',
+                    'annual_settlement_month_1' => 3,
+                    'annual_settlement_day_1' => 30,
+                    'annual_settlement_month_2' => 10,
+                    'annual_settlement_day_2' => 30,
+                    'created_by' => $owner->getKey(),
+                    'created_at' => now(),
+                ],
+                [
+                    'shop_id' => $shop->getKey(),
+                    'interest_policy_id' => $policyId,
+                    'version_number' => 2,
+                    'effective_from' => '2026-10-05',
+                    'effective_to' => null,
+                    'monthly_rate_percent' => '6.00000000',
+                    'grace_days' => 0,
+                    'capitalization_enabled' => true,
+                    'payment_waterfall' => 'PRINCIPAL_FIRST',
+                    'annual_settlement_month_1' => 3,
+                    'annual_settlement_day_1' => 30,
+                    'annual_settlement_month_2' => 10,
+                    'annual_settlement_day_2' => 30,
+                    'created_by' => $owner->getKey(),
+                    'created_at' => now(),
+                ],
+            ]);
+
+            Sanctum::actingAs($owner, ['app']);
+            $before = $this->financialRecordCounts($customer);
+
+            $response = $this->getJson('/api/v1/customers/'.$customer->getKey().'/balance-preview')
+                ->assertOk()
+                ->assertJsonPath('data.as_of_date', '2026-10-11')
+                ->assertJsonPath('data.principal_outstanding', '1000.00')
+                ->assertJsonPath('data.is_read_only', true);
+
+            $intervals = $response->json('data.sales_breakdown.0.intervals');
+            $this->assertGreaterThanOrEqual(2, count($intervals));
+            $this->assertSame('1000.00', $intervals[0]['principal_basis']);
+            $this->assertSame('3.00000000', $intervals[0]['monthly_rate_percent']);
+            $this->assertTrue($intervals[0]['capitalization_enabled']);
+            foreach ($intervals as $interval) {
+                $this->assertSame(
+                    '1000.00',
+                    $interval['principal_basis'],
+                    'A read-only preview must not capitalize an unposted estimate at a policy boundary.',
+                );
+            }
+            $this->assertContains('6.00000000', array_column($intervals, 'monthly_rate_percent'));
+            $this->assertSame($before, $this->financialRecordCounts($customer));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_read_only_preview_returns_zero_for_customer_without_sales(): void
     {
         [$shop, $owner, $customer] = $this->makeCustomerContext();

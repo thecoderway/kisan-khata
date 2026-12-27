@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Financial\Application\InterestCalculationService;
+use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\SalePostingService;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
@@ -130,6 +131,258 @@ class InterestCalculationServiceTest extends TestCase
         $this->assertDatabaseCount('interest_calculation_runs', 1);
         $this->assertDatabaseCount('interest_calculation_items', 2);
         $this->assertDatabaseCount('ledger_entries', 5);
+    }
+
+    public function test_annual_settlement_capitalizes_policy_segments_only_at_the_settlement_trigger(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+        app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-10-01'),
+            '1000.00',
+            'Deferred capitalization settlement test',
+            'deferred-capitalization-settlement-sale',
+        );
+
+        $policyId = DB::table('interest_policies')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'policy_code' => 'DEFAULT',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('interest_policy_versions')->insert([
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 1,
+                'effective_from' => '2026-10-01',
+                'effective_to' => '2026-10-05',
+                'monthly_rate_percent' => '3.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 2,
+                'effective_from' => '2026-10-05',
+                'effective_to' => '2026-10-08',
+                'monthly_rate_percent' => '6.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 3,
+                'effective_from' => '2026-10-08',
+                'effective_to' => null,
+                'monthly_rate_percent' => '9.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+        ]);
+
+        $settlementKeyId = DB::table('idempotency_keys')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'operation_type' => 'ANNUAL_AUTO_SETTLEMENT',
+            'key_hash' => hash('sha256', 'deferred-capitalization-settlement-key'),
+            'request_hash' => hash('sha256', 'deferred-capitalization-settlement-payload'),
+            'status' => 'IN_PROGRESS',
+            'resource_type' => null,
+            'resource_id' => null,
+            'response_code' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $settlement = InterestSettlementRun::query()->create([
+            'customer_id' => $customer->getKey(),
+            'settlement_date' => '2026-10-11',
+            'cutoff_date_exclusive' => '2026-10-11',
+            'shop_policy_version_id' => DB::table('interest_policy_versions')
+                ->where('interest_policy_id', $policyId)
+                ->where('version_number', 3)
+                ->value('id'),
+            'status' => 'PENDING',
+            'idempotency_key_id' => $settlementKeyId,
+            'started_at' => now(),
+        ]);
+
+        app(InterestCalculationService::class)->calculateForSettlement($owner, $customer, $settlement);
+
+        $items = DB::table('interest_calculation_items')
+            ->where('customer_id', $customer->getKey())
+            ->orderBy('interval_start_date')
+            ->get();
+        $this->assertCount(3, $items);
+        $this->assertSame(
+            ['1000.00000000', '1000.00000000', '1000.00000000'],
+            $items->pluck('eligible_principal_basis')->all(),
+        );
+        $this->assertSame(['3.00', '6.00', '9.00'], $items->pluck('posted_interest')->all());
+
+        $capitalizedPrincipal = DB::table('ledger_entries')
+            ->where('customer_id', $customer->getKey())
+            ->where('component', 'PRINCIPAL')
+            ->where('entry_kind', 'CAPITALIZATION')
+            ->orderBy('sequence_number')
+            ->get();
+        $this->assertCount(3, $capitalizedPrincipal);
+        $this->assertSame(
+            ['2026-10-11', '2026-10-11', '2026-10-11'],
+            $capitalizedPrincipal->pluck('effective_date')->map(
+                fn ($date): string => CarbonImmutable::parse($date)->toDateString()
+            )->all(),
+        );
+        $this->assertSame(['3.00', '6.00', '9.00'], $capitalizedPrincipal->pluck('debit_amount')->all());
+
+        $lots = DB::table('interest_lots')->where('customer_id', $customer->getKey())->get();
+        $this->assertCount(3, $lots);
+        $this->assertSame(['2026-10-11', '2026-10-11', '2026-10-11'], $lots->pluck('lot_date')->all());
+        $events = DB::table('interest_lot_events')->where('customer_id', $customer->getKey())->get();
+        $this->assertCount(3, $events);
+        $this->assertSame(['CAPITALIZED', 'CAPITALIZED', 'CAPITALIZED'], $events->pluck('event_type')->all());
+        $this->assertSame(['2026-10-11', '2026-10-11', '2026-10-11'], $events->pluck('event_date')->all());
+
+        $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
+        $this->assertSame('1018.00', $account->principal_balance);
+        $this->assertSame('0.00', $account->interest_balance);
+    }
+
+    public function test_customer_payment_capitalizes_enabled_policy_segments_only_on_the_payment_date(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+        app(SalePostingService::class)->post(
+            $owner,
+            $customer,
+            Sale::PAYMENT_CHOICE_UNPAID,
+            CarbonImmutable::parse('2026-10-01'),
+            '1000.00',
+            'Deferred capitalization payment test',
+            'deferred-capitalization-payment-sale',
+        );
+
+        $policyId = DB::table('interest_policies')->insertGetId([
+            'shop_id' => $shop->getKey(),
+            'policy_code' => 'DEFAULT',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('interest_policy_versions')->insert([
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 1,
+                'effective_from' => '2026-10-01',
+                'effective_to' => '2026-10-05',
+                'monthly_rate_percent' => '3.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 2,
+                'effective_from' => '2026-10-05',
+                'effective_to' => '2026-10-08',
+                'monthly_rate_percent' => '6.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+            [
+                'shop_id' => $shop->getKey(),
+                'interest_policy_id' => $policyId,
+                'version_number' => 3,
+                'effective_from' => '2026-10-08',
+                'effective_to' => null,
+                'monthly_rate_percent' => '9.00000000',
+                'grace_days' => 0,
+                'capitalization_enabled' => true,
+                'payment_waterfall' => 'PRINCIPAL_FIRST',
+                'annual_settlement_month_1' => 3,
+                'annual_settlement_day_1' => 30,
+                'annual_settlement_month_2' => 10,
+                'annual_settlement_day_2' => 30,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+            ],
+        ]);
+
+        app(PaymentPostingService::class)->post(
+            $owner,
+            $customer,
+            '1.00',
+            CarbonImmutable::parse('2026-10-11'),
+            'CASH',
+            null,
+            'Payment triggers capitalization',
+            'deferred-capitalization-payment-001',
+        );
+
+        $items = DB::table('interest_calculation_items')
+            ->where('customer_id', $customer->getKey())
+            ->orderBy('interval_start_date')
+            ->get();
+        $this->assertCount(3, $items);
+        $this->assertSame(
+            ['1000.00000000', '1000.00000000', '1000.00000000'],
+            $items->pluck('eligible_principal_basis')->all(),
+        );
+        $this->assertSame(['3.00', '6.00', '9.00'], $items->pluck('posted_interest')->all());
+
+        $capitalizedPrincipal = DB::table('ledger_entries')
+            ->where('customer_id', $customer->getKey())
+            ->where('component', 'PRINCIPAL')
+            ->where('entry_kind', 'CAPITALIZATION')
+            ->get();
+        $this->assertCount(3, $capitalizedPrincipal);
+        $this->assertSame(
+            ['2026-10-11', '2026-10-11', '2026-10-11'],
+            $capitalizedPrincipal->pluck('effective_date')->map(
+                fn ($date): string => CarbonImmutable::parse($date)->toDateString()
+            )->all(),
+        );
+
+        $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
+        $this->assertSame('1017.00', $account->principal_balance);
+        $this->assertSame('0.00', $account->interest_balance);
     }
 
     public function test_owner_interest_history_api_is_read_only_scoped_and_explains_calculation_items(): void
