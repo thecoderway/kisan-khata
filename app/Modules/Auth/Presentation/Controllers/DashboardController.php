@@ -38,13 +38,17 @@ class DashboardController
             ->whereBetween('payment_date', [$monthStart, $monthEnd])
             ->sum('amount');
 
+        $outstandingPrincipal = (float) CustomerAccount::query()->sum('principal_balance');
+        $outstandingLateFee = (float) CustomerAccount::query()->sum('interest_balance');
+
         return view('dashboard', [
             'shop' => $currentShop->require(),
             'dashboardTotals' => [
                 'monthly_sales' => $monthlySales,
                 'monthly_net_deposits' => (float) $monthlyDeposits - (float) $monthlyReversals,
-                'outstanding_principal' => CustomerAccount::query()->sum('principal_balance'),
-                'outstanding_late_fee' => CustomerAccount::query()->sum('interest_balance'),
+                'outstanding_principal' => $outstandingPrincipal,
+                'outstanding_late_fee' => $outstandingLateFee,
+                'total_outstanding' => $outstandingPrincipal + $outstandingLateFee,
             ],
         ]);
     }
