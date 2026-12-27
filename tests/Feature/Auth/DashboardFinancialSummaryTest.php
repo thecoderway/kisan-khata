@@ -174,10 +174,11 @@ class DashboardFinancialSummaryTest extends TestCase
             $response->assertOk()
                 ->assertSee('₹100.00')
                 ->assertDontSee('₹900.00');
-            $this->assertSame(Payment::TYPE_SALE_DAY_AUTO, Payment::query()
+            $this->assertSame(Payment::TYPE_SALE_DAY_AUTO, DB::table('payments')
+                ->where('shop_id', $shop->getKey())
                 ->where('customer_id', $customer->getKey())
                 ->where('payment_type', Payment::TYPE_SALE_DAY_AUTO)
-                ->firstOrFail()->payment_type);
+                ->value('payment_type'));
         } finally {
             CarbonImmutable::setTestNow();
         }
