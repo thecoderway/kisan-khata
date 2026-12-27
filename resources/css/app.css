@@ -3616,3 +3616,52 @@ body.kk-confirmation-open { overflow:hidden; }
     .dashboard-today-returns { grid-column:1 / -1; }
     .dashboard-today-card--deposits { grid-column:1 / -1; }
 }
+
+
+/* Dashboard daily summary: three balanced cards on desktop, stacked on mobile. */
+.dashboard-today-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.dashboard-today-sales,
+.dashboard-today-returns,
+.dashboard-today-deposits {
+    grid-column:auto;
+    grid-template-columns:minmax(0,1fr);
+    align-content:start;
+    gap:12px;
+    min-width:0;
+    min-height:100%;
+    padding:16px;
+}
+.dashboard-today-deposits {
+    display:grid;
+    border:1px solid #dbe7f5;
+    border-radius:12px;
+    background:linear-gradient(115deg,#f7faff 0%,#fff 72%);
+}
+.dashboard-today-deposits .dashboard-today-sales-total .dashboard-today-icon {
+    background:#eff6ff;
+    color:#1d4ed8;
+}
+.dashboard-today-deposits .dashboard-today-sales-type--cash {
+    border-color:#ccebd5;
+}
+.dashboard-today-deposits .dashboard-today-sales-type--credit {
+    border-color:#dbe7f5;
+}
+@media(max-width:1100px) {
+    .dashboard-today-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+@media(max-width:767px) {
+    .dashboard-today-grid {
+        grid-template-columns:minmax(0,1fr);
+    }
+    .dashboard-today-sales,
+    .dashboard-today-returns,
+    .dashboard-today-deposits {
+        grid-column:1 / -1;
+        min-height:0;
+    }
+}
