@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Modules\\Auth\\Presentation\\Controllers;
+namespace App\Modules\Auth\Presentation\Controllers;
 
-use App\\Models\\CustomerAccount;
-use App\\Models\\Payment;
-use App\\Models\\Sale;
-use App\\Tenancy\\CurrentShop;
-use Carbon\\CarbonImmutable;
-use Illuminate\\View\\View;
+use App\Models\CustomerAccount;
+use App\Models\Payment;
+use App\Models\Sale;
+use App\Tenancy\CurrentShop;
+use Carbon\CarbonImmutable;
+use Illuminate\View\View;
 
 class DashboardController
 {
