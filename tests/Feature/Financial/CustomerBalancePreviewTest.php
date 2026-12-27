@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\SalePostingService;
 use App\Tenancy\CurrentShop;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -244,7 +245,7 @@ class CustomerBalancePreviewTest extends TestCase
             $this->assertSame('6.00000000', $intervals[1]['monthly_rate_percent']);
             $this->assertTrue($intervals[1]['capitalization_enabled']);
             $this->assertSame(
-                (string) \Brick\Math\BigDecimal::of($intervals[0]['estimated_late_fee'])
+                (string) BigDecimal::of($intervals[0]['estimated_late_fee'])
                     ->plus($intervals[1]['estimated_late_fee'])
                     ->toScale(2),
                 $response->json('data.unposted_late_fee_estimate'),
