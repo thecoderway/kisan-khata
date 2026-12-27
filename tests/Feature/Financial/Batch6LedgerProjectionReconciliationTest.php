@@ -64,7 +64,7 @@ class Batch6LedgerProjectionReconciliationTest extends TestCase
         $this->assertSame('60.00', $account->fresh()->total_payable);
         $this->assertSame(Sale::PAYMENT_STATUS_PARTIALLY_PAID, $sale->fresh()->payment_status);
 
-        $this->assertSame('2026-11-10', $account->fresh()->last_interest_cutoff_date->toDateString());
+        $this->assertSame('2026-11-11', $account->fresh()->last_interest_cutoff_date->toDateString());
 
         $result = app(ReconciliationService::class)->reconcileCustomer($customer);
         $this->assertTrue($result['consistent'], json_encode($result['discrepancies']));
@@ -78,7 +78,7 @@ class Batch6LedgerProjectionReconciliationTest extends TestCase
 
         $checkpointRepair = app(ReconciliationService::class)->rebuildAndReconcile($customer);
         $this->assertTrue($checkpointRepair['consistent'], json_encode($checkpointRepair['discrepancies']));
-        $this->assertSame('2026-11-10', $account->fresh()->last_interest_cutoff_date->toDateString());
+        $this->assertSame('2026-11-11', $account->fresh()->last_interest_cutoff_date->toDateString());
     }
 
     public function test_sale_day_auto_payment_remains_reconciled_without_fifo_allocation_records(): void

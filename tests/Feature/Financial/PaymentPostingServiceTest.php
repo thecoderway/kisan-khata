@@ -101,8 +101,8 @@ class PaymentPostingServiceTest extends TestCase
         $this->assertSame((int) $sale->getKey(), (int) $item->sale_id);
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
         $this->assertSame('995.00', $account->principal_balance);
-        $this->assertSame('9.00', $account->interest_balance);
-        $this->assertSame('1004.00', $account->total_payable);
+        $this->assertSame('10.00', $account->interest_balance);
+        $this->assertSame('1005.00', $account->total_payable);
     }
 
     public function test_interest_first_allocates_to_oldest_non_capitalized_interest_lot_before_principal(): void
@@ -129,8 +129,8 @@ class PaymentPostingServiceTest extends TestCase
 
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
         $this->assertSame('1000.00', $account->principal_balance);
-        $this->assertSame('0.00', $account->interest_balance);
-        $this->assertSame('1000.00', $account->total_payable);
+        $this->assertSame('1.00', $account->interest_balance);
+        $this->assertSame('1001.00', $account->total_payable);
     }
 
     public function test_capitalized_interest_is_allocated_as_principal_without_double_counting(): void
@@ -159,9 +159,9 @@ class PaymentPostingServiceTest extends TestCase
         $this->assertSame((int) $sale->getKey(), (int) $items[1]->sale_id);
 
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
-        $this->assertSame('4.00', $account->principal_balance);
+        $this->assertSame('5.00', $account->principal_balance);
         $this->assertSame('0.00', $account->interest_balance);
-        $this->assertSame('4.00', $account->total_payable);
+        $this->assertSame('5.00', $account->total_payable);
     }
 
     public function test_excess_payment_is_rejected_and_entire_operation_rolls_back(): void
@@ -188,6 +188,61 @@ class PaymentPostingServiceTest extends TestCase
             $this->assertSame('100.00', CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail()->total_payable);
 
         }
+    }
+
+    public function test_payment_accepts_the_full_balance_including_interest_accrued_on_payment_date(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+        $this->createPolicy($shop, $owner, '3.00000000', 'PRINCIPAL_FIRST', 0);
+        $sale = $this->postSale($owner, $customer, '2026-11-01', '1000.00', 'payment-date-interest-sale');
+
+        $payment = app(PaymentPostingService::class)->post(
+            $owner, $customer, '1010.00', CarbonImmutable::parse('2026-11-11'),
+            'CASH', null, 'Full balance including payment-date interest', 'payment-date-interest-full',
+        );
+
+        $this->assertDatabaseHas('interest_calculation_items', [
+            'sale_id' => $sale->getKey(),
+            'interval_end_date_exclusive' => '2026-11-12',
+            'posted_interest' => '10.00',
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'sale_id' => $sale->getKey(),
+            'component' => 'INTEREST',
+            'entry_kind' => 'INTEREST',
+            'effective_date' => '2026-11-11',
+            'debit_amount' => '10.00',
+        ]);
+        $this->assertSame('0.00', CustomerAccount::query()
+            ->where('customer_id', $customer->getKey())->firstOrFail()->total_payable);
+        $this->assertSame('2026-11-12', CustomerAccount::query()
+            ->where('customer_id', $customer->getKey())->firstOrFail()->last_interest_cutoff_date->toDateString());
+        $this->assertSame(Payment::TYPE_NORMAL, $payment->payment_type);
+    }
+
+    public function test_multiple_payments_on_the_same_date_reuse_the_same_interest_accrual(): void
+    {
+        [$shop, $owner, $customer] = $this->makeCustomerContext();
+        $this->createPolicy($shop, $owner, '3.00000000', 'INTEREST_FIRST', 0);
+        $this->postSale($owner, $customer, '2026-11-01', '1000.00', 'same-day-repeat-sale');
+
+        app(PaymentPostingService::class)->post(
+            $owner, $customer, '1.00', CarbonImmutable::parse('2026-11-11'),
+            null, null, null, 'same-day-repeat-first',
+        );
+        app(PaymentPostingService::class)->post(
+            $owner, $customer, '9.00', CarbonImmutable::parse('2026-11-11'),
+            null, null, null, 'same-day-repeat-second',
+        );
+
+        $this->assertDatabaseCount('interest_calculation_items', 1);
+        $this->assertDatabaseCount('interest_calculation_runs', 2);
+        $this->assertSame('1000.00', CustomerAccount::query()
+            ->where('customer_id', $customer->getKey())->firstOrFail()->principal_balance);
+        $this->assertSame('0.00', CustomerAccount::query()
+            ->where('customer_id', $customer->getKey())->firstOrFail()->interest_balance);
+        $this->assertSame('1000.00', CustomerAccount::query()
+            ->where('customer_id', $customer->getKey())->firstOrFail()->total_payable);
     }
 
     public function test_invalid_amounts_are_rejected_before_any_financial_write(): void
@@ -306,8 +361,8 @@ class PaymentPostingServiceTest extends TestCase
         ]);
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
         $this->assertSame('1000.00', $account->principal_balance);
-        $this->assertSame('9.00', $account->interest_balance);
-        $this->assertSame('1009.00', $account->total_payable);
+        $this->assertSame('10.00', $account->interest_balance);
+        $this->assertSame('1010.00', $account->total_payable);
     }
 
     public function test_payment_reversal_is_blocked_after_a_later_normal_payment(): void

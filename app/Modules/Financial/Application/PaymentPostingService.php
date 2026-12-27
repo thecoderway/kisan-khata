@@ -88,17 +88,41 @@ class PaymentPostingService
                     }
                 }
 
-                if (
-                    $account->last_interest_cutoff_date !== null
-                    && $account->last_interest_cutoff_date->toDateString() > $paymentDateString
-                ) {
+                $paymentCutoffExclusive = (new \DateTimeImmutable($paymentDateString))
+                    ->modify('+1 day')
+                    ->format('Y-m-d');
+                $checkpointDate = $account->last_interest_cutoff_date?->toDateString();
+
+                if ($checkpointDate !== null && $checkpointDate > $paymentCutoffExclusive) {
                     throw new ConflictHttpException('A Payment cannot be backdated before an already completed interest checkpoint.');
+                }
+
+                if ($checkpointDate === $paymentCutoffExclusive) {
+                    $sameDayPaymentCheckpointExists = DB::table('interest_calculation_runs as runs')
+                        ->join('payments', 'payments.id', '=', 'runs.trigger_payment_id')
+                        ->where('runs.shop_id', $customer->shop_id)
+                        ->where('runs.customer_id', $customer->getKey())
+                        ->where('runs.trigger_type', InterestCalculationService::TRIGGER_CUSTOMER_PAYMENT)
+                        ->where('runs.cutoff_date_exclusive', $paymentCutoffExclusive)
+                        ->where('runs.status', 'COMPLETED')
+                        ->where('payments.payment_date', $paymentDateString)
+                        ->exists();
+                    $laterSettlementCheckpointExists = DB::table('interest_settlement_runs')
+                        ->where('shop_id', $customer->shop_id)
+                        ->where('customer_id', $customer->getKey())
+                        ->where('cutoff_date_exclusive', '>=', $paymentCutoffExclusive)
+                        ->where('status', 'COMPLETED')
+                        ->exists();
+
+                    if (! $sameDayPaymentCheckpointExists || $laterSettlementCheckpointExists) {
+                        throw new ConflictHttpException('A Payment cannot be backdated before an already completed interest checkpoint.');
+                    }
                 }
 
                 $laterInterestCheckpointExists = DB::table('interest_calculation_runs')
                     ->where('shop_id', $customer->shop_id)
                     ->where('customer_id', $customer->getKey())
-                    ->where('cutoff_date_exclusive', '>', $paymentDateString)
+                    ->where('cutoff_date_exclusive', '>', $paymentCutoffExclusive)
                     ->exists();
                 if ($laterInterestCheckpointExists) {
                     throw new ConflictHttpException('A later interest checkpoint already exists; historical Payment correction requires a separate reversal workflow.');
@@ -215,7 +239,7 @@ class PaymentPostingService
                     }
                 }
 
-                $this->projections->rebuildLocked($account, $customer, $paymentDateString, (int) $paymentTransaction->getKey(), $paymentDateString);
+                $this->projections->rebuildLocked($account, $customer, $paymentDateString, (int) $paymentTransaction->getKey(), $paymentCutoffExclusive);
 
                 $this->audit->recordTransaction(
                     $actor,

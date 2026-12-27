@@ -85,7 +85,7 @@ class AnnualInterestSettlementServiceTest extends TestCase
         $this->assertDatabaseCount('interest_calculation_runs', 2);
         $this->assertDatabaseCount('interest_settlement_runs', 1);
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
-        $this->assertSame('28.00', $account->interest_balance);
+        $this->assertSame('29.00', $account->interest_balance);
         $this->assertSame('900.00', $account->principal_balance);
     }
 

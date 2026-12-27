@@ -365,7 +365,7 @@ class InterestCalculationServiceTest extends TestCase
             ['1000.00000000', '1000.00000000', '1000.00000000'],
             $items->pluck('eligible_principal_basis')->all(),
         );
-        $this->assertSame(['3.00', '6.00', '9.00'], $items->pluck('posted_interest')->all());
+        $this->assertSame(['3.00', '6.00', '12.00'], $items->pluck('posted_interest')->all());
 
         $capitalizedPrincipal = DB::table('ledger_entries')
             ->where('customer_id', $customer->getKey())
@@ -381,7 +381,7 @@ class InterestCalculationServiceTest extends TestCase
         );
 
         $account = CustomerAccount::query()->where('customer_id', $customer->getKey())->firstOrFail();
-        $this->assertSame('1017.00', $account->principal_balance);
+        $this->assertSame('1020.00', $account->principal_balance);
         $this->assertSame('0.00', $account->interest_balance);
     }
 
