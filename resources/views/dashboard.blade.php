@@ -134,6 +134,7 @@
                                     <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
                                 </span>
                                 <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
+                                    <span>{{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }}</span>
                                     {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
                                     <i class="ti ti-chevron-right"></i>
                                 </span>
