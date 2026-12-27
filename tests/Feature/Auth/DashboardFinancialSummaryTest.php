@@ -384,6 +384,49 @@ class DashboardFinancialSummaryTest extends TestCase
         }
     }
 
+    public function test_dashboard_expands_expiry_alert_batches_after_the_first_three(): void
+    {
+        [$shop, $owner] = $this->makeCustomerContext();
+        $shop->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+
+        $expiryBatches = collect();
+
+        foreach ([1, 2, 3, 4] as $number) {
+            $expiryBatches->push((object) [
+                'product_id' => $number,
+                'product_name' => 'Expiry Product '.$number,
+                'unit_name' => 'kg',
+                'batch_code' => 'EXP-'.$number,
+                'expiry_date' => '2026-12-'.(20 + $number),
+                'remaining_qty' => '2.000',
+                'expiry_status' => 'expired',
+            ]);
+        }
+
+        $overview = [
+            'debtor_count' => 0,
+            'top_debtors' => collect(),
+            'low_stock_count' => 0,
+            'out_of_stock_count' => 0,
+            'low_stock_products' => collect(),
+            'out_of_stock_products' => collect(),
+            'expiry_batch_count' => 4,
+            'expiry_batches' => $expiryBatches,
+        ];
+
+        $businessOverview = \\Mockery::mock(DashboardBusinessOverview::class);
+        $businessOverview->shouldReceive('forCurrentShop')->once()->andReturn($overview);
+        $this->app->instance(DashboardBusinessOverview::class, $businessOverview);
+
+        $response = $this->actingAs($owner)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Expiry Product 1')
+            ->assertSee('Expiry Product 3')
+            ->assertSee('और 1 बैच देखें')
+            ->assertSee('Expiry Product 4');
+    }
+
     private function receiveDashboardBatch(Product $product, User $owner, string $code, string $quantity, string $expiryDate, int $sourceId): void
     {
         $batch = ProductBatch::query()->create([
