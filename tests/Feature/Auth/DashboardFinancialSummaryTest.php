@@ -7,12 +7,12 @@ use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\PaymentPostingService;
+use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\SalePostingService;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
