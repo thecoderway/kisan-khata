@@ -87,8 +87,8 @@
                 <p class="small text-secondary mt-3 mb-0" data-balance-preview-status role="status" aria-live="polite">यह हिसाब देखने से खाते में कोई नई एंट्री नहीं होगी।</p>
                 <div class="mt-3" data-balance-preview-result hidden aria-live="polite">
                     <div class="row g-3">
-                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">मूल बकाया</div><strong class="fs-3" data-preview-principal>—</strong></div></div>
-                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">पहले से दर्ज लेट फीस</div><strong class="fs-3" data-preview-posted-interest>—</strong></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">बिक्री का बकाया</div><strong class="fs-3" data-preview-principal>—</strong><div class="text-secondary small">पहले जोड़ी गई लेट फीस इसमें शामिल हो सकती है</div></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">अलग से बाकी लेट फीस</div><strong class="fs-3" data-preview-posted-interest>—</strong></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">आज तक की अतिरिक्त लेट फीस</div><strong class="fs-3 text-warning" data-preview-estimated-interest>—</strong><div class="text-secondary small">अभी खाते में दर्ज नहीं है</div></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="bg-success-lt rounded p-3 h-100"><div class="text-success small fw-semibold">आज तक कुल बाकी</div><strong class="fs-2 text-success" data-preview-total>—</strong></div></div>
                     </div>
