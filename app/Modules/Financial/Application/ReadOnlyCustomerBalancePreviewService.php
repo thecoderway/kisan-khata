@@ -76,6 +76,11 @@ class ReadOnlyCustomerBalancePreviewService
      *
      * @return array{sale_id:int,sale_date:string,sale_amount:string,remaining_principal:string,estimated_late_fee:string,intervals:array<int,array<string,mixed>>}
      */
+    /**
+     * Builds a read-only, sale-by-sale explanation of the unposted estimate.
+     *
+     * @return array{sale_id:int,sale_date:string,sale_amount:string,remaining_principal:string,posted_late_fee_outstanding:string,estimated_late_fee:string,intervals:array<int,array<string,mixed>>}
+     */
     private function estimateSaleLateFee(Customer $customer, Sale $sale, string $cutoffExclusive): array
     {
         $lastCalculatedEnd = InterestCalculationItem::query()
@@ -98,23 +103,42 @@ class ReadOnlyCustomerBalancePreviewService
             ->orderBy('sequence_number')
             ->get(['effective_date', 'debit_amount', 'credit_amount']);
 
-        $remainingDebits = '0.00';
-        $remainingCredits = '0.00';
+        $principalDebits = '0.00';
+        $principalCredits = '0.00';
         foreach ($principalEntries as $entry) {
-            $remainingDebits = (string) BigDecimal::of($remainingDebits)->plus((string) $entry->debit_amount);
-            $remainingCredits = (string) BigDecimal::of($remainingCredits)->plus((string) $entry->credit_amount);
+            $principalDebits = (string) BigDecimal::of($principalDebits)->plus((string) $entry->debit_amount);
+            $principalCredits = (string) BigDecimal::of($principalCredits)->plus((string) $entry->credit_amount);
         }
-        $remainingPrincipal = BigDecimal::of($remainingDebits)->minus($remainingCredits)->toScale(2);
+        $remainingPrincipal = BigDecimal::of($principalDebits)->minus($principalCredits)->toScale(2);
+
+        $postedInterestDebits = (string) LedgerEntry::query()
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
+            ->where('sale_id', $sale->getKey())
+            ->where('component', 'INTEREST')
+            ->where('effective_date', '<', $cutoffExclusive)
+            ->sum('debit_amount');
+        $postedInterestCredits = (string) LedgerEntry::query()
+            ->where('shop_id', $customer->shop_id)
+            ->where('customer_id', $customer->getKey())
+            ->where('sale_id', $sale->getKey())
+            ->where('component', 'INTEREST')
+            ->where('effective_date', '<', $cutoffExclusive)
+            ->sum('credit_amount');
+        $postedLateFeeOutstanding = BigDecimal::of($postedInterestDebits ?: '0.00')
+            ->minus($postedInterestCredits ?: '0.00')
+            ->toScale(2);
+
+        $base = [
+            'sale_id' => (int) $sale->getKey(),
+            'sale_date' => $sale->sale_date->format('Y-m-d'),
+            'sale_amount' => (string) BigDecimal::of((string) $sale->amount)->toScale(2),
+            'remaining_principal' => (string) $remainingPrincipal,
+            'posted_late_fee_outstanding' => (string) $postedLateFeeOutstanding,
+        ];
 
         if ($startDate >= $cutoffExclusive) {
-            return [
-                'sale_id' => (int) $sale->getKey(),
-                'sale_date' => $sale->sale_date->format('Y-m-d'),
-                'sale_amount' => (string) BigDecimal::of((string) $sale->amount)->toScale(2),
-                'remaining_principal' => (string) $remainingPrincipal,
-                'estimated_late_fee' => '0.00',
-                'intervals' => [],
-            ];
+            return [...$base, 'estimated_late_fee' => '0.00', 'intervals' => []];
         }
 
         $boundaries = array_values(array_unique([
@@ -172,6 +196,9 @@ class ReadOnlyCustomerBalancePreviewService
                 'period_start' => $intervalStart,
                 'period_end_exclusive' => $intervalEnd,
                 'chargeable_from' => $result['interval_start_date'],
+                'chargeable_to' => $result['actual_days'] > 0
+                    ? (new DateTimeImmutable($intervalEnd))->modify('-1 day')->format('Y-m-d')
+                    : null,
                 'actual_days' => $result['actual_days'],
                 'grace_days' => $policy['grace_days'],
                 'monthly_rate_percent' => $policy['monthly_rate_percent'],
@@ -185,14 +212,7 @@ class ReadOnlyCustomerBalancePreviewService
             }
         }
 
-        return [
-            'sale_id' => (int) $sale->getKey(),
-            'sale_date' => $sale->sale_date->format('Y-m-d'),
-            'sale_amount' => (string) BigDecimal::of((string) $sale->amount)->toScale(2),
-            'remaining_principal' => (string) $remainingPrincipal,
-            'estimated_late_fee' => (string) $totalEstimate->toScale(2),
-            'intervals' => $intervals,
-        ];
+        return [...$base, 'estimated_late_fee' => (string) $totalEstimate->toScale(2), 'intervals' => $intervals];
     }
 
     /**
