@@ -10,6 +10,10 @@ use App\Models\User;
 use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\SalePostingService;
+use App\Modules\Inventory\Domain\Models\Product;
+use App\Modules\Inventory\Domain\Models\ProductBatch;
+use App\Modules\Inventory\Domain\Models\StockMovement;
+use App\Modules\Inventory\Domain\Services\StockMovementPostingService;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -285,6 +289,90 @@ class DashboardFinancialSummaryTest extends TestCase
             ->assertSee('माल की स्थिति')
             ->assertSee('सभी ग्राहक देखें')
             ->assertSee('पूरा स्टॉक देखें');
+    }
+
+    public function test_dashboard_shows_low_stock_zero_stock_and_expiry_alerts_using_shop_rules(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-27 12:00:00', 'Asia/Kolkata'));
+
+        try {
+            [$shop, $owner] = $this->makeCustomerContext();
+            $shop->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+
+            $unitId = (int) DB::table('units')
+                ->where('shop_id', $shop->getKey())
+                ->where('unit_code', 'kg')
+                ->value('id');
+
+            $lowStockProduct = Product::query()->create([
+                'name' => 'यूरिया कम स्टॉक',
+                'unit_id' => $unitId,
+                'selling_price' => '275.50',
+                'minimum_stock_qty' => 5,
+                'expiry_applicable' => true,
+            ]);
+            $this->receiveDashboardBatch($lowStockProduct, $owner, 'DASH-LOW', '4.000', '2026-12-30', 9101);
+
+            Product::query()->create([
+                'name' => 'खत्म स्टॉक उत्पाद',
+                'unit_id' => $unitId,
+                'selling_price' => '100.00',
+                'minimum_stock_qty' => 2,
+                'expiry_applicable' => false,
+            ]);
+
+            $expiredProduct = Product::query()->create([
+                'name' => 'पुराना बैच उत्पाद',
+                'unit_id' => $unitId,
+                'selling_price' => '150.00',
+                'minimum_stock_qty' => 0,
+                'expiry_applicable' => true,
+            ]);
+            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED', '2.000', '2026-12-26', 9102);
+
+            $response = $this->actingAs($owner)->get(route('dashboard'));
+
+            $response->assertOk()
+                ->assertSee('कम स्टॉक')
+                ->assertSee('स्टॉक खत्म')
+                ->assertSee('Expiry Alert बैच')
+                ->assertSee('यूरिया कम स्टॉक')
+                ->assertSee('खत्म स्टॉक उत्पाद')
+                ->assertSee('पुराना बैच उत्पाद')
+                ->assertSee('expired', false)
+                ->assertSee('1', false)
+                ->assertSee('2', false);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    private function receiveDashboardBatch(Product $product, User $owner, string $code, string $quantity, string $expiryDate, int $sourceId): void
+    {
+        $batch = ProductBatch::query()->create([
+            'product_id' => $product->getKey(),
+            'batch_code' => $code,
+            'identity_key' => $code,
+            'received_at' => now(),
+            'expiry_date' => $expiryDate,
+            'unit_cost' => '10.0000',
+            'created_from_type' => 'purchase',
+            'created_from_id' => $sourceId,
+            'created_from_line_id' => $sourceId,
+            'created_by' => $owner->getKey(),
+        ]);
+
+        app(StockMovementPostingService::class)->post(
+            (int) $product->getKey(),
+            (int) $batch->getKey(),
+            StockMovement::TYPE_PURCHASE_IN,
+            $quantity,
+            now(),
+            'purchase',
+            $sourceId,
+            $sourceId,
+            (int) $owner->getKey(),
+        );
     }
 
     private function createPolicy(Shop $shop, User $owner): void
