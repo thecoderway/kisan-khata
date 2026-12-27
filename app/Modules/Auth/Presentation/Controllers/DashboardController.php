@@ -46,6 +46,18 @@ class DashboardController
             ->where('sale_date', $today)
             ->sum('amount');
 
+        $todayCashSales = Sale::query()
+            ->whereNotNull('posted_at')
+            ->where('sale_date', $today)
+            ->where('sale_payment_choice', Sale::PAYMENT_CHOICE_PAID)
+            ->sum('amount');
+
+        $todayCreditSales = Sale::query()
+            ->whereNotNull('posted_at')
+            ->where('sale_date', $today)
+            ->where('sale_payment_choice', Sale::PAYMENT_CHOICE_UNPAID)
+            ->sum('amount');
+
         $todayReturns = CustomerReturn::query()
             ->where('status', 'POSTED')
             ->whereNotNull('posted_at')
@@ -83,6 +95,8 @@ class DashboardController
                 'monthly_sales' => $monthlySales,
                 'monthly_net_deposits' => (float) $monthlyDeposits - (float) $monthlyReversals,
                 'today_sales' => (float) $todaySales,
+                'today_cash_sales' => (float) $todayCashSales,
+                'today_credit_sales' => (float) $todayCreditSales,
                 'today_returns' => (float) $todayReturns,
                 'today_net_deposits' => (float) $todayDeposits - (float) $todayReversals,
                 'today_cash_refunds' => (float) $todayCashRefunds,
