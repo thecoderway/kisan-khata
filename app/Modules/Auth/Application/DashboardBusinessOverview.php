@@ -5,6 +5,7 @@ namespace App\Modules\Auth\Application;
 use App\Models\Shop;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -15,12 +16,12 @@ class DashboardBusinessOverview
      *
      * @return array{
      *   debtor_count: int,
-     *   top_debtors: \Illuminate\Support\Collection<int, object>,
+     *   top_debtors: Collection<int, object>,
      *   low_stock_count: int,
      *   out_of_stock_count: int,
-     *   low_stock_products: \Illuminate\Support\Collection<int, object>,
+     *   low_stock_products: Collection<int, object>,
      *   expiry_batch_count: int,
-     *   expiry_batches: \Illuminate\Support\Collection<int, object>
+     *   expiry_batches: Collection<int, object>
      * }
      */
     public function forCurrentShop(): array
