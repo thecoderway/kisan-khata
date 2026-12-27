@@ -178,7 +178,7 @@
                     const amounts = makeElement('div', 'row g-2 mt-1');
                     [
                         ['बिक्री रकम', sale.sale_amount],
-                        ['बाकी मूलधन', sale.remaining_principal],
+                        ['बाकी मूलधन*', sale.remaining_principal],
                         ['पहले से बाकी लेट फीस', sale.posted_late_fee_outstanding],
                     ].forEach(([label, value]) => {
                         const column = makeElement('div', 'col-12 col-sm-4');
@@ -191,6 +191,8 @@
                         amounts.append(column);
                     });
                     card.append(amounts);
+                    card.append(makeElement('p', 'text-secondary small mt-2 mb-0',
+                        '* पहले कभी लेट फीस मूलधन में जोड़ी गई हो, तो वह भी बाकी मूलधन में शामिल रहती है।'));
 
                     const details = document.createElement('details');
                     details.className = 'mt-3';
@@ -204,7 +206,7 @@
                         const table = makeElement('table', 'table table-sm table-vcenter');
                         const thead = document.createElement('thead');
                         const header = document.createElement('tr');
-                        ['लेट फीस की अवधि', 'मूलधन', 'मासिक दर', 'छूट', 'दिन', 'अनुमान'].forEach((label) => {
+                        ['लेट फीस की अवधि', 'मूलधन', 'मासिक दर', 'छूट', 'दिन', 'मूलधन में जोड़ी?', 'अनुमान'].forEach((label) => {
                             header.append(makeElement('th', 'text-nowrap', label));
                         });
                         thead.append(header);
@@ -222,6 +224,7 @@
                                 String(Number(interval.monthly_rate_percent)) + '%',
                                 String(interval.grace_days) + ' दिन',
                                 String(interval.actual_days),
+                                interval.capitalization_enabled ? 'हाँ' : 'नहीं',
                                 previewMoney(interval.estimated_late_fee),
                             ].forEach((value) => row.append(makeElement('td', 'text-nowrap', value)));
                             tbody.append(row);
