@@ -6,20 +6,20 @@ use App\Models\CustomerAccount;
 use App\Models\CustomerReturn;
 use App\Models\Payment;
 use App\Models\Sale;
+use App\Modules\Auth\Application\DashboardBusinessOverview;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
 class DashboardController
 {
-    public function __invoke(CurrentShop $currentShop): View
+    public function __invoke(CurrentShop $currentShop, DashboardBusinessOverview $businessOverview): View
     {
         $shop = $currentShop->require();
         $timezone = $shop->timezone ?: config('app.timezone', 'UTC');
         $now = CarbonImmutable::now($timezone);
         $today = $now->toDateString();
         $monthStart = $now->startOfMonth()->toDateString();
-        $monthEnd = $now->endOfMonth()->toDateString();
 
         $monthlySales = Sale::query()
             ->whereNotNull('posted_at')
@@ -142,6 +142,7 @@ class DashboardController
             'shop' => $shop,
             'dashboardDate' => $now->format('d-m-Y'),
             'dashboardMonthStartDate' => $now->startOfMonth()->format('d-m-Y'),
+            'businessOverview' => $businessOverview->forCurrentShop(),
             'dashboardTotals' => [
                 'monthly_sales' => (float) $monthlySales,
                 'monthly_cash_sales' => (float) $monthlyCashSales,
