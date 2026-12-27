@@ -339,7 +339,9 @@ class DashboardFinancialSummaryTest extends TestCase
                 ->assertSee('यूरिया कम स्टॉक')
                 ->assertSee('खत्म स्टॉक उत्पाद')
                 ->assertSee('पुराना बैच उत्पाद')
-                ->assertSee('expired', false)
+                ->assertSee('स्टॉक खत्म उत्पाद')
+                ->assertSee('दोबारा मँगाएँ')
+                ->assertSee('समय निकल गया')
                 ->assertSee('1', false)
                 ->assertSee('2', false);
         } finally {
