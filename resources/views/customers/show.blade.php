@@ -87,12 +87,19 @@
                 <p class="small text-secondary mt-3 mb-0" data-balance-preview-status role="status" aria-live="polite">यह हिसाब देखने से खाते में कोई नई एंट्री नहीं होगी।</p>
                 <div class="mt-3" data-balance-preview-result hidden aria-live="polite">
                     <div class="row g-3">
-                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">बिक्री का बकाया</div><strong class="fs-3" data-preview-principal>—</strong><div class="text-secondary small">पहले जोड़ी गई लेट फीस इसमें शामिल हो सकती है</div></div></div>
+                        <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">खाते का मूलधन बकाया</div><strong class="fs-3" data-preview-principal>—</strong><div class="text-secondary small">पहले मूलधन में जोड़ी गई लेट फीस भी शामिल हो सकती है</div></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">अलग से बाकी लेट फीस</div><strong class="fs-3" data-preview-posted-interest>—</strong></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="border rounded p-3 h-100"><div class="text-secondary small">आज तक की अतिरिक्त लेट फीस</div><strong class="fs-3 text-warning" data-preview-estimated-interest>—</strong><div class="text-secondary small">अभी खाते में दर्ज नहीं है</div></div></div>
                         <div class="col-12 col-sm-6 col-lg-3"><div class="bg-success-lt rounded p-3 h-100"><div class="text-success small fw-semibold">आज तक कुल बाकी</div><strong class="fs-2 text-success" data-preview-total>—</strong></div></div>
                     </div>
                     <p class="text-secondary small mt-3 mb-0"><i class="ti ti-info-circle me-1" aria-hidden="true"></i> अतिरिक्त लेट फीस केवल हिसाब में दिखाई गई है। भुगतान दर्ज होने तक इसे खाते में नहीं जोड़ा जाएगा। <span data-preview-as-of></span></p>
+                    <div class="mt-4" data-preview-sales-breakdown hidden>
+                        <div class="border-top pt-3">
+                            <h3 class="h3 mb-1">बिक्री के अनुसार पूरा हिसाब</h3>
+                            <p class="text-secondary small mb-3">हर बिक्री का बाकी मूलधन, पहले से जुड़ी लेट फीस और नई अनुमानित लेट फीस अलग-अलग देखें। नई लेट फीस खाते में दर्ज नहीं है।</p>
+                            <div data-preview-sales-list class="d-grid gap-3"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -149,6 +156,93 @@
                 style: 'currency', currency: 'INR', minimumFractionDigits: 2,
             }).format(Number(value || 0));
 
+            const renderSalesBreakdown = (sales) => {
+                const wrapper = root.querySelector('[data-preview-sales-breakdown]');
+                const list = root.querySelector('[data-preview-sales-list]');
+                list.replaceChildren();
+
+                if (!sales.length) {
+                    wrapper.hidden = true;
+                    return;
+                }
+
+                sales.forEach((sale) => {
+                    const card = makeElement('div', 'border rounded p-3');
+                    const heading = makeElement('div', 'd-flex flex-column flex-md-row justify-content-between gap-2');
+                    heading.append(
+                        makeElement('div', 'fw-semibold', 'बिक्री दिनांक: ' + formatDate(sale.sale_date)),
+                        makeElement('div', 'fw-semibold', 'नई अनुमानित लेट फीस: ' + previewMoney(sale.estimated_late_fee))
+                    );
+                    card.append(heading);
+
+                    const amounts = makeElement('div', 'row g-2 mt-1');
+                    [
+                        ['बिक्री रकम', sale.sale_amount],
+                        ['बाकी मूलधन*', sale.remaining_principal],
+                        ['पहले से बाकी लेट फीस', sale.posted_late_fee_outstanding],
+                    ].forEach(([label, value]) => {
+                        const column = makeElement('div', 'col-12 col-sm-4');
+                        const amountBox = makeElement('div', 'bg-light rounded p-2 h-100');
+                        amountBox.append(
+                            makeElement('div', 'text-secondary small', label),
+                            makeElement('div', 'fw-semibold', previewMoney(value))
+                        );
+                        column.append(amountBox);
+                        amounts.append(column);
+                    });
+                    card.append(amounts);
+                    card.append(makeElement('p', 'text-secondary small mt-2 mb-0',
+                        '* पहले कभी लेट फीस मूलधन में जोड़ी गई हो, तो वह भी बाकी मूलधन में शामिल रहती है।'));
+
+                    const details = document.createElement('details');
+                    details.className = 'mt-3';
+                    details.append(makeElement('summary', 'text-primary fw-semibold', 'लेट फीस कैसे निकली?'));
+
+                    if (!sale.intervals || sale.intervals.length === 0) {
+                        details.append(makeElement('p', 'small text-secondary mt-2 mb-0',
+                            'इस बिक्री पर आज तक कोई नई लेट फीस अनुमानित नहीं है।'));
+                    } else {
+                        const tableWrap = makeElement('div', 'table-responsive mt-2');
+                        const table = makeElement('table', 'table table-sm table-vcenter');
+                        const thead = document.createElement('thead');
+                        const header = document.createElement('tr');
+                        ['लेट फीस की अवधि', 'मूलधन', 'मासिक दर', 'छूट', 'दिन', 'पूंजीकरण की सेटिंग', 'अनुमान'].forEach((label) => {
+                            header.append(makeElement('th', 'text-nowrap', label));
+                        });
+                        thead.append(header);
+                        table.append(thead);
+
+                        const tbody = document.createElement('tbody');
+                        sale.intervals.forEach((interval) => {
+                            const row = document.createElement('tr');
+                            const range = interval.actual_days > 0
+                                ? formatDate(interval.chargeable_from) + ' से ' + formatDate(interval.chargeable_to)
+                                : 'छूट अवधि / लागू नहीं';
+                            [
+                                range,
+                                previewMoney(interval.principal_basis),
+                                String(Number(interval.monthly_rate_percent)) + '%',
+                                String(interval.grace_days) + ' दिन',
+                                String(interval.actual_days),
+                                interval.capitalization_enabled ? 'चालू' : 'बंद',
+                                previewMoney(interval.estimated_late_fee),
+                            ].forEach((value) => row.append(makeElement('td', 'text-nowrap', value)));
+                            tbody.append(row);
+                        });
+                        table.append(tbody);
+                        tableWrap.append(table);
+                        details.append(tableWrap);
+                        details.append(makeElement('p', 'text-secondary small mb-0',
+                            'गिनती वास्तविक दिनों से होती है। पूंजीकरण की सेटिंग केवल उस अवधि की नीति बताती है; यह अनुमान कोई रकम खाते में नहीं जोड़ता।'));
+                    }
+
+                    card.append(details);
+                    list.append(card);
+                });
+
+                wrapper.hidden = false;
+            };
+
             previewButton?.addEventListener('click', async () => {
                 previewButton.disabled = true;
                 previewButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>हिसाब निकाला जा रहा है…';
@@ -170,6 +264,7 @@
                     root.querySelector('[data-preview-posted-interest]').textContent = previewMoney(data.posted_late_fee_outstanding);
                     root.querySelector('[data-preview-estimated-interest]').textContent = previewMoney(data.unposted_late_fee_estimate);
                     root.querySelector('[data-preview-total]').textContent = previewMoney(data.total_payable_estimate);
+                    renderSalesBreakdown(data.sales_breakdown || []);
                     const [year, month, day] = data.as_of_date.split('-').map(Number);
                     root.querySelector('[data-preview-as-of]').textContent = 'हिसाब की तारीख: ' + new Date(year, month - 1, day).toLocaleDateString('hi-IN');
                     previewResult.hidden = false;
