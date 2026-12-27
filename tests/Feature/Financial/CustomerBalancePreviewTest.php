@@ -138,7 +138,7 @@ class CustomerBalancePreviewTest extends TestCase
             'interest_lots' => DB::table('interest_lots')->where('shop_id', $shopId)->where('customer_id', $customerId)->count(),
             'interest_lot_events' => DB::table('interest_lot_events')->where('shop_id', $shopId)->where('customer_id', $customerId)->count(),
             'customer_accounts' => DB::table('customer_accounts')->where('shop_id', $shopId)->where('customer_id', $customerId)->count(),
-            'financial_audit_logs' => DB::table('financial_audit_logs')->where('shop_id', $shopId)->where('customer_id', $customerId)->count(),
+            'audit_logs' => DB::table('audit_logs')->where('shop_id', $shopId)->count(),
         ];
     }
 }
