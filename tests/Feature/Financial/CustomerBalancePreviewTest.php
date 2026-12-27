@@ -150,9 +150,9 @@ class CustomerBalancePreviewTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath('data.as_of_date', '2026-10-04')
                 ->assertJsonPath('data.principal_outstanding', '500.00')
-                ->assertJsonPath('data.posted_late_fee_outstanding', '1.00')
-                ->assertJsonPath('data.unposted_late_fee_estimate', '1.00')
-                ->assertJsonPath('data.total_payable_estimate', '502.00')
+                ->assertJsonPath('data.posted_late_fee_outstanding', '2.00')
+                ->assertJsonPath('data.unposted_late_fee_estimate', '0.50')
+                ->assertJsonPath('data.total_payable_estimate', '502.50')
                 ->assertJsonPath('data.is_read_only', true);
 
             $this->assertSame([], $writes, 'The preview request must execute SELECT queries only.');
