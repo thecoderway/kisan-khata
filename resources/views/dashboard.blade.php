@@ -100,25 +100,46 @@
                 <small class="dashboard-today-sales-note">नकद बिक्री + उधार बिक्री = आज की कुल बिक्री। बाद में मिली वसूली यहाँ नकद बिक्री में नहीं जुड़ती।</small>
             </article>
 
-            <article class="dashboard-today-card">
-                <span class="dashboard-today-icon dashboard-today-icon--amber"><i class="ti ti-package-export"></i></span>
-                <p>माल वापसी</p>
-                <strong>₹{{ number_format((float) $dashboardTotals['today_returns'], 2) }}</strong>
-                <small>आज ग्राहकों से वापस लिया गया माल</small>
+            <article class="dashboard-today-returns" aria-label="आज की माल वापसी का नकद और खाते में जमा विवरण">
+                <div class="dashboard-today-sales-total">
+                    <span class="dashboard-today-icon dashboard-today-icon--amber"><i class="ti ti-package-export"></i></span>
+                    <div>
+                        <p>आज की कुल माल वापसी</p>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_returns'], 2) }}</strong>
+                    </div>
+                </div>
+
+                <div class="dashboard-today-sales-split">
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--cash">
+                        <span><i class="ti ti-cash"></i> नकद वापस</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_cash_refunds'], 2) }}</strong>
+                        <small>ग्राहक को लौटाई गई नकद रकम</small>
+                    </div>
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--credit">
+                        <span><i class="ti ti-wallet"></i> खाते में जमा</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_credit_adjustments'], 2) }}</strong>
+                        <small>ग्राहक के खाते में समायोजित रकम</small>
+                    </div>
+                </div>
+
+                <div class="dashboard-today-sales-bar" role="img" aria-label="नकद वापसी और खाते में जमा रकम का अनुपात">
+                    @php
+                        $todayReturnsTotal = (float) $dashboardTotals['today_returns'];
+                        $todayCashRefundPercent = $todayReturnsTotal > 0
+                            ? ((float) $dashboardTotals['today_cash_refunds'] / $todayReturnsTotal) * 100
+                            : 0;
+                    @endphp
+                    <span class="dashboard-today-sales-bar-cash" style="width: {{ $todayCashRefundPercent }}%"></span>
+                    <span class="dashboard-today-sales-bar-credit" style="width: {{ 100 - $todayCashRefundPercent }}%"></span>
+                </div>
+                <small class="dashboard-today-sales-note">नकद वापस + खाते में जमा = आज की कुल माल वापसी।</small>
             </article>
 
-            <article class="dashboard-today-card">
+            <article class="dashboard-today-card dashboard-today-card--deposits">
                 <span class="dashboard-today-icon dashboard-today-icon--blue"><i class="ti ti-cash"></i></span>
                 <p>आज मिला पैसा</p>
                 <strong>₹{{ number_format((float) $dashboardTotals['today_net_deposits'], 2) }}</strong>
                 <small>बिक्री के साथ और बाद में मिली जमा, रिवर्स जमा घटाकर</small>
-            </article>
-
-            <article class="dashboard-today-card">
-                <span class="dashboard-today-icon dashboard-today-icon--rose"><i class="ti ti-cash-off"></i></span>
-                <p>ग्राहक को नकद लौटाया</p>
-                <strong>₹{{ number_format((float) $dashboardTotals['today_cash_refunds'], 2) }}</strong>
-                <small>आज की ग्राहक वापसी पर किया गया नकद रिफंड</small>
             </article>
         </div>
         <p class="dashboard-today-note">ये आज के काम का हिसाब है। जमा और रिफंड को जोड़कर हाथ की नकदी न समझें।</p>
