@@ -38,144 +38,6 @@
         <small class="dashboard-balance-summary-note">लेट फीस में केवल पहले से खाते में जोड़ी गई रकम शामिल है।</small>
     </section>
 
-    <section class="dashboard-operations-section" aria-label="दुकान के जरूरी काम">
-        <div class="dashboard-section-heading">
-            <div>
-                <h2>दुकान पर ध्यान दें</h2>
-                <p>बकाया और माल की जरूरी जानकारी</p>
-            </div>
-        </div>
-
-        <div class="dashboard-operations-grid">
-            <article class="dashboard-operations-panel dashboard-operations-panel--dues">
-                <div class="dashboard-operations-panel-heading">
-                    <span class="dashboard-operations-icon"><i class="ti ti-users"></i></span>
-                    <div>
-                        <h3>बकाया वाले ग्राहक</h3>
-                        <p>{{ number_format($businessOverview['debtor_count']) }} ग्राहकों से पैसा लेना बाकी</p>
-                    </div>
-                </div>
-
-                @if ($businessOverview['top_debtors']->isNotEmpty())
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['top_debtors'] as $debtor)
-                            <a class="dashboard-operations-row" href="{{ route('customers.show', $debtor->id) }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $debtor->name_hi ?: $debtor->name_original ?: $debtor->name_en }}</strong>
-                                    <small>{{ $debtor->mobile ?: 'मोबाइल नंबर नहीं' }}</small>
-                                </span>
-                                <span class="dashboard-operations-amount">
-                                    ₹{{ number_format((float) $debtor->total_payable, 2) }}
-                                    <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="dashboard-operations-empty">
-                        <i class="ti ti-circle-check"></i>
-                        <strong>कोई बकाया नहीं</strong>
-                        <span>फिलहाल किसी ग्राहक से पैसा लेना बाकी नहीं है।</span>
-                    </div>
-                @endif
-
-                <a class="dashboard-operations-footer-link" href="{{ route('customers.index', ['status' => 'active']) }}">
-                    सभी ग्राहक देखें <i class="ti ti-arrow-right"></i>
-                </a>
-            </article>
-
-            <article class="dashboard-operations-panel dashboard-operations-panel--stock">
-                <div class="dashboard-operations-panel-heading">
-                    <span class="dashboard-operations-icon dashboard-operations-icon--stock"><i class="ti ti-package"></i></span>
-                    <div>
-                        <h3>माल की स्थिति</h3>
-                        <p>दुकान के स्टॉक पर एक नज़र</p>
-                    </div>
-                </div>
-
-                <div class="dashboard-stock-metrics">
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--warning">
-                        <strong>{{ number_format($businessOverview['low_stock_count']) }}</strong>
-                        <span>कम स्टॉक</span>
-                    </a>
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--danger">
-                        <strong>{{ number_format($businessOverview['out_of_stock_count']) }}</strong>
-                        <span>स्टॉक खत्म</span>
-                    </a>
-                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--expiry">
-                        <strong>{{ number_format($businessOverview['expiry_batch_count']) }}</strong>
-                        <span>Expiry Alert बैच</span>
-                    </a>
-                </div>
-
-                @if ($businessOverview['low_stock_products']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">कम स्टॉक वाले उत्पाद</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['low_stock_products'] as $product)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $product->name }}</strong>
-                                    <small>कम से कम {{ number_format((float) $product->minimum_stock_qty, 3) }} {{ $product->unit_name }}</small>
-                                </span>
-                                <span class="dashboard-operations-amount">
-                                    {{ number_format((float) $product->available_quantity, 3) }} {{ $product->unit_name }}
-                                    <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['out_of_stock_products']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">स्टॉक खत्म उत्पाद</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['out_of_stock_products'] as $product)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $product->name }}</strong>
-                                    <small>स्टॉक उपलब्ध नहीं</small>
-                                </span>
-                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
-                                    दोबारा मँगाएँ <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['expiry_batches']->isNotEmpty())
-                    <div class="dashboard-operations-subheading">जल्द Expire होने वाला माल</div>
-                    <div class="dashboard-operations-list">
-                        @foreach ($businessOverview['expiry_batches'] as $batch)
-                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
-                                <span class="dashboard-operations-row-main">
-                                    <strong>{{ $batch->product_name }}</strong>
-                                    <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
-                                </span>
-                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
-                                    <span>{{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }}</span>
-                                    {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
-                                    <i class="ti ti-chevron-right"></i>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
-                @if ($businessOverview['low_stock_products']->isEmpty() && $businessOverview['out_of_stock_products']->isEmpty() && $businessOverview['expiry_batches']->isEmpty() && $businessOverview['out_of_stock_count'] === 0)
-                    <div class="dashboard-operations-empty">
-                        <i class="ti ti-circle-check"></i>
-                        <strong>स्टॉक ठीक है</strong>
-                        <span>फिलहाल कम स्टॉक या Expiry Alert नहीं है।</span>
-                    </div>
-                @endif
-
-                <a class="dashboard-operations-footer-link" href="{{ route('inventory.stock') }}">
-                    पूरा स्टॉक देखें <i class="ti ti-arrow-right"></i>
-                </a>
-            </article>
-        </div>
-    </section>
 
     <section class="dashboard-today-section" aria-labelledby="dashboard-today-title">
         <div class="dashboard-section-heading">
@@ -412,5 +274,145 @@
         </div>
         <p class="dashboard-today-note">यह महीने का काम है, मुनाफे या हाथ में मौजूद नकदी का हिसाब नहीं।</p>
     </section>
+
+    <section class="dashboard-operations-section" aria-label="दुकान के जरूरी काम">
+        <div class="dashboard-section-heading">
+            <div>
+                <h2>दुकान पर ध्यान दें</h2>
+                <p>बकाया और माल की जरूरी जानकारी</p>
+            </div>
+        </div>
+
+        <div class="dashboard-operations-grid">
+            <article class="dashboard-operations-panel dashboard-operations-panel--dues">
+                <div class="dashboard-operations-panel-heading">
+                    <span class="dashboard-operations-icon"><i class="ti ti-users"></i></span>
+                    <div>
+                        <h3>बकाया वाले ग्राहक</h3>
+                        <p>{{ number_format($businessOverview['debtor_count']) }} ग्राहकों से पैसा लेना बाकी</p>
+                    </div>
+                </div>
+
+                @if ($businessOverview['top_debtors']->isNotEmpty())
+                    <div class="dashboard-operations-list">
+                        @foreach ($businessOverview['top_debtors'] as $debtor)
+                            <a class="dashboard-operations-row" href="{{ route('customers.show', $debtor->id) }}">
+                                <span class="dashboard-operations-row-main">
+                                    <strong>{{ $debtor->name_hi ?: $debtor->name_original ?: $debtor->name_en }}</strong>
+                                    <small>{{ $debtor->mobile ?: 'मोबाइल नंबर नहीं' }}</small>
+                                </span>
+                                <span class="dashboard-operations-amount">
+                                    ₹{{ number_format((float) $debtor->total_payable, 2) }}
+                                    <i class="ti ti-chevron-right"></i>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="dashboard-operations-empty">
+                        <i class="ti ti-circle-check"></i>
+                        <strong>कोई बकाया नहीं</strong>
+                        <span>फिलहाल किसी ग्राहक से पैसा लेना बाकी नहीं है।</span>
+                    </div>
+                @endif
+
+                <a class="dashboard-operations-footer-link" href="{{ route('customers.index', ['status' => 'active']) }}">
+                    सभी ग्राहक देखें <i class="ti ti-arrow-right"></i>
+                </a>
+            </article>
+
+            <article class="dashboard-operations-panel dashboard-operations-panel--stock">
+                <div class="dashboard-operations-panel-heading">
+                    <span class="dashboard-operations-icon dashboard-operations-icon--stock"><i class="ti ti-package"></i></span>
+                    <div>
+                        <h3>माल की स्थिति</h3>
+                        <p>दुकान के स्टॉक पर एक नज़र</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-stock-metrics">
+                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--warning">
+                        <strong>{{ number_format($businessOverview['low_stock_count']) }}</strong>
+                        <span>कम स्टॉक</span>
+                    </a>
+                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--danger">
+                        <strong>{{ number_format($businessOverview['out_of_stock_count']) }}</strong>
+                        <span>स्टॉक खत्म</span>
+                    </a>
+                    <a href="{{ route('inventory.stock') }}" class="dashboard-stock-metric dashboard-stock-metric--expiry">
+                        <strong>{{ number_format($businessOverview['expiry_batch_count']) }}</strong>
+                        <span>Expiry Alert बैच</span>
+                    </a>
+                </div>
+
+                @if ($businessOverview['low_stock_products']->isNotEmpty())
+                    <div class="dashboard-operations-subheading">कम स्टॉक वाले उत्पाद</div>
+                    <div class="dashboard-operations-list">
+                        @foreach ($businessOverview['low_stock_products'] as $product)
+                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                <span class="dashboard-operations-row-main">
+                                    <strong>{{ $product->name }}</strong>
+                                    <small>कम से कम {{ number_format((float) $product->minimum_stock_qty, 3) }} {{ $product->unit_name }}</small>
+                                </span>
+                                <span class="dashboard-operations-amount">
+                                    {{ number_format((float) $product->available_quantity, 3) }} {{ $product->unit_name }}
+                                    <i class="ti ti-chevron-right"></i>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($businessOverview['out_of_stock_products']->isNotEmpty())
+                    <div class="dashboard-operations-subheading">स्टॉक खत्म उत्पाद</div>
+                    <div class="dashboard-operations-list">
+                        @foreach ($businessOverview['out_of_stock_products'] as $product)
+                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                <span class="dashboard-operations-row-main">
+                                    <strong>{{ $product->name }}</strong>
+                                    <small>स्टॉक उपलब्ध नहीं</small>
+                                </span>
+                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
+                                    दोबारा मँगाएँ <i class="ti ti-chevron-right"></i>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($businessOverview['expiry_batches']->isNotEmpty())
+                    <div class="dashboard-operations-subheading">जल्द Expire होने वाला माल</div>
+                    <div class="dashboard-operations-list">
+                        @foreach ($businessOverview['expiry_batches'] as $batch)
+                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                <span class="dashboard-operations-row-main">
+                                    <strong>{{ $batch->product_name }}</strong>
+                                    <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
+                                </span>
+                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
+                                    <span>{{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }}</span>
+                                    {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
+                                    <i class="ti ti-chevron-right"></i>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($businessOverview['low_stock_products']->isEmpty() && $businessOverview['out_of_stock_products']->isEmpty() && $businessOverview['expiry_batches']->isEmpty() && $businessOverview['out_of_stock_count'] === 0)
+                    <div class="dashboard-operations-empty">
+                        <i class="ti ti-circle-check"></i>
+                        <strong>स्टॉक ठीक है</strong>
+                        <span>फिलहाल कम स्टॉक या Expiry Alert नहीं है।</span>
+                    </div>
+                @endif
+
+                <a class="dashboard-operations-footer-link" href="{{ route('inventory.stock') }}">
+                    पूरा स्टॉक देखें <i class="ti ti-arrow-right"></i>
+                </a>
+            </article>
+        </div>
+    </section>
+
 
 @endsection
