@@ -114,7 +114,7 @@ class DashboardBusinessOverview
             ->selectRaw($stockExpression.' AS available_quantity')
             ->orderByRaw($stockExpression.' ASC')
             ->orderBy('products.name')
-            ->limit(5)
+            ->limit(50)
             ->get();
 
         $outOfStockProducts = (clone $products)
@@ -127,7 +127,7 @@ class DashboardBusinessOverview
             ])
             ->selectRaw($stockExpression.' AS available_quantity')
             ->orderBy('products.name')
-            ->limit(5)
+            ->limit(50)
             ->get();
 
         $expiryQuery = DB::table('product_batches')
@@ -171,7 +171,7 @@ class DashboardBusinessOverview
             ->selectRaw('CASE WHEN product_batches.expiry_date < ? THEN ? ELSE ? END AS expiry_status', [$today, 'expired', 'expiring_soon'])
             ->orderBy('product_batches.expiry_date')
             ->orderBy('products.name')
-            ->limit(5)
+            ->limit(50)
             ->get();
 
         return [

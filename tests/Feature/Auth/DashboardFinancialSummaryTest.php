@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
+use App\Modules\Auth\Application\DashboardBusinessOverview;
 use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\SalePostingService;
@@ -314,6 +315,17 @@ class DashboardFinancialSummaryTest extends TestCase
             ]);
             $this->receiveDashboardBatch($lowStockProduct, $owner, 'DASH-LOW', '4.000', '2026-12-30', 9101);
 
+            foreach ([2 => '3.000', 3 => '4.000', 4 => '5.000'] as $number => $quantity) {
+                $product = Product::query()->create([
+                    'name' => 'Low Stock '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '100.00',
+                    'minimum_stock_qty' => 5,
+                    'expiry_applicable' => false,
+                ]);
+                $this->receiveDashboardBatch($product, $owner, 'DASH-LOW-'.$number, $quantity, '2027-06-30', 9200 + $number);
+            }
+
             Product::query()->create([
                 'name' => 'खत्म स्टॉक उत्पाद',
                 'unit_id' => $unitId,
@@ -321,6 +333,16 @@ class DashboardFinancialSummaryTest extends TestCase
                 'minimum_stock_qty' => 2,
                 'expiry_applicable' => false,
             ]);
+
+            foreach ([2, 3, 4] as $number) {
+                Product::query()->create([
+                    'name' => 'Out of Stock '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '100.00',
+                    'minimum_stock_qty' => 2,
+                    'expiry_applicable' => false,
+                ]);
+            }
 
             $expiredProduct = Product::query()->create([
                 'name' => 'पुराना बैच उत्पाद',
@@ -331,23 +353,78 @@ class DashboardFinancialSummaryTest extends TestCase
             ]);
             $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED', '2.000', '2026-12-26', 9102);
 
+            foreach ([2, 3, 4] as $number) {
+                $product = Product::query()->create([
+                    'name' => 'Expired Batch Product '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '150.00',
+                    'minimum_stock_qty' => 0,
+                    'expiry_applicable' => true,
+                ]);
+                $this->receiveDashboardBatch($product, $owner, 'DASH-EXPIRED-'.$number, '1.000', '2026-12-'.(27 - $number), 9300 + $number);
+            }
+
             $response = $this->actingAs($owner)->get(route('dashboard'));
 
             $response->assertOk()
                 ->assertSee('कम स्टॉक')
                 ->assertSee('स्टॉक खत्म')
-                ->assertSee('Expiry Alert बैच')
+                ->assertSee('Expiry Alert')
                 ->assertSee('यूरिया कम स्टॉक')
                 ->assertSee('खत्म स्टॉक उत्पाद')
                 ->assertSee('पुराना बैच उत्पाद')
-                ->assertSee('स्टॉक खत्म उत्पाद')
-                ->assertSee('दोबारा मँगाएँ')
                 ->assertSee('समय निकल गया')
+                ->assertSee('और 1 उत्पाद देखें')
+                ->assertSee('Low Stock 2')
+                ->assertSee('Out of Stock 2')
                 ->assertSee('1', false)
                 ->assertSee('2', false);
         } finally {
             CarbonImmutable::setTestNow();
         }
+    }
+
+    public function test_dashboard_expands_expiry_alert_batches_after_the_first_three(): void
+    {
+        [$shop, $owner] = $this->makeCustomerContext();
+        $shop->forceFill(['timezone' => 'Asia/Kolkata'])->save();
+
+        $expiryBatches = collect();
+
+        foreach ([1, 2, 3, 4] as $number) {
+            $expiryBatches->push((object) [
+                'product_id' => $number,
+                'product_name' => 'Expiry Product '.$number,
+                'unit_name' => 'kg',
+                'batch_code' => 'EXP-'.$number,
+                'expiry_date' => '2026-12-'.(20 + $number),
+                'remaining_qty' => '2.000',
+                'expiry_status' => 'expired',
+            ]);
+        }
+
+        $overview = [
+            'debtor_count' => 0,
+            'top_debtors' => collect(),
+            'low_stock_count' => 0,
+            'out_of_stock_count' => 0,
+            'low_stock_products' => collect(),
+            'out_of_stock_products' => collect(),
+            'expiry_batch_count' => 4,
+            'expiry_batches' => $expiryBatches,
+        ];
+
+        $businessOverview = \Mockery::mock(DashboardBusinessOverview::class);
+        $businessOverview->shouldReceive('forCurrentShop')->once()->andReturn($overview);
+        $this->app->instance(DashboardBusinessOverview::class, $businessOverview);
+
+        $response = $this->actingAs($owner)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Expiry Product 1')
+            ->assertSee('Expiry Product 3')
+            ->assertSee('और 1 बैच देखें')
+            ->assertSee('Expiry Product 4');
     }
 
     private function receiveDashboardBatch(Product $product, User $owner, string $code, string $quantity, string $expiryDate, int $sourceId): void
