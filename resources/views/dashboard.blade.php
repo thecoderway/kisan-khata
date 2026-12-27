@@ -27,7 +27,7 @@
                     <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
                 </div>
                 <div>
-                    <span>जोड़ी गई लेट फीस</span>
+                    <span>जोड़ी गई लेट फीस बाकी</span>
                     <strong>₹{{ number_format((float) $dashboardTotals['outstanding_late_fee'], 2) }}</strong>
                 </div>
             </div>
