@@ -4,61 +4,58 @@
 @section('page-title', 'डैशबोर्ड')
 
 @section('content')
-    <div class="page-heading">
+    <div class="page-heading dashboard-page-heading">
         <div>
-            <span class="eyebrow">YOUR WORKSPACE</span>
+            <span class="eyebrow">आपकी दुकान का हिसाब</span>
             <h1>नमस्ते, {{ auth()->user()->name }} जी!</h1>
-            <p>आपकी दुकान का वित्तीय सारांश।</p>
+            <p>ग्राहकों से मिलने वाली बाकी रकम और इस महीने का हिसाब।</p>
         </div>
-        <span class="status-pill"><i class="ti ti-circle-check"></i> खाता सक्रिय</span>
     </div>
 
-    <section class="dashboard-financial-grid" aria-label="दुकान का वित्तीय सारांश">
-        <article class="dashboard-financial-card">
-            <div class="dashboard-financial-card-top">
-                <span class="dashboard-financial-icon"><i class="ti ti-receipt"></i></span>
-                <span class="dashboard-financial-period">इस महीने</span>
+    <section class="dashboard-balance-summary" aria-label="ग्राहकों से कुल बाकी">
+        <div class="dashboard-balance-summary__top">
+            <div>
+                <p>ग्राहकों से कुल बाकी</p>
+                <small>सभी ग्राहकों से अभी कुल कितना लेना है</small>
             </div>
-            <p>इस महीने की बिक्री</p>
-            <strong>₹{{ number_format((float) $dashboardTotals['monthly_sales'], 2) }}</strong>
-        </article>
+            <strong>₹{{ number_format((float) $dashboardTotals['total_outstanding'], 2) }}</strong>
+        </div>
 
-        <article class="dashboard-financial-card">
-            <div class="dashboard-financial-card-top">
-                <span class="dashboard-financial-icon"><i class="ti ti-cash"></i></span>
-                <span class="dashboard-financial-period">इस महीने</span>
+        <div class="dashboard-balance-breakdown">
+            <div>
+                <span>मूलधन बाकी</span>
+                <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
             </div>
-            <p>इस महीने कुल जमा</p>
-            <strong>₹{{ number_format((float) $dashboardTotals['monthly_net_deposits'], 2) }}</strong>
-            <small>रिवर्स जमा घटाने के बाद</small>
-        </article>
-
-        <article class="dashboard-financial-card">
-            <div class="dashboard-financial-card-top">
-                <span class="dashboard-financial-icon"><i class="ti ti-wallet"></i></span>
-                <span class="dashboard-financial-period">वर्तमान बाकी</span>
+            <div>
+                <span>जोड़ी गई लेट फीस बाकी</span>
+                <strong>₹{{ number_format((float) $dashboardTotals['outstanding_late_fee'], 2) }}</strong>
             </div>
-            <p>मूलधन में कुल बाकी</p>
-            <strong>₹{{ number_format((float) $dashboardTotals['outstanding_principal'], 2) }}</strong>
-            <small>बिक्री की बाकी उधारी + मूलधन में समायोजित बाकी लेट फीस</small>
-        </article>
-
-        <article class="dashboard-financial-card">
-            <div class="dashboard-financial-card-top">
-                <span class="dashboard-financial-icon"><i class="ti ti-percentage"></i></span>
-                <span class="dashboard-financial-period">वर्तमान बाकी</span>
-            </div>
-            <p>लेट फीस बाकी</p>
-            <strong>₹{{ number_format((float) $dashboardTotals['outstanding_late_fee'], 2) }}</strong>
-            <small>सभी ग्राहकों की कुल लेट फीस</small>
-        </article>
+        </div>
+        <p class="dashboard-balance-note">लेट फीस में वही रकम शामिल है जो ग्राहकों के खाते में पहले से जोड़ी जा चुकी है। आगे की अनुमानित लेट फीस इसमें शामिल नहीं है।</p>
     </section>
 
-    <section class="welcome-panel">
-        <div class="welcome-icon"><i class="ti ti-building-store"></i></div>
-        <div>
-            <h2>{{ $shop->name }}</h2>
-            <p>आपकी भूमिका: <strong>{{ ucfirst(auth()->user()->role) }}</strong></p>
+    <section class="dashboard-period-section" aria-labelledby="dashboard-period-title">
+        <h2 id="dashboard-period-title">इस महीने का हिसाब</h2>
+        <div class="dashboard-period-grid">
+            <article class="dashboard-financial-card">
+                <div class="dashboard-financial-card-top">
+                    <span class="dashboard-financial-icon"><i class="ti ti-receipt"></i></span>
+                    <span class="dashboard-financial-period">इस महीने</span>
+                </div>
+                <p>इस महीने बिक्री</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['monthly_sales'], 2) }}</strong>
+                <small>बिक्री की कुल रकम; यह मुनाफा नहीं है।</small>
+            </article>
+
+            <article class="dashboard-financial-card">
+                <div class="dashboard-financial-card-top">
+                    <span class="dashboard-financial-icon"><i class="ti ti-cash"></i></span>
+                    <span class="dashboard-financial-period">इस महीने</span>
+                </div>
+                <p>इस महीने मिला पैसा</p>
+                <strong>₹{{ number_format((float) $dashboardTotals['monthly_net_deposits'], 2) }}</strong>
+                <small>बिक्री के समय और बाद में मिली जमा, रिवर्स जमा घटाकर। यह हाथ में बची नकदी नहीं है।</small>
+            </article>
         </div>
     </section>
 @endsection
