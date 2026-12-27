@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\Auth\Presentation\Controllers;
+namespace App\\Modules\\Auth\\Presentation\\Controllers;
 
-use App\Models\CustomerAccount;
-use App\Models\Payment;
-use App\Models\Sale;
-use App\Tenancy\CurrentShop;
-use Carbon\CarbonImmutable;
-use Illuminate\View\View;
+use App\\Models\\CustomerAccount;
+use App\\Models\\Payment;
+use App\\Models\\Sale;
+use App\\Tenancy\\CurrentShop;
+use Carbon\\CarbonImmutable;
+use Illuminate\\View\\View;
 
 class DashboardController
 {
@@ -23,8 +23,11 @@ class DashboardController
             ->whereBetween('sale_date', [$monthStart, $monthEnd])
             ->sum('amount');
 
-        $monthlyNormalDeposits = Payment::query()
-            ->where('payment_type', Payment::TYPE_NORMAL)
+        $monthlyDeposits = Payment::query()
+            ->whereIn('payment_type', [
+                Payment::TYPE_NORMAL,
+                Payment::TYPE_SALE_DAY_AUTO,
+            ])
             ->whereNotNull('posted_at')
             ->whereBetween('payment_date', [$monthStart, $monthEnd])
             ->sum('amount');
@@ -39,7 +42,7 @@ class DashboardController
             'shop' => $currentShop->require(),
             'dashboardTotals' => [
                 'monthly_sales' => $monthlySales,
-                'monthly_net_deposits' => (float) $monthlyNormalDeposits - (float) $monthlyReversals,
+                'monthly_net_deposits' => (float) $monthlyDeposits - (float) $monthlyReversals,
                 'outstanding_principal' => CustomerAccount::query()->sum('principal_balance'),
                 'outstanding_late_fee' => CustomerAccount::query()->sum('interest_balance'),
             ],
