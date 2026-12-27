@@ -3450,3 +3450,116 @@ body.kk-confirmation-open { overflow:hidden; }
     .dashboard-today-card { min-height:0; }
     .dashboard-today-card small { margin-top:0; }
 }
+
+
+/* Daily sales breakdown: total first, then cash vs. credit in an unmistakable split. */
+.dashboard-today-sales {
+    display:grid;
+    grid-template-columns:minmax(190px,.8fr) minmax(0,1.7fr);
+    gap:16px 24px;
+    align-items:center;
+    margin-bottom:14px;
+    padding:19px 20px;
+    border:1px solid #dce8e0;
+    border-radius:12px;
+    background:linear-gradient(115deg,#f8fcf9 0%,#fff 72%);
+}
+.dashboard-today-sales-total {
+    display:flex;
+    align-items:center;
+    gap:13px;
+    min-width:0;
+}
+.dashboard-today-sales-total .dashboard-today-icon {
+    flex:0 0 42px;
+    width:42px;
+    height:42px;
+    margin:0;
+    font-size:21px;
+}
+.dashboard-today-sales-total p {
+    margin:0 0 3px;
+    color:#475569;
+    font-size:12px;
+    font-weight:700;
+}
+.dashboard-today-sales-total strong {
+    display:block;
+    color:#172033;
+    font-size:clamp(23px,2.2vw,30px);
+    font-weight:850;
+    line-height:1.2;
+    font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+}
+.dashboard-today-sales-split {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+}
+.dashboard-today-sales-type {
+    display:grid;
+    gap:4px;
+    min-width:0;
+    padding:12px 14px;
+    border:1px solid #e6edf0;
+    border-radius:10px;
+    background:#fff;
+}
+.dashboard-today-sales-type > span {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    font-weight:800;
+}
+.dashboard-today-sales-type > span i { font-size:16px; }
+.dashboard-today-sales-type > strong {
+    color:#172033;
+    font-size:clamp(19px,1.8vw,24px);
+    font-weight:850;
+    line-height:1.2;
+    font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+}
+.dashboard-today-sales-type > small {
+    color:#64748b;
+    font-size:10px;
+    line-height:1.4;
+}
+.dashboard-today-sales-type--cash { border-color:#ccebd5; }
+.dashboard-today-sales-type--cash > span { color:#166534; }
+.dashboard-today-sales-type--credit { border-color:#f4dfb5; }
+.dashboard-today-sales-type--credit > span { color:#a16207; }
+.dashboard-today-sales-bar {
+    display:flex;
+    grid-column:1 / -1;
+    overflow:hidden;
+    height:8px;
+    border-radius:99px;
+    background:#f3e8c8;
+}
+.dashboard-today-sales-bar-cash { background:#16a34a; }
+.dashboard-today-sales-bar-credit { background:#d97706; }
+.dashboard-today-sales-note {
+    grid-column:1 / -1;
+    margin-top:-9px;
+    color:#64748b;
+    font-size:10px;
+    line-height:1.5;
+}
+@media(max-width:767px) {
+    .dashboard-today-sales {
+        grid-template-columns:minmax(0,1fr);
+        gap:13px;
+        padding:15px;
+    }
+    .dashboard-today-sales-total strong { font-size:25px; }
+    .dashboard-today-sales-split { gap:8px; }
+    .dashboard-today-sales-type { padding:11px 10px; }
+    .dashboard-today-sales-type > strong { font-size:19px; }
+}
+@media(max-width:380px) {
+    .dashboard-today-sales-split { grid-template-columns:minmax(0,1fr); }
+    .dashboard-today-sales-type { padding:12px; }
+}
