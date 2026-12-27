@@ -124,6 +124,23 @@
                     </div>
                 @endif
 
+                @if ($businessOverview['out_of_stock_products']->isNotEmpty())
+                    <div class="dashboard-operations-subheading">स्टॉक खत्म उत्पाद</div>
+                    <div class="dashboard-operations-list">
+                        @foreach ($businessOverview['out_of_stock_products'] as $product)
+                            <a class="dashboard-operations-row" href="{{ route('inventory.stock') }}">
+                                <span class="dashboard-operations-row-main">
+                                    <strong>{{ $product->name }}</strong>
+                                    <small>स्टॉक उपलब्ध नहीं</small>
+                                </span>
+                                <span class="dashboard-operations-amount dashboard-operations-amount--expiry">
+                                    दोबारा मँगाएँ <i class="ti ti-chevron-right"></i>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+
                 @if ($businessOverview['expiry_batches']->isNotEmpty())
                     <div class="dashboard-operations-subheading">जल्द Expire होने वाला माल</div>
                     <div class="dashboard-operations-list">
@@ -143,7 +160,7 @@
                     </div>
                 @endif
 
-                @if ($businessOverview['low_stock_products']->isEmpty() && $businessOverview['expiry_batches']->isEmpty() && $businessOverview['out_of_stock_count'] === 0)
+                @if ($businessOverview['low_stock_products']->isEmpty() && $businessOverview['out_of_stock_products']->isEmpty() && $businessOverview['expiry_batches']->isEmpty() && $businessOverview['out_of_stock_count'] === 0)
                     <div class="dashboard-operations-empty">
                         <i class="ti ti-circle-check"></i>
                         <strong>स्टॉक ठीक है</strong>
