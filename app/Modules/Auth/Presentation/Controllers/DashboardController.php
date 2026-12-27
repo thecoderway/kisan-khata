@@ -43,13 +43,13 @@ class DashboardController
 
         $todaySales = Sale::query()
             ->whereNotNull('posted_at')
-            ->whereDate('sale_date', $today)
+            ->where('sale_date', $today)
             ->sum('amount');
 
         $todayReturns = CustomerReturn::query()
             ->where('status', 'POSTED')
             ->whereNotNull('posted_at')
-            ->whereDate('return_date', $today)
+            ->where('return_date', $today)
             ->sum('return_amount');
 
         $todayCashRefunds = CustomerReturn::query()
@@ -64,7 +64,7 @@ class DashboardController
                 Payment::TYPE_SALE_DAY_AUTO,
             ])
             ->whereNotNull('posted_at')
-            ->whereDate('payment_date', $today)
+            ->where('payment_date', $today)
             ->sum('amount');
 
         $todayReversals = Payment::query()
