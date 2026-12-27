@@ -239,7 +239,7 @@ class PaymentPostingService
                     }
                 }
 
-                $this->projections->rebuildLocked($account, $customer, $paymentDateString, (int) $paymentTransaction->getKey(), $paymentDateString);
+                $this->projections->rebuildLocked($account, $customer, $paymentDateString, (int) $paymentTransaction->getKey(), $paymentCutoffExclusive);
 
                 $this->audit->recordTransaction(
                     $actor,
