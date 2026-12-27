@@ -249,6 +249,10 @@ class InterestCalculationService
         $boundaries = array_values(array_unique($boundaries));
         sort($boundaries, SORT_STRING);
 
+        // Capitalization is a trigger-level operation. Policy/principal boundaries
+        // only segment accrual; they must never increase principal mid-calculation.
+        $capitalizationLots = [];
+
         for ($index = 0; $index < count($boundaries) - 1; $index++) {
             $intervalStart = $boundaries[$index];
             $intervalEnd = $boundaries[$index + 1];
@@ -322,33 +326,8 @@ class InterestCalculationService
                 'sequence_number' => $sequence,
             ]);
 
-            if ($policy['capitalization_enabled']) {
-                $sequence++;
-                LedgerEntry::query()->create([
-                    'customer_id' => $customer->getKey(),
-                    'financial_transaction_id' => $transaction->getKey(),
-                    'sale_id' => $sale->getKey(),
-                    'payment_id' => null,
-                    'component' => 'INTEREST',
-                    'entry_kind' => 'CAPITALIZATION',
-                    'debit_amount' => '0.00',
-                    'credit_amount' => (string) $amount->toScale(2),
-                    'effective_date' => $intervalEnd,
-                    'sequence_number' => $sequence,
-                ]);
-                $sequence++;
-                LedgerEntry::query()->create([
-                    'customer_id' => $customer->getKey(),
-                    'financial_transaction_id' => $transaction->getKey(),
-                    'sale_id' => $sale->getKey(),
-                    'payment_id' => null,
-                    'component' => 'PRINCIPAL',
-                    'entry_kind' => 'CAPITALIZATION',
-                    'debit_amount' => (string) $amount->toScale(2),
-                    'credit_amount' => '0.00',
-                    'effective_date' => $intervalEnd,
-                    'sequence_number' => $sequence,
-                ]);
+            $shouldCapitalize = (bool) $policy['capitalization_enabled'];
+            if ($shouldCapitalize) {
                 $principalIncrease = $principalIncrease->plus($amount);
             } else {
                 $interestIncrease = $interestIncrease->plus($amount);
@@ -357,25 +336,34 @@ class InterestCalculationService
             $itemAttributes['ledger_entry_id'] = $interestEntry->getKey();
             $item = InterestCalculationItem::query()->create($itemAttributes);
 
-            $lotType = $policy['capitalization_enabled'] ? 'CAPITALIZED_INTEREST' : 'NON_CAPITALIZED_INTEREST';
             $lot = InterestLot::query()->create([
                 'customer_id' => $customer->getKey(),
                 'sale_id' => $sale->getKey(),
                 'calculation_item_id' => $item->getKey(),
-                'lot_type' => $lotType,
-                'lot_date' => $intervalEnd,
+                'lot_type' => $shouldCapitalize ? 'CAPITALIZED_INTEREST' : 'NON_CAPITALIZED_INTEREST',
+                // A capitalized lot becomes allocatable only on the payment or
+                // annual-settlement date that triggered this calculation.
+                'lot_date' => $shouldCapitalize ? $cutoffDate : $intervalEnd,
                 'original_amount' => (string) $amount->toScale(2),
             ]);
 
-            InterestLotEvent::query()->create([
-                'customer_id' => $customer->getKey(),
-                'interest_lot_id' => $lot->getKey(),
-                'event_type' => $policy['capitalization_enabled'] ? 'CAPITALIZED' : 'POSTED',
-                'event_date' => $intervalEnd,
-                'amount' => (string) $amount->toScale(2),
-                'financial_transaction_id' => $transaction->getKey(),
-                'event_key_hash' => hash('sha256', $itemHash.'|lot-event'),
-            ]);
+            if ($shouldCapitalize) {
+                $capitalizationLots[] = [
+                    'lot_id' => (int) $lot->getKey(),
+                    'amount' => (string) $amount->toScale(2),
+                    'item_hash' => $itemHash,
+                ];
+            } else {
+                InterestLotEvent::query()->create([
+                    'customer_id' => $customer->getKey(),
+                    'interest_lot_id' => $lot->getKey(),
+                    'event_type' => 'POSTED',
+                    'event_date' => $intervalEnd,
+                    'amount' => (string) $amount->toScale(2),
+                    'financial_transaction_id' => $transaction->getKey(),
+                    'event_key_hash' => hash('sha256', $itemHash.'|lot-event'),
+                ]);
+            }
 
             if ($settlement !== null) {
                 InterestSettlementItem::query()->create([
@@ -388,6 +376,50 @@ class InterestCalculationService
                     'ledger_entry_id' => $interestEntry->getKey(),
                 ]);
             }
+        }
+
+        // Apply interest accrued under capitalization-enabled policy segments
+        // together at this run's real trigger date, never at an intermediate boundary.
+        foreach ($capitalizationLots as $capitalizationLot) {
+            $amount = BigDecimal::of($capitalizationLot['amount']);
+
+            $sequence++;
+            LedgerEntry::query()->create([
+                'customer_id' => $customer->getKey(),
+                'financial_transaction_id' => $transaction->getKey(),
+                'sale_id' => $sale->getKey(),
+                'payment_id' => null,
+                'component' => 'INTEREST',
+                'entry_kind' => 'CAPITALIZATION',
+                'debit_amount' => '0.00',
+                'credit_amount' => (string) $amount->toScale(2),
+                'effective_date' => $cutoffDate,
+                'sequence_number' => $sequence,
+            ]);
+
+            $sequence++;
+            LedgerEntry::query()->create([
+                'customer_id' => $customer->getKey(),
+                'financial_transaction_id' => $transaction->getKey(),
+                'sale_id' => $sale->getKey(),
+                'payment_id' => null,
+                'component' => 'PRINCIPAL',
+                'entry_kind' => 'CAPITALIZATION',
+                'debit_amount' => (string) $amount->toScale(2),
+                'credit_amount' => '0.00',
+                'effective_date' => $cutoffDate,
+                'sequence_number' => $sequence,
+            ]);
+
+            InterestLotEvent::query()->create([
+                'customer_id' => $customer->getKey(),
+                'interest_lot_id' => $capitalizationLot['lot_id'],
+                'event_type' => 'CAPITALIZED',
+                'event_date' => $cutoffDate,
+                'amount' => (string) $amount->toScale(2),
+                'financial_transaction_id' => $transaction->getKey(),
+                'event_key_hash' => hash('sha256', $capitalizationLot['item_hash'].'|lot-event'),
+            ]);
         }
     }
 
