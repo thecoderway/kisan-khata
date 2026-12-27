@@ -126,6 +126,7 @@ class DashboardBusinessOverview
             })
             ->where('product_batches.shop_id', $shopId)
             ->where('products.is_active', true)
+            ->where('products.expiry_applicable', true)
             ->whereNotNull('product_batches.expiry_date')
             ->where('product_batches.remaining_qty', '>', 0);
 
