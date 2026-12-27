@@ -432,7 +432,7 @@
                                             <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
                                         </span>
                                         <span class="dashboard-stock-alert-value {{ $batch->expiry_status === 'expired' ? 'dashboard-stock-alert-value--danger' : 'dashboard-stock-alert-value--warning' }}">
-                                            {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \\Carbon\\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
+                                            {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
                                         </span>
                                     </a>
                                 @endforeach
@@ -448,7 +448,7 @@
                                                     <small>{{ $batch->batch_code ?: 'बैच नंबर नहीं' }} · {{ number_format((float) $batch->remaining_qty, 3) }} {{ $batch->unit_name }}</small>
                                                 </span>
                                                 <span class="dashboard-stock-alert-value {{ $batch->expiry_status === 'expired' ? 'dashboard-stock-alert-value--danger' : 'dashboard-stock-alert-value--warning' }}">
-                                                    {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \\Carbon\\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
+                                                    {{ $batch->expiry_status === 'expired' ? 'समय निकल गया' : 'जल्द समाप्त' }} · {{ \Carbon\CarbonImmutable::parse($batch->expiry_date)->format('d-m-Y') }}
                                                 </span>
                                             </a>
                                         @endforeach
