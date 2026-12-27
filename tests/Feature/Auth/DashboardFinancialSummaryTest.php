@@ -351,9 +351,17 @@ class DashboardFinancialSummaryTest extends TestCase
                 'expiry_applicable' => true,
             ]);
             $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED', '2.000', '2026-12-26', 9102);
-            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-2', '1.000', '2026-12-25', 9302);
-            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-3', '1.000', '2026-12-24', 9303);
-            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-4', '1.000', '2026-12-23', 9304);
+
+            foreach ([2, 3, 4] as $number) {
+                $product = Product::query()->create([
+                    'name' => 'Expired Batch Product '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '150.00',
+                    'minimum_stock_qty' => 0,
+                    'expiry_applicable' => true,
+                ]);
+                $this->receiveDashboardBatch($product, $owner, 'DASH-EXPIRED-'.$number, '1.000', '2026-12-'.(27 - $number), 9300 + $number);
+            }
 
             $response = $this->actingAs($owner)->get(route('dashboard'));
 
