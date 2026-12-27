@@ -74,11 +74,6 @@ class ReadOnlyCustomerBalancePreviewService
     /**
      * Builds a read-only, sale-by-sale explanation of the unposted estimate.
      *
-     * @return array{sale_id:int,sale_date:string,sale_amount:string,remaining_principal:string,estimated_late_fee:string,intervals:array<int,array<string,mixed>>}
-     */
-    /**
-     * Builds a read-only, sale-by-sale explanation of the unposted estimate.
-     *
      * @return array{sale_id:int,sale_date:string,sale_amount:string,remaining_principal:string,posted_late_fee_outstanding:string,estimated_late_fee:string,intervals:array<int,array<string,mixed>>}
      */
     private function estimateSaleLateFee(Customer $customer, Sale $sale, string $cutoffExclusive): array
