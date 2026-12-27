@@ -3563,3 +3563,18 @@ body.kk-confirmation-open { overflow:hidden; }
     .dashboard-today-sales-split { grid-template-columns:minmax(0,1fr); }
     .dashboard-today-sales-type { padding:12px; }
 }
+
+
+/* Keep the wider cash/credit sales summary in its own desktop grid space. */
+.dashboard-today-sales {
+    grid-column:span 2;
+    min-width:0;
+    width:100%;
+    box-sizing:border-box;
+    margin-bottom:0;
+}
+@media(max-width:767px) {
+    .dashboard-today-sales {
+        grid-column:1 / -1;
+    }
+}

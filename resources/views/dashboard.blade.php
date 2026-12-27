@@ -65,40 +65,40 @@
         </div>
 
         <div class="dashboard-today-grid">
-        <article class="dashboard-today-sales" aria-label="आज की बिक्री का नकद और उधार विवरण">
-            <div class="dashboard-today-sales-total">
-                <span class="dashboard-today-icon"><i class="ti ti-shopping-cart"></i></span>
-                <div>
-                    <p>आज की कुल बिक्री</p>
-                    <strong>₹{{ number_format((float) $dashboardTotals['today_sales'], 2) }}</strong>
+            <article class="dashboard-today-sales" aria-label="आज की बिक्री का नकद और उधार विवरण">
+                <div class="dashboard-today-sales-total">
+                    <span class="dashboard-today-icon"><i class="ti ti-shopping-cart"></i></span>
+                    <div>
+                        <p>आज की कुल बिक्री</p>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_sales'], 2) }}</strong>
+                    </div>
                 </div>
-            </div>
 
-            <div class="dashboard-today-sales-split">
-                <div class="dashboard-today-sales-type dashboard-today-sales-type--cash">
-                    <span><i class="ti ti-cash"></i> नकद बिक्री</span>
-                    <strong>₹{{ number_format((float) $dashboardTotals['today_cash_sales'], 2) }}</strong>
-                    <small>बिक्री के समय मिला पैसा</small>
+                <div class="dashboard-today-sales-split">
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--cash">
+                        <span><i class="ti ti-cash"></i> नकद बिक्री</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_cash_sales'], 2) }}</strong>
+                        <small>बिक्री के समय मिला पैसा</small>
                 </div>
-                <div class="dashboard-today-sales-type dashboard-today-sales-type--credit">
-                    <span><i class="ti ti-bookmark"></i> उधार बिक्री</span>
-                    <strong>₹{{ number_format((float) $dashboardTotals['today_credit_sales'], 2) }}</strong>
-                    <small>ग्राहक के खाते में बाकी</small>
+                    <div class="dashboard-today-sales-type dashboard-today-sales-type--credit">
+                        <span><i class="ti ti-bookmark"></i> उधार बिक्री</span>
+                        <strong>₹{{ number_format((float) $dashboardTotals['today_credit_sales'], 2) }}</strong>
+                        <small>ग्राहक के खाते में बाकी</small>
                 </div>
-            </div>
+                </div>
 
-            <div class="dashboard-today-sales-bar" role="img" aria-label="नकद और उधार बिक्री का अनुपात">
-                @php
-                    $todaySalesTotal = (float) $dashboardTotals['today_sales'];
-                    $todayCashPercent = $todaySalesTotal > 0
-                        ? ((float) $dashboardTotals['today_cash_sales'] / $todaySalesTotal) * 100
-                        : 0;
-                @endphp
-                <span class="dashboard-today-sales-bar-cash" style="width: {{ $todayCashPercent }}%"></span>
-                <span class="dashboard-today-sales-bar-credit" style="width: {{ 100 - $todayCashPercent }}%"></span>
-            </div>
-            <small class="dashboard-today-sales-note">नकद बिक्री + उधार बिक्री = आज की कुल बिक्री। बाद में मिली वसूली यहाँ नकद बिक्री में नहीं जुड़ती।</small>
-        </article>
+                <div class="dashboard-today-sales-bar" role="img" aria-label="नकद और उधार बिक्री का अनुपात">
+                    @php
+                        $todaySalesTotal = (float) $dashboardTotals['today_sales'];
+                        $todayCashPercent = $todaySalesTotal > 0
+                            ? ((float) $dashboardTotals['today_cash_sales'] / $todaySalesTotal) * 100
+                            : 0;
+                    @endphp
+                    <span class="dashboard-today-sales-bar-cash" style="width: {{ $todayCashPercent }}%"></span>
+                    <span class="dashboard-today-sales-bar-credit" style="width: {{ 100 - $todayCashPercent }}%"></span>
+                </div>
+                <small class="dashboard-today-sales-note">नकद बिक्री + उधार बिक्री = आज की कुल बिक्री। बाद में मिली वसूली यहाँ नकद बिक्री में नहीं जुड़ती।</small>
+            </article>
 
             <article class="dashboard-today-card">
                 <span class="dashboard-today-icon dashboard-today-icon--amber"><i class="ti ti-package-export"></i></span>
