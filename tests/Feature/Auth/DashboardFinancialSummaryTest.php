@@ -314,6 +314,17 @@ class DashboardFinancialSummaryTest extends TestCase
             ]);
             $this->receiveDashboardBatch($lowStockProduct, $owner, 'DASH-LOW', '4.000', '2026-12-30', 9101);
 
+            foreach ([2 => '3.000', 3 => '4.000', 4 => '5.000'] as $number => $quantity) {
+                $product = Product::query()->create([
+                    'name' => 'Low Stock '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '100.00',
+                    'minimum_stock_qty' => 5,
+                    'expiry_applicable' => false,
+                ]);
+                $this->receiveDashboardBatch($product, $owner, 'DASH-LOW-'.$number, $quantity, '2027-06-30', 9200 + $number);
+            }
+
             Product::query()->create([
                 'name' => 'खत्म स्टॉक उत्पाद',
                 'unit_id' => $unitId,
@@ -321,6 +332,16 @@ class DashboardFinancialSummaryTest extends TestCase
                 'minimum_stock_qty' => 2,
                 'expiry_applicable' => false,
             ]);
+
+            foreach ([2, 3, 4] as $number) {
+                Product::query()->create([
+                    'name' => 'Out of Stock '.$number,
+                    'unit_id' => $unitId,
+                    'selling_price' => '100.00',
+                    'minimum_stock_qty' => 2,
+                    'expiry_applicable' => false,
+                ]);
+            }
 
             $expiredProduct = Product::query()->create([
                 'name' => 'पुराना बैच उत्पाद',
@@ -330,6 +351,9 @@ class DashboardFinancialSummaryTest extends TestCase
                 'expiry_applicable' => true,
             ]);
             $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED', '2.000', '2026-12-26', 9102);
+            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-2', '1.000', '2026-12-25', 9302);
+            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-3', '1.000', '2026-12-24', 9303);
+            $this->receiveDashboardBatch($expiredProduct, $owner, 'DASH-EXPIRED-4', '1.000', '2026-12-23', 9304);
 
             $response = $this->actingAs($owner)->get(route('dashboard'));
 
@@ -343,6 +367,10 @@ class DashboardFinancialSummaryTest extends TestCase
                 ->assertSee('स्टॉक खत्म उत्पाद')
                 ->assertSee('दोबारा मँगाएँ')
                 ->assertSee('समय निकल गया')
+                ->assertSee('और 1 उत्पाद देखें')
+                ->assertSee('और 1 बैच देखें')
+                ->assertSee('Low Stock 2')
+                ->assertSee('Out of Stock 2')
                 ->assertSee('1', false)
                 ->assertSee('2', false);
         } finally {
