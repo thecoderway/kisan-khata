@@ -95,9 +95,16 @@
                     <p class="text-secondary small mt-3 mb-0"><i class="ti ti-info-circle me-1" aria-hidden="true"></i> अतिरिक्त लेट फीस केवल हिसाब में दिखाई गई है। भुगतान दर्ज होने तक इसे खाते में नहीं जोड़ा जाएगा। <span data-preview-as-of></span></p>
                     <div class="mt-4" data-preview-sales-breakdown hidden>
                         <div class="border-top pt-3">
-                            <h3 class="h3 mb-1">बिक्री के अनुसार पूरा हिसाब</h3>
-                            <p class="text-secondary small mb-3">हर बिक्री का बाकी मूलधन, पहले से जुड़ी लेट फीस और नई अनुमानित लेट फीस अलग-अलग देखें। नई लेट फीस खाते में दर्ज नहीं है।</p>
-                            <div data-preview-sales-list class="d-grid gap-3"></div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <h3 class="h3 mb-0">बिक्री के अनुसार पूरा हिसाब</h3>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-preview-sales-toggle aria-expanded="false" aria-controls="customer-sale-breakdown-details">
+                                    <i class="ti ti-eye me-1" aria-hidden="true"></i><span data-preview-sales-toggle-label>विवरण दिखाएँ</span>
+                                </button>
+                            </div>
+                            <p class="text-secondary small mt-2 mb-0">हर बिक्री का बाकी मूलधन, पहले से जुड़ी लेट फीस और नई अनुमानित लेट फीस अलग-अलग देखें। नई लेट फीस खाते में दर्ज नहीं है।</p>
+                            <div id="customer-sale-breakdown-details" data-preview-sales-details hidden class="mt-3">
+                                <div data-preview-sales-list class="d-grid gap-3"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -155,6 +162,19 @@
             const previewMoney = (value) => new Intl.NumberFormat('en-IN', {
                 style: 'currency', currency: 'INR', minimumFractionDigits: 2,
             }).format(Number(value || 0));
+
+            const salesBreakdownToggle = root.querySelector('[data-preview-sales-toggle]');
+            const salesBreakdownDetails = root.querySelector('[data-preview-sales-details]');
+            const salesBreakdownToggleLabel = root.querySelector('[data-preview-sales-toggle-label]');
+
+            salesBreakdownToggle?.addEventListener('click', () => {
+                const expanded = salesBreakdownToggle.getAttribute('aria-expanded') === 'true';
+                salesBreakdownToggle.setAttribute('aria-expanded', String(!expanded));
+                salesBreakdownDetails.hidden = expanded;
+                salesBreakdownToggleLabel.textContent = expanded ? 'विवरण दिखाएँ' : 'विवरण छिपाएँ';
+                salesBreakdownToggle.querySelector('i')?.classList.toggle('ti-eye', expanded);
+                salesBreakdownToggle.querySelector('i')?.classList.toggle('ti-eye-off', !expanded);
+            });
 
             const renderSalesBreakdown = (sales) => {
                 const wrapper = root.querySelector('[data-preview-sales-breakdown]');
