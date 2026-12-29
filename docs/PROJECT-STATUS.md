@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
 **Last Updated:** 2026-12-29
-**Status Snapshot Base:** `main` at `443db42b2c077e5aa2eef94e63f57a8e34ace30d` (latest dependency maintenance commit; main CI passed).
+**Status Snapshot Base:** `main` at `1ef6050105c02d01ae80b6493bc370502564fc84` (PR #240 merged; CI passed; Product Owner browser smoke acceptance recorded).
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. The Product Owner's 2026-12-29 scope update removes Crop-Season Settlement, live SMS provider integration, automatic translation provider integration and the deferred customer financial write-off feature from the active product plan.
-**Project Status:** Phase 12 Subscription System is merged and manually accepted; the Product Owner also confirmed the UPI subscription workflow is working on 2026-12-29. Financial Phases 5–9 and Inventory Phases 1–8 are accepted for their documented scopes; Inventory Phase 6 posting/history and Inventory–Financial regression workflows, plus Phase 8 regression closeout, were confirmed complete (see Section 48 and the Inventory Phase 6 implementation specification). Inventory Phase 7 Reports and the application-wide mobile-first UX initiative are accepted. Current remaining delivery work is the Hindi/English Voice Assistant integration for Customer, Product, Sale and Payment forms, API finalization/Android readiness and the Phase 14 production/security checklist in Section 49. Email SMTP is a post-deployment environment configuration task, not current development work. No production deployment or release is claimed.
+**Project Status:** Phase 12 Subscription System is merged and manually accepted; UPI configuration and the real subscription payment workflow are confirmed working. Financial Phases 5–9, Inventory Phases 1–8 and application-wide mobile-first UX are accepted for their documented scopes. The current release-readiness execution queue is exactly five items, in the Product Owner's chosen order: F-05 Per-device Token Revocation → F-06 Audit Log Tamper Resistance → F-02 Production Environment Security → Production Deployment → Email SMTP Configuration (post-deployment). F-03 security headers/Alpine CSP work is complete through PR #240 and is not pending. Other longer-term roadmap work remains separately tracked and is not part of this five-step execution sequence. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -77,7 +77,7 @@ The initial Docker/modular-monolith foundation and initial shop identity/authent
 | Phase 11 | Reports, Printing and Exports | **Historically COMPLETE / ACCEPTED — 2026-11-28; Report Centre subsequently retired.** Batches 11A–11E were merged and accepted (PRs #76–#80; exact-head CI and Product Owner browser/reconciliation/security acceptance are recorded in the historical delivery section). On 2026-12-03, the Financial Report Centre was removed in commit `b92db45` (PR #113). Sales and Payment Registers remain active and have their own summaries plus filtered print/CSV actions (PR #112); do not describe the retired Report Centre or its report pages as currently available. No production release implied. |
 | Phase 12 | Subscription System | **COMPLETE / ACCEPTED.** Shop-level plans, configurable one-time trial, global trial settings, manual UPI submission and Super Admin approval, exact expiry/no-grace enforcement, read-only restrictions, export/logout access, and subscription audit/tests are implemented and accepted. The Product Owner confirmed the UPI configuration and real subscription payment workflow are working on 2026-12-29. See `docs/subscriptions/12f-acceptance-closeout.md`. No payment gateway or production deployment is claimed. |
 | Phase 13 | API Finalization and Android Readiness | **OPEN.** Versioned tenant-scoped financial API foundations exist; API contract finalization, documentation/integration coverage and Android readiness remain incomplete. |
-| Phase 14 | Production Readiness | **OPEN.** Complete the F-02/F-03/F-05/F-06 security work, production deployment configuration, operational recovery controls and release verification listed in Section 49. |
+| Phase 14 | Production Readiness | **OPEN.** Complete F-05, F-06 and F-02 in the Product Owner's selected order, followed by production deployment and post-deployment Email SMTP configuration; see Section 49. F-03 is complete through PR #240. |
 | Phase 15 | Android Application | **OPEN / NOT STARTED.** Native Android application delivery remains future work after API readiness. |
 
 The roadmap's five release milestones remain:
@@ -330,21 +330,17 @@ No production deployment or release is claimed.
 
 ## 12. Immediate next steps
 
-This section is the current action list; dated delivery notes later in this file are retained as historical evidence and may describe earlier pending states.
+This is the current release-readiness execution order selected by the Product Owner. Older dated notes remain historical and do not override this sequence.
 
-- Phase 5 financial foundation and Phases 6–9 are accepted for their delivered scopes; Phase 11 was accepted historically, with its standalone Report Centre later retired as recorded in Section 37.
-- Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (commit `09124651`); treat implementation and automated coverage as merged evidence, not as a separate Product Owner browser-acceptance claim unless recorded.
-- Customer search/select UI correction is merged in commit `edd46b5`; customer create/edit currently uses one visible required name field, with Hindi as the hidden default input language. Automatic transliteration and speech input are not claimed.
-- The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
-- Phase 10 Crop-Season Settlement was removed from the active product scope on 2026-12-29; see Section 49.
-- Phase 12 Subscription System is complete and accepted (2026-12-24). Phases 13–15 remain future work: API finalization/Android readiness, production readiness and Android application.
-- Inventory Phase 6 posting/history workflows and the consolidated Inventory–Financial regression gate are now Product Owner-confirmed complete (2026-12-29); see Section 48 and `docs/inventory/04-phase-6-implementation-specification.md`. This acceptance is separate from mobile-first UX acceptance.
-- Inventory Phase 7 Reports is accepted and closed; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
-- Inventory Phase 8 regression closeout is Product Owner-confirmed complete (2026-12-29); no production release is implied.
-- Application-wide mobile-first UX manual acceptance is complete for the scope listed in `docs/ui/08-mobile-first-acceptance-closeout.md`.
-- Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
-- No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
-- Do not add live SMS provider integration; it is outside current product scope unless explicitly reopened.
+1. **F-05 — Per-device Token Revocation:** add device-aware token identification, safe device listing, single-device revocation and revoke-other-devices behavior, with ownership/authorization and automated tests.
+2. **F-06 — Audit Log Tamper Resistance:** audit write coverage, add an integrity hash-chain and verification command, apply runtime database least-privilege controls at deployment, detect/report integrity failures, and test tampering protections.
+3. **F-02 — Production Environment Security:** finalize production environment, HTTPS and trusted-proxy topology, secure cookies, database/network/file permissions, secrets, logging/monitoring, backup/restore and deployment configuration.
+4. **Production Deployment:** deploy only after the preceding security work and release checks are accepted; verify migrations, production build, HTTPS, backups/restore, monitoring and critical workflows.
+5. **Email SMTP Configuration:** after deployment, configure real SMTP delivery and verify password reset and email verification end to end.
+
+F-03 Shop App security headers/Alpine CSP work is complete through PR #240 and is not part of the pending queue. Other longer-term roadmap items remain separately tracked; they are not inserted into this five-step release-readiness sequence. No production data change, deployment or production configuration without separate explicit Product Owner approval.
+
+The accepted financial, inventory, subscription and mobile-first UX work remains complete as recorded in the sections below. Live SMS provider integration remains outside current product scope unless explicitly reopened.
 
 ## 13. Phase 5 status — 2026-11-27 (updated after PR #60 and manual testing)
 
@@ -1131,7 +1127,7 @@ Additional customer, sales, payment, financial and inventory presentation work m
 - An inert markup string in a test customer name was displayed escaped; that probe customer was soft-deleted through the normal UI. Two test shops/accounts, one customer in each, the Manager account, and one unpaid ₹100 test Sale in Shop A remain in development data. No payment was posted and no Staff account was created.
 - Syntax parsing reported zero failures across 292 PHP files using PHP 8.2.12. PHP 8.4.10 is also installed and boots Laravel 13.43.0, but test-runner subprocesses cannot use this WSL UNC workspace from Windows. Node 22.15.0 meets Vite 8.3.8's engine requirement, but the Node test runner also cannot resolve the UNC workspace. Docker access was denied.
 - DB-backed Laravel tests remain unrun: they use `RefreshDatabase`/`DatabaseMigrations` and require explicit approval to reset the dedicated `kisan_khata_test` database, plus reachable MySQL 8.4 test infrastructure.
-- Trusted proxy review, app-wide response-header policy, production secrets/database/storage/recovery evidence, broader authenticated cross-tenant/role/write tests, inventory lookup pagination compliance, and full module-by-module line review remain open. The audit report lists the specific workspace/database access and approval needed to continue.
+- At the time of this audit snapshot, trusted-proxy review, app-wide response-header policy and production controls were open. Subsequent PR #240 completed the Alpine CSP migration and the Product Owner accepted browser smoke testing; see Section 48. Production environment controls remain part of F-02. The original report's other scope limitations remain historical audit limitations, not automatically active items in the five-step execution queue.
 - Existing feature status is unchanged by the security review: no production release is claimed. Inventory Phase 6 and Phase 8 acceptance were subsequently closed by the Product Owner as recorded in Section 48.
 
 See the audit report for evidence, priorities, limitations and recommended closeout order. This status update does not replace any approved baseline or accepted ADR.
@@ -1139,7 +1135,7 @@ See the audit report for evidence, priorities, limitations and recommended close
 
 ## 48. Current project and Inventory acceptance reconciliation — 2026-12-29
 
-**Verified Git baseline:** `main` at `742060dbf56c78ac1e71e54bd844541eda3b330e`. GitHub Actions run [52481607799](https://github.com/thecoderway/kisan-khata/actions/runs/52481607799) completed successfully on this exact commit. All workflow steps passed, including Composer validation, Pint, frontend unit tests, Vite production build, MySQL row-lock integration and the remaining Laravel test suite. This is CI evidence for the documentation commit; it is not a production deployment or a substitute for the separate security acceptance gates.
+**Verified Git baseline:** `main` at `1ef6050105c02d01ae80b6493bc370502564fc84` (PR #240 merge commit). PR #240 CI passed, the local production Vite build succeeded with `public/hot` absent and the manifest present, and the Product Owner manually smoke-tested the browser workflows and confirmed they work. This is merge/build/manual-smoke evidence; it is not a production deployment or release sign-off.
 
 ### Inventory acceptance reconciliation
 
@@ -1157,52 +1153,64 @@ The above Phase 6 and Phase 8 status reflects Product Owner acceptance communica
 ### Current release boundary
 
 - Core shop workflows, financial modules, Inventory Phases 1–8, subscription and mobile-first UX are implemented/accepted for their documented scopes.
-- Security and production readiness remain OPEN: F-02 production deployment configuration; F-03 Shop App-wide security headers/CSP; F-05 per-device token revocation; F-06 tamper-resistant audit logs; production secrets/HTTPS/backups/restore drill; comprehensive role, API-write, private-file and export security testing; and branch-protection/required-CI-check verification. CI dependency/security scanning is implemented; do not list it as outstanding.
-- Inventory master lookup pagination is a separate code finding and is not closed by Phase 8 acceptance.
-- Email SMTP is only a post-deployment environment configuration task (password reset and email verification); it is not current development work. Live SMS provider integration, automatic translation provider integration, Crop-Season Settlement and the deferred customer financial write-off feature are outside current product scope. UPI subscription workflow testing is complete. Voice Assistant integration and API/Android work remain open.
+- The current release-readiness queue is the five-step sequence in Section 49: F-05 → F-06 → F-02 → Production Deployment → Email SMTP Configuration.
+- F-03 security headers/Alpine CSP migration is complete through PR #240; CI passed and Product Owner browser smoke acceptance is recorded. Do not list F-03 as pending.
+- Inventory master lookup pagination remains a separate code finding from the security/deployment sequence; it is not closed by Phase 8 acceptance.
+- Voice Assistant, API finalization and Android remain separately tracked roadmap work, not part of the five-step sequence selected for the current release-readiness work.
 - No production deployment, production data mutation or commercial release is claimed.
 
 
-## 49. Product Owner current scope and pending-work baseline — 2026-12-29
+## 49. Product Owner current scope and ordered remaining-work baseline — 2026-12-29
 
-This section is the current source of truth for active delivery scope and supersedes older dated roadmap/status notes wherever they list removed or completed work as pending. Historical implementation and decision records are retained for traceability; they do not reopen excluded work.
+This section is the authoritative current execution queue. The Product Owner explicitly selected the order below. It supersedes older dated status/roadmap notes wherever they show a different sequence or list completed work as pending.
 
-### Active production readiness and security work
+### Ordered remaining work
 
-- [ ] **F-02 — Production deployment configuration.** Define and verify production environment configuration and deployment procedure.
-- [ ] **F-03 — Shop App-wide security headers and CSP.** Initial implementation is on branch `security/f03-shop-app-security-headers`: global response headers and nonce-based CSP in report-only mode, with focused feature tests. Review CI and browser CSP reports against Tabler/Vite, Alpine interactions, scanner camera, and financial/customer inline scripts; fix violations, then enforce only after compatibility is proven.
-- [ ] **F-05 — Per-device token revocation.** Review and implement device/session-specific token lifecycle and revocation.
-- [ ] **F-06 — Tamper-resistant audit logs.** Strengthen audit-log integrity beyond application-layer append-only protections.
-- [ ] Production secrets, HTTPS and trusted-proxy topology.
-- [ ] Database/storage backups, encrypted off-site backup where applicable, and a tested restore drill.
-- [ ] Comprehensive security testing for role authorization, authenticated API writes, private files and exports.
-- [ ] Verify GitHub branch protection and required CI checks with repository administration access.
+1. [ ] **F-05 — Per-device Token Revocation**
+   - Add device identification metadata to newly issued Sanctum tokens.
+   - Provide a safe authenticated list of the current user's active devices/tokens.
+   - Support revoking one selected device and revoking all other devices.
+   - Enforce token ownership and authorization; never expose raw bearer tokens.
+   - Add tests for ownership, single-device revocation, revoke-other-devices and unauthorized access.
 
-CI dependency/security scanning was delivered through PR #226 and is not an outstanding implementation item. F-03 remains open until report-only browser validation is complete and the policy is safely enforced. This checklist is not a claim that a formal penetration test or release sign-off has occurred.
+2. [ ] **F-06 — Audit Log Tamper Resistance**
+   - Audit important audit-event write coverage.
+   - Add a tamper-evident hash-chain with a defined ordering/concurrency strategy.
+   - Add a command or equivalent verification mechanism for the chain.
+   - Detect and report integrity mismatches.
+   - Add automated tests for mutation, deletion and hash mismatch.
+   - Apply runtime database least-privilege permissions during production configuration. Hash-chain detection does not claim protection against a privileged database administrator who can rewrite the entire chain without an independently protected checkpoint.
 
-### Active product delivery
+3. [ ] **F-02 — Production Environment Security**
+   - Finalize production .env values and protect APP_KEY and all secrets; keep APP_DEBUG=false.
+   - Confirm HTTPS termination and the real proxy topology; trust only known proxies and required forwarded headers. The local-only bootstrap/app.php proxy configuration must remain uncommitted.
+   - Configure secure session cookies and production database credentials/network restrictions.
+   - Set filesystem permissions, safe logging/error handling and monitoring.
+   - Configure encrypted backups and complete a restore test.
+   - Finalize safe deployment and recovery procedures.
 
-- [ ] Hindi + English Voice Assistant integration for Customer, Product, Sale and Payment forms. The browser speech proof of concept is not equivalent to completed production form integration.
-- [ ] Phase 13 API finalization and Android readiness.
-- [ ] Phase 15 native Android application.
+4. [ ] **Production Deployment**
+   - Deploy only after F-05, F-06 and F-02 are implemented/reviewed and the release gate is approved.
+   - Run controlled migrations, production asset build and cache/config setup.
+   - Verify HTTPS, authentication, subscription access, critical shop workflows, logging/monitoring and backup/restore.
+   - No production deployment or production data mutation is implied by this plan; deployment requires explicit Product Owner approval.
 
-### Post-deployment configuration — not current development work
+5. [ ] **Email SMTP Configuration — post-deployment**
+   - Configure the production SMTP provider and sender identity after the application is deployed.
+   - Verify password-reset email delivery and registration/email-verification delivery end to end.
+   - This is a post-deployment environment configuration task, not a pre-deployment feature-development task.
 
-- Email SMTP environment configuration for password reset and email verification is to be completed after the application is deployed to the server. Treat this as deployment configuration, not as an active code-development item.
+### Completed / not pending in this queue
 
-### Explicitly outside the current product scope
+- **F-03 — Shop App security headers and Alpine CSP migration:** complete through PR #240, merged at 1ef6050105c02d01ae80b6493bc370502564fc84; CI passed and the Product Owner confirmed manual browser smoke tests. Do not list F-03 as pending.
+- CI dependency/security scanning through PR #226 is implemented for its documented scope.
+- UPI configuration and end-to-end manual subscription payment workflow testing are confirmed working.
+- Inventory Phases 1–8 and application-wide mobile-first UX acceptance remain complete as recorded above.
 
-The Product Owner has removed the following from the active pending-work list. Do not schedule, estimate, implement or reopen them unless the Product Owner explicitly changes this scope:
+### Scope boundaries
 
-- Live SMS provider integration / OTP message delivery. Existing OTP backend code does not mean live SMS delivery is configured.
-- Automatic translation provider integration.
-- Phase 10 Crop-Season Settlement.
-- The deferred customer financial “छूट / बकाया माफ” feature and its proposed late-fee/principal allocation workflow.
-
-### Completed and accepted
-
-- UPI configuration and end-to-end manual subscription payment workflow testing: Product Owner confirmed working on 2026-12-29.
-- Inventory Phases 1–8 and the application-wide mobile-first UX acceptance remain complete as recorded above.
-- Dependency security scanning through PR #226 and the current main CI baseline are complete for their documented scope.
-
-No production deployment or release is claimed by this scope update.
+- The five items above are the Product Owner's current ordered release-readiness queue.
+- Voice Assistant integration, Phase 13 API finalization/Android readiness and Phase 15 native Android remain separately tracked roadmap work; they are not inserted into this five-step sequence.
+- Live SMS provider integration / OTP message delivery, automatic translation provider integration, Phase 10 Crop-Season Settlement and the deferred customer financial “छूट / बकाया माफ” feature remain outside current product scope unless explicitly reopened.
+- Email SMTP is deliberately placed after Production Deployment.
+- No production deployment or release is claimed by this documentation update.
