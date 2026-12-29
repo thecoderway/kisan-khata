@@ -17,7 +17,7 @@
     },
     "dependencies": {
         "@tabler/core": "^1.7.5",
-        "@tabler/icons-webfont": "^3.52.0",
+        "@tabler/icons-webfont": "^3.62.0",
         "alpinejs": "^3.17.6"
     }
 }
