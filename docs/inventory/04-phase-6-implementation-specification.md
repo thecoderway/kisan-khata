@@ -165,3 +165,19 @@ Update the roadmap and Project Status only when the relevant scope is actually i
 - Product Owner acceptance of complete end-to-end posting workflows (beyond the confirmed Draft Save actions) remains pending.
 - Phase 6 must remain **IN PROGRESS** until the consolidated regression review and Product Owner acceptance are complete.
 - No production migration, production data mutation, deployment or release is claimed.
+
+
+## 12. Phase 6 acceptance closeout — 2026-12-29
+
+**Status: COMPLETE / Product Owner accepted.** On 2026-12-29, the Product Owner confirmed the complete Phase 6 posting/history workflows and consolidated Inventory–Financial regression acceptance. This supersedes the dated Section 11 progress snapshot, which correctly recorded the implementation as partial at that earlier baseline.
+
+Accepted workflow scope includes:
+
+- Stock Adjustment: draft, posting, stock movement/history and validation behavior.
+- Damage/Expiry Write-off: draft, posting, immutable movement/history and stock reduction.
+- Supplier Return: posted-Purchase-batch-only source, matching Supplier, active-Supplier selection for new documents, stock-only posting and no supplier payable/Financial ledger entry.
+- Customer Return interactions with Inventory stock and existing financial behavior.
+- Controlled Sale Revision interactions, including compensating stock movement and the approved Customer Return / financial-event restrictions.
+- Consolidated regression confirming Inventory posting and history do not corrupt Customer balances, Payment allocation, Financial ledger, interest or late-fee behavior.
+
+This closeout records the Product Owner's acceptance. It does not invent a new business rule, claim a new independent test run, or imply production deployment. Automated CI evidence remains tied to the merged implementation commits and the repository workflow history. Inventory Phase 8 regression acceptance is separately recorded in Project Status §48.

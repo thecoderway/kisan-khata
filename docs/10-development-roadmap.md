@@ -1066,9 +1066,9 @@ The Inventory Initiative uses its own phase numbering and does not replace or re
 | Phase 3 | Stock Ledger, Purchase and Batch Management | **COMPLETE / accepted for delivered scope on 2026-12-10** — see `docs/inventory/03-phase-3-stock-ledger-purchase-batch-design.md` and Project Status §42 |
 | Phase 4 | Existing Sale Form Integration | **COMPLETE / Product Owner accepted on 2026-12-10** — optional Product Sale lines, totals/discount cap, FEFO stock-out, controlled Product-line revisions and compensating stock movements; see Project Status §42 |
 | Phase 5 | Mobile Camera Barcode Scanner | **COMPLETE / Product Owner manually accepted on 2026-12-17** — mobile direct camera scan adds products to the active New Sale; scanner controls are disabled on laptop/desktop; no laptop-mobile pairing or QR relay. See Project Status §45. |
-| Phase 6 | Returns, Adjustments and Old Sale Revision | **IN PROGRESS** — Adjustment, Damage/Expiry Write-off and Supplier Return backend/API + workspace UI and Draft Save controls are delivered; Product Owner has now confirmed Inventory UX manual testing, including Stock Management. Consolidated end-to-end posting/history acceptance and Inventory–Financial regression review (including Customer Return and Sale Revision interactions) remain open. See `docs/inventory/04-phase-6-implementation-specification.md` and Project Status §46. |
+| Phase 6 | Returns, Adjustments and Old Sale Revision | **COMPLETE / Product Owner accepted (2026-12-29)** — posting/history workflows and consolidated Inventory–Financial regression, including Customer Return, Supplier Return, Stock Adjustment, Damage/Expiry Write-off and Sale Revision interactions, are confirmed complete. Detailed business boundaries remain in `docs/inventory/04-phase-6-implementation-specification.md`; see Project Status §48. |
 | Phase 7 | Inventory Reports and UI | **COMPLETE / ACCEPTED / CLOSED (2026-12-12)** — ten read-only report views; exact-head CI and Product Owner browser acceptance recorded in `docs/inventory/06-phase-7-acceptance-closeout.md`. Product Owner reconfirmed Inventory Reports manual testing on 2026-12-20. |
-| Phase 8 | Regression Testing and Final Release | **PENDING** — complete the consolidated Inventory + Financial regression/acceptance gate and release-readiness checks; the application-wide mobile-first UX audit is separately complete (Project Status §46). No production release is claimed. |
+| Phase 8 | Regression Testing and Final Release | **Inventory regression/acceptance COMPLETE (Product Owner confirmed 2026-12-29)**. This closes the Inventory regression gate only; whole-application security and production release-readiness checks remain open. See Project Status §48. |
 
 ### Completion evidence and boundaries
 
@@ -1141,3 +1141,8 @@ The authoritative PR links, exact merged status and acceptance boundary are reco
 - Inventory Phase 7 Reports is accepted and closed.
 - Official roadmap Phases 12–15 remain future work; official Phase 10 remains deferred.
 - No production deployment or release is implied.
+
+
+### Current Inventory workstream status reconciliation — 2026-12-29
+
+The Product Owner confirmed Inventory Phase 6 posting/history workflows and consolidated Inventory–Financial regression, and Inventory Phase 8 regression acceptance, complete on 2026-12-29. These current statuses supersede older dated progress notes that recorded those gates as pending. The acceptance is scoped to the Inventory workstream and does **not** declare the overall application production-ready or released. See `docs/PROJECT-STATUS.md` §48 and `docs/inventory/04-phase-6-implementation-specification.md`.

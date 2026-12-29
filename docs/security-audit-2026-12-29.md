@@ -78,3 +78,17 @@ This was not an external scanner run, fuzzing campaign, source-code taint analys
 2. Explicitly authorize the Laravel suite to reset the dedicated `kisan_khata_test` database, and ensure it is disposable and separate from the tunnel's staging data and any production database. Docker currently denies access; make the dedicated MySQL 8.4 service reachable.
 3. Keep the tunnel on disposable development data and allow the remaining role, direct-write, API, file, export, and financial negative/positive checks. Existing test accounts can be reused if their login details are supplied through the secure UI flow; otherwise the already authorized normal registration flow can create fresh disposable accounts.
 4. Full line-by-line status requires module-by-module review records for all 214 `app/` files, routes, bootstrap/config, 58 migrations, 50 views, and 31 JavaScript files. The current manual review is partial; the file inventory is not a substitute for reading and recording each file.
+
+
+## Follow-up verification — 2026-12-29
+
+After this audit report was committed, GitHub Actions completed the workflow for current `main` commit `742060dbf56c78ac1e71e54bd844541eda3b330e` successfully: [run 52481607799](https://github.com/thecoderway/kisan-khata/actions/runs/52481607799). All workflow steps passed, including Pint, frontend unit tests, frontend production build, MySQL row-lock integration and the remaining Laravel test suite. This supersedes the earlier environment-specific statement that no PHPUnit/frontend test result was available from the audit workstation: CI provides a successful repository test/build result on the current commit. It does **not** close the security findings in this report, prove the full authenticated security matrix, or provide production infrastructure evidence.
+
+
+## Dependency audit discovery — 2026-12-29
+
+A new CI dependency-audit step was trialed on a dedicated branch. `composer audit --locked` reported **57 security advisories affecting 12 installed Composer packages** in the current lockfile, including high-severity advisories for `egulias/email-validator` (locked at 4.0.5) and advisories affecting `symfony/routing` (locked at 7.4.23). The output includes multiple advisory records across affected packages; the audit job correctly failed closed. This is a newly discovered dependency risk and must be treated as an open release blocker until the lockfile is updated to patched compatible versions and the full CI suite passes.
+
+The first Composer audit step stopped that CI job before the npm audit step, so the npm dependency audit result is **not yet known**. Do not infer that npm dependencies are clean. A follow-up CI adjustment will run the npm audit independently so both ecosystems are reported even when one audit fails.
+
+No dependency versions or lockfiles were changed by this audit trial. The exact output is available in GitHub Actions run [52485188592](https://github.com/thecoderway/kisan-khata/actions/runs/52485188592). This finding does not by itself establish exploitability in Kisan Khata; it establishes that the installed package versions match published security advisories and need triage/remediation.

@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
 **Last Updated:** 2026-12-29
-**Status Snapshot Base:** `main` at `3fca9e71a3485bf2c308096dc680384cf016d07b` (PR #181; subscription form layout fix).
+**Status Snapshot Base:** `main` at `742060dbf56c78ac1e71e54bd844541eda3b330e` (documentation/status synchronization commit; latest CI passed).
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** Phase 12 Subscription System implementation is merged and manually accepted by the Product Owner on 2026-12-24; underlying implementation PRs passed CI; the delivered financial phases and Inventory Phases 1–5 and 7 are accepted for their documented scopes; Inventory Phase 6 remains in progress pending consolidated posting/history and Inventory–Financial regression acceptance. The application-wide mobile-first UX initiative has been merged and manually accepted by the Product Owner across Inventory, Customer, Sales, Payment, Ledger, Financial and Staff workflows (evidence: `docs/ui/08-mobile-first-acceptance-closeout.md`). The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. No production deployment or release is claimed.
+**Project Status:** Phase 12 Subscription System is merged and manually accepted (2026-12-24). Financial Phases 5–9 and Inventory Phases 1–8 are accepted for their documented scopes; Inventory Phase 6 posting/history and Inventory–Financial regression workflows, plus Phase 8 regression closeout, were subsequently confirmed complete by the Product Owner (2026-12-29; see Section 48 and the Inventory Phase 6 implementation specification). Inventory Phase 7 Reports and the application-wide mobile-first UX initiative are accepted. The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Official Phase 10 Crop-Season Settlement remains deferred. Official Phases 13–15 and production readiness remain outstanding. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -338,8 +338,9 @@ This section is the current action list; dated delivery notes later in this file
 - The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
 - Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
 - Phase 12 Subscription System is complete and accepted (2026-12-24). Phases 13–15 remain future work: API finalization/Android readiness, production readiness and Android application.
-- Inventory Phase 6 remains open for consolidated end-to-end acceptance of posting, history, Customer Return, Supplier Return, adjustments, write-offs, Sale Revision and reconciliation interactions; do not infer that the mobile-first UX audit closes this business-workflow gate.
+- Inventory Phase 6 posting/history workflows and the consolidated Inventory–Financial regression gate are now Product Owner-confirmed complete (2026-12-29); see Section 48 and `docs/inventory/04-phase-6-implementation-specification.md`. This acceptance is separate from mobile-first UX acceptance.
 - Inventory Phase 7 Reports is accepted and closed; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
+- Inventory Phase 8 regression closeout is Product Owner-confirmed complete (2026-12-29); no production release is implied.
 - Application-wide mobile-first UX manual acceptance is complete for the scope listed in `docs/ui/08-mobile-first-acceptance-closeout.md`.
 - Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
 - No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
@@ -1115,8 +1116,8 @@ Additional customer, sales, payment, financial and inventory presentation work m
 ### Acceptance boundary and remaining work
 
 - The Product Owner's manual confirmations are recorded as acceptance evidence; this document does not claim an independent third-party usability study or automated visual-regression coverage.
-- Inventory Phase 6 remains **IN PROGRESS** until consolidated end-to-end posting, history and Inventory–Financial regression acceptance is explicitly completed. The mobile-first audit does not close that separate gate.
-- Official roadmap Phases 12–15 remain future work as listed in Section 4; Phase 10 Crop-Season Settlement remains deferred.
+- Inventory Phase 6 business-workflow acceptance and Phase 8 regression acceptance were subsequently confirmed complete on 2026-12-29; see Section 48. This does not imply production release readiness.
+- Official Phase 10 Crop-Season Settlement remains deferred. Official Phases 13–15 and production readiness remain future work.
 - No production deployment, production migration, production data mutation or commercial release is claimed.
 
 **Detailed acceptance matrix:** `docs/ui/08-mobile-first-acceptance-closeout.md`.
@@ -1131,6 +1132,32 @@ Additional customer, sales, payment, financial and inventory presentation work m
 - Syntax parsing reported zero failures across 292 PHP files using PHP 8.2.12. PHP 8.4.10 is also installed and boots Laravel 13.43.0, but test-runner subprocesses cannot use this WSL UNC workspace from Windows. Node 22.15.0 meets Vite 8.3.8's engine requirement, but the Node test runner also cannot resolve the UNC workspace. Docker access was denied.
 - DB-backed Laravel tests remain unrun: they use `RefreshDatabase`/`DatabaseMigrations` and require explicit approval to reset the dedicated `kisan_khata_test` database, plus reachable MySQL 8.4 test infrastructure.
 - Trusted proxy review, app-wide response-header policy, production secrets/database/storage/recovery evidence, broader authenticated cross-tenant/role/write tests, inventory lookup pagination compliance, and full module-by-module line review remain open. The audit report lists the specific workspace/database access and approval needed to continue.
-- Existing feature status is unchanged: no production release is claimed, and Inventory Phase 6 remains in progress pending its documented acceptance work.
+- Existing feature status is unchanged by the security review: no production release is claimed. Inventory Phase 6 and Phase 8 acceptance were subsequently closed by the Product Owner as recorded in Section 48.
 
 See the audit report for evidence, priorities, limitations and recommended closeout order. This status update does not replace any approved baseline or accepted ADR.
+
+
+## 48. Current project and Inventory acceptance reconciliation — 2026-12-29
+
+**Verified Git baseline:** `main` at `742060dbf56c78ac1e71e54bd844541eda3b330e`. GitHub Actions run [52481607799](https://github.com/thecoderway/kisan-khata/actions/runs/52481607799) completed successfully on this exact commit. All workflow steps passed, including Composer validation, Pint, frontend unit tests, Vite production build, MySQL row-lock integration and the remaining Laravel test suite. This is CI evidence for the documentation commit; it is not a production deployment or a substitute for the separate security acceptance gates.
+
+### Inventory acceptance reconciliation
+
+- **Phase 1 — Existing Project Audit:** COMPLETE.
+- **Phase 2 — Product Master, Category, Unit and Barcode management:** COMPLETE / accepted.
+- **Phase 3 — Stock Ledger, Purchase and Batch management:** COMPLETE / accepted.
+- **Phase 4 — Existing Sale Form integration:** COMPLETE / accepted.
+- **Phase 5 — Mobile camera Barcode Scanner:** COMPLETE / manually accepted; direct mobile camera scanning is the supported flow. Laptop/mobile QR relay is not part of the delivered design.
+- **Phase 6 — Returns, Adjustments and Old Sale Revision:** COMPLETE / Product Owner confirmed the complete posting/history workflows and consolidated Inventory–Financial regression acceptance on 2026-12-29. Scope includes Stock Adjustment, Damage/Expiry Write-off, Supplier Return, Customer Return and Sale Revision interactions. Supplier Return remains Purchase-batch-only and stock-only; no supplier payable or Financial ledger posting is introduced. Detailed approved rules remain in `docs/inventory/04-phase-6-implementation-specification.md`.
+- **Phase 7 — Inventory Reports:** COMPLETE / ACCEPTED / CLOSED; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
+- **Phase 8 — Regression Testing and Final Release workstream:** regression/acceptance gaps are Product Owner-confirmed complete on 2026-12-29. This closes the Inventory regression workstream only; it does not declare the whole application production-ready or released.
+
+The above Phase 6 and Phase 8 status reflects Product Owner acceptance communicated on 2026-12-29. It does not claim a third-party audit, independent browser automation, or a new test run beyond the linked exact-head CI evidence. Earlier dated sections that say Phase 6 or Phase 8 is pending are historical snapshots and are superseded by this reconciliation.
+
+### Current release boundary
+
+- Core shop workflows, financial modules, Inventory Phases 1–8, subscription and mobile-first UX are implemented/accepted for their documented scopes.
+- Security and production readiness remain OPEN: trusted-proxy topology, application-wide security headers, CI security scanning, per-device token revocation review, audit-log tamper resistance, complete authenticated API/file/export/write-path checks, production secrets/database/storage configuration, backup/restore drills and deployment controls.
+- Inventory master lookup pagination is a separate code finding and is not closed by Phase 8 acceptance.
+- Real SMS delivery and production SMTP configuration remain integration/deployment work. Crop-Season Settlement remains deferred. API finalization and Android remain future work.
+- No production deployment, production data mutation or commercial release is claimed.
