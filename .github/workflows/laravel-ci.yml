@@ -17,6 +17,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  composer-audit:
+    name: Composer dependency security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+
+      - name: Audit locked Composer dependencies
+        run: composer audit --locked
+
+  npm-audit:
+    name: npm dependency security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit locked npm dependencies
+        run: npm audit --audit-level=high
+
   quality:
     name: Tests, formatting and frontend build
     runs-on: ubuntu-latest
@@ -62,9 +95,6 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --strict
 
-      - name: Audit Composer dependencies
-        run: composer audit --locked
-
       - name: Check PHP formatting
         run: composer lint
 
@@ -76,9 +106,6 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
-
-      - name: Audit npm dependencies
-        run: npm audit --audit-level=high
 
       - name: Run frontend unit tests
         run: npm test
