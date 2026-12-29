@@ -33,11 +33,15 @@ final class ShopAppSecurityHeaders
         }
 
         $scriptSources = ["'self'", "'nonce-{$nonce}'"];
+        $styleSources = ["'self'"];
+        $fontSources = ["'self'", 'data:'];
         $connectSources = ["'self'"];
 
         if (app()->environment('local')) {
             $scriptSources[] = 'http://localhost:5173';
             $scriptSources[] = 'http://127.0.0.1:5173';
+            $styleSources = array_merge($styleSources, ['http://localhost:5173', 'http://127.0.0.1:5173']);
+            $fontSources = array_merge($fontSources, ['http://localhost:5173', 'http://127.0.0.1:5173']);
             $connectSources = array_merge($connectSources, [
                 'http://localhost:5173',
                 'http://127.0.0.1:5173',
@@ -54,10 +58,10 @@ final class ShopAppSecurityHeaders
             "object-src 'none'",
             'script-src '.implode(' ', $scriptSources),
             "script-src-attr 'none'",
-            "style-src 'self' 'unsafe-inline'",
+            'style-src '.implode(' ', $styleSources).' \'unsafe-inline\'',
             "style-src-attr 'unsafe-inline'",
             "img-src 'self' data: blob:",
-            "font-src 'self' data:",
+            'font-src '.implode(' ', $fontSources),
             'connect-src '.implode(' ', $connectSources),
             "media-src 'self' blob:",
             "worker-src 'self' blob:",
