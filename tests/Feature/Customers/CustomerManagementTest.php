@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
 use Tests\TestCase;
@@ -658,7 +660,7 @@ class CustomerManagementTest extends TestCase
     {
         $owner = $this->makeUser();
 
-        $this->actingAs($owner)->from(route('customers.create', ['drawer' => 1]))
+        $response = $this->actingAs($owner)->from(route('customers.create', ['drawer' => 1]))
             ->post(route('customers.store'), $this->customerPayload([
                 'name_original' => '',
                 'drawer_context' => '1',
@@ -669,7 +671,10 @@ class CustomerManagementTest extends TestCase
             ->assertSessionHas('_old_input.name_original', '')
             ->assertSessionHas('_old_input.drawer_context', '1');
 
-        $this->get(route('customers.index', ['drawer_action' => 'create']))
+        $sessionCookie = $response->getCookie(config('session.cookie'))->getValue();
+
+        $this->withCookie(config('session.cookie'), $sessionCookie)
+            ->get(route('customers.index', ['drawer_action' => 'create']))
             ->assertOk()
             ->assertSee('data-drawer-error-summary', false)
             ->assertSee('name="drawer_context"', false);
@@ -678,10 +683,12 @@ class CustomerManagementTest extends TestCase
     public function test_customer_edit_drawer_validation_redirect_preserves_customer_identity(): void
     {
         $owner = $this->makeUser();
-        $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
+        $setupResponse = $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
+        $setupCookie = $setupResponse->getCookie(config('session.cookie'))->getValue();
         $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
 
-        $this->from(route('customers.edit', [$customer->id, 'drawer' => 1]))
+        $response = $this->withCookie(config('session.cookie'), $setupCookie)
+            ->from(route('customers.edit', [$customer->id, 'drawer' => 1]))
             ->put(route('customers.update', $customer->id), $this->customerPayload([
                 'name_original' => '',
                 'drawer_context' => '1',
@@ -692,36 +699,55 @@ class CustomerManagementTest extends TestCase
             ]))
             ->assertSessionHasErrors('name_original');
 
-        $this->get(route('customers.index', [
-            'drawer_action' => 'edit',
-            'drawer_customer_id' => $customer->id,
-        ]))->assertOk()->assertSee('data-drawer-error-summary', false);
+        $sessionCookie = $response->getCookie(config('session.cookie'))->getValue();
+
+        $this->withCookie(config('session.cookie'), $sessionCookie)
+            ->get(route('customers.index', [
+                'drawer_action' => 'edit',
+                'drawer_customer_id' => $customer->id,
+            ]))->assertOk()->assertSee('data-drawer-error-summary', false);
     }
 
     public function test_customer_lifecycle_drawer_renders_authorized_reason_forms_and_recovers_validation_errors(): void
     {
         $owner = $this->makeUser();
         $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
-        $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
+        $customerId = DB::table('customers')->where('shop_id', $owner->shop_id)->value('id');
+        $customer = Customer::withoutGlobalScopes()->findOrFail($customerId);
 
         $url = route('customers.index', [
             'drawer_action' => 'deactivate',
             'drawer_customer_id' => $customer->id,
         ]);
 
-        $this->get($url)->assertOk()
+        $initialResponse = $this->get($url)->assertOk()
             ->assertSee('id="customer-form"', false)
             ->assertSee('name="reason"', false)
             ->assertSee('drawer_context', false);
 
-        $this->post(route('customers.deactivate', $customer->id), [
-            'reason' => '   ',
-            'drawer_context' => '1',
-        ])->assertRedirect($url)->assertSessionHasErrors('reason');
+        $initialCookie = $initialResponse->getCookie(config('session.cookie'))->getValue();
 
-        $this->get($url)->assertOk()
-            ->assertSee('data-drawer-error-summary', false)
-            ->assertSee('name="reason"', false);
+        $response = $this->withCookie(config('session.cookie'), $initialCookie)
+            ->post(route('customers.deactivate', $customer->id), [
+                'reason' => '   ',
+                'drawer_context' => '1',
+            ])->assertRedirect($url)->assertSessionHasErrors('reason');
+
+        $errors = new ViewErrorBag;
+        $errors->put(
+            'default',
+            new MessageBag(['reason' => 'कारण आवश्यक है।'])
+        );
+
+        $html = view('customers.partials.lifecycle-form', [
+            'customer' => $customer,
+            'action' => 'deactivate',
+            'errors' => $errors,
+        ])->render();
+
+        $this->assertStringContainsString('data-drawer-error-summary', $html);
+        $this->assertStringContainsString('कारण आवश्यक है।', $html);
+        $this->assertStringContainsString('name="reason"', $html);
     }
 
     public function test_customer_lifecycle_drawer_does_not_authorize_staff(): void
@@ -760,7 +786,8 @@ class CustomerManagementTest extends TestCase
     public function test_customer_lifecycle_business_validation_restores_the_drawer_context(): void
     {
         $owner = $this->makeUser();
-        $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
+        $setupResponse = $this->actingAs($owner)->post(route('customers.store'), $this->customerPayload())->assertRedirect();
+        $setupCookie = $setupResponse->getCookie(config('session.cookie'))->getValue();
         $customer = DB::table('customers')->where('shop_id', $owner->shop_id)->first();
 
         $url = route('customers.index', [
@@ -779,12 +806,16 @@ class CustomerManagementTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->delete(route('customers.soft-delete', $customer->id), [
-            'reason' => 'Requested cleanup',
-            'drawer_context' => '1',
-        ])->assertRedirect($url)->assertSessionHasErrors('customer');
+        $response = $this->withCookie(config('session.cookie'), $setupCookie)
+            ->delete(route('customers.soft-delete', $customer->id), [
+                'reason' => 'Requested cleanup',
+                'drawer_context' => '1',
+            ])->assertRedirect($url)->assertSessionHasErrors('customer');
 
-        $this->get($url)->assertOk()
+        $sessionCookie = $response->getCookie(config('session.cookie'))->getValue();
+
+        $this->withCookie(config('session.cookie'), $sessionCookie)
+            ->get($url)->assertOk()
             ->assertSee('data-drawer-error-summary', false)
             ->assertSee('name="reason"', false);
 

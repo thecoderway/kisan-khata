@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -54,6 +55,7 @@ class CustomerController extends Controller
             $drawerContent = view('customers.partials.form', [
                 'customer' => null,
                 'drawerMode' => true,
+                'errors' => $request->session()->get('errors', new ViewErrorBag),
                 'locationDefaults' => [
                     'village_code' => $shop->village_code,
                 ],
@@ -64,6 +66,7 @@ class CustomerController extends Controller
             $drawerContent = view('customers.partials.form', [
                 'customer' => $drawerCustomer,
                 'drawerMode' => true,
+                'errors' => $request->session()->get('errors', new ViewErrorBag),
                 'locationDefaults' => [],
             ])->render();
         } elseif (in_array($drawerAction, ['deactivate', 'reactivate', 'soft-delete', 'restore'], true) && $request->filled('drawer_customer_id')) {
@@ -72,6 +75,7 @@ class CustomerController extends Controller
             $drawerContent = view('customers.partials.lifecycle-form', [
                 'customer' => $drawerCustomer,
                 'action' => $drawerAction,
+                'errors' => $request->session()->get('errors', new ViewErrorBag),
             ])->render();
         }
 

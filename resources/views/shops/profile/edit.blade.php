@@ -69,62 +69,14 @@
 
         <hr class="my-4">
 
-        <section class="shop-profile-section shop-location-section"
-            x-data="{
-                stateCode: @js(old('state_code', $shop->state_code)),
-                districtCode: @js(old('district_code', $shop->district_code)),
-                subdistrictCode: @js(old('subdistrict_code', $shop->subdistrict_code)),
-                villageCode: @js(old('village_code', $shop->village_code)),
-                states: [],
-                districts: [],
-                subdistricts: [],
-                villages: [],
-                baseUrl: @js(url('/shop-profile/locations/states')),
-                async getOptions(url) {
-                    const response = await fetch(url, { headers: { Accept: 'application/json' } });
-                    if (!response.ok) throw new Error('स्थान के विकल्प लोड नहीं हो सके।');
-                    const payload = await response.json();
-                    return payload.data;
-                },
-                async loadStates() {
-                    this.states = await this.getOptions(this.baseUrl);
-                    if (this.stateCode) await this.loadDistricts(false);
-                },
-                async loadDistricts(reset = true) {
-                    if (reset) {
-                        this.districtCode = '';
-                        this.subdistrictCode = '';
-                        this.villageCode = '';
-                        this.subdistricts = [];
-                        this.villages = [];
-                    }
-                    this.districts = this.stateCode
-                        ? await this.getOptions(this.baseUrl + '/' + encodeURIComponent(this.stateCode) + '/districts')
-                        : [];
-                    if (!reset && this.districtCode) await this.loadSubdistricts(false);
-                },
-                async loadSubdistricts(reset = true) {
-                    if (reset) {
-                        this.subdistrictCode = '';
-                        this.villageCode = '';
-                        this.villages = [];
-                    }
-                    this.subdistricts = this.stateCode && this.districtCode
-                        ? await this.getOptions(this.baseUrl + '/' + encodeURIComponent(this.stateCode) + '/districts/' + encodeURIComponent(this.districtCode) + '/subdistricts')
-                        : [];
-                    if (!reset && this.subdistrictCode) await this.loadVillages(false);
-                },
-                async loadVillages(reset = true) {
-                    if (reset) this.villageCode = '';
-                    this.villages = this.stateCode && this.districtCode && this.subdistrictCode
-                        ? await this.getOptions(this.baseUrl + '/' + encodeURIComponent(this.stateCode) + '/districts/' + encodeURIComponent(this.districtCode) + '/subdistricts/' + encodeURIComponent(this.subdistrictCode) + '/villages')
-                        : [];
-                },
-                label(item) {
-                    return item.local_name ? item.local_name + ' (' + item.name + ')' : item.name;
-                }
-            }"
-            x-init="loadStates()"
+        <section
+            class="shop-profile-section shop-location-section"
+            x-data="shopLocation"
+            data-state-code="{{ old('state_code', $shop->state_code) }}"
+            data-district-code="{{ old('district_code', $shop->district_code) }}"
+            data-subdistrict-code="{{ old('subdistrict_code', $shop->subdistrict_code) }}"
+            data-village-code="{{ old('village_code', $shop->village_code) }}"
+            data-base-url="{{ url('/shop-profile/locations/states') }}"
         >
             <div class="form-section-heading">
                 <i class="ti ti-map-pin"></i>

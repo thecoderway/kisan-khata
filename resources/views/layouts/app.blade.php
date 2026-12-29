@@ -7,8 +7,8 @@
     <title>@yield('title', 'Kisan Khata') · Kisan Khata</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="app-shell" x-data="{ sidebarOpen: false }">
-    <div class="app-overlay" x-cloak x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false"></div>
+<body class="app-shell" x-data="appShell" x-on:kk-sidebar:close="closeSidebar()">
+    <div class="app-overlay" x-cloak x-show="sidebarOpen" x-transition.opacity @click="closeSidebar()"></div>
     <aside class="app-sidebar" :class="{ 'is-open': sidebarOpen }">
         <a class="app-brand" href="{{ route('dashboard') }}">
             <span class="brand-mark"><i class="ti ti-leaf"></i></span>
@@ -63,34 +63,34 @@
             @endif
         </nav>
         <div class="sidebar-bottom">
-            <div class="sidebar-user-settings" x-data="{ settingsOpen: false }">
+            <div class="sidebar-user-settings" x-data="sidebarSettings">
                 <div class="sidebar-user">
                     <span class="user-avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
                     <span class="sidebar-user-details"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role === \App\Models\User::ROLE_OWNER ? 'दुकान मालिक' : (auth()->user()->role === \App\Models\User::ROLE_MANAGER ? 'प्रबंधक' : 'कर्मचारी') }}</small></span>
                     @if (in_array(auth()->user()->role, [\App\Models\User::ROLE_OWNER, \App\Models\User::ROLE_MANAGER], true))
-                        <button type="button" class="sidebar-settings-button" aria-label="सेटिंग्स खोलें" :aria-expanded="settingsOpen.toString()" @click.stop="settingsOpen = !settingsOpen">
+                        <button type="button" class="sidebar-settings-button" aria-label="सेटिंग्स खोलें" :aria-expanded="settingsOpen" @click.stop="toggleSettings()">
                             <i class="ti ti-settings"></i>
                         </button>
-                        <div class="sidebar-settings-menu" x-cloak x-show="settingsOpen" x-transition.origin.bottom.right @click.outside="settingsOpen = false" @keydown.escape.window="settingsOpen = false">
+                        <div class="sidebar-settings-menu" x-cloak x-show="settingsOpen" x-transition.origin.bottom.right @click.outside="closeSettings()" @keydown.escape.window="closeSettings()">
                             @if (auth()->user()->role === \App\Models\User::ROLE_OWNER)
-                                <a href="{{ route('shop-profile.edit') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('shop-profile.*') ? 'active' : '' }}">
+                                <a href="{{ route('shop-profile.edit') }}" @click="closeAll()" class="{{ request()->routeIs('shop-profile.*') ? 'active' : '' }}">
                                     <i class="ti ti-building-store"></i><span>दुकान की जानकारी</span>
                                 </a>
-                                <a href="{{ route('subscription.index') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('subscription.*') ? 'active' : '' }}">
+                                <a href="{{ route('subscription.index') }}" @click="closeAll()" class="{{ request()->routeIs('subscription.*') ? 'active' : '' }}">
                                     <i class="ti ti-crown"></i><span>सब्सक्रिप्शन और प्लान</span>
                                 </a>
-                                <a href="{{ route('financial.workspace', ['section' => 'interest']) }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->route('section') === 'interest' ? 'active' : '' }}">
+                                <a href="{{ route('financial.workspace', ['section' => 'interest']) }}" @click="closeAll()" class="{{ request()->route('section') === 'interest' ? 'active' : '' }}">
                                     <i class="ti ti-percentage"></i><span>लेट फीस की सेटिंग</span>
                                 </a>
                             @endif
-                            <a href="{{ route('inventory.categories') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.categories') ? 'active' : '' }}">
+                            <a href="{{ route('inventory.categories') }}" @click="closeAll()" class="{{ request()->routeIs('inventory.categories') ? 'active' : '' }}">
                                 <i class="ti ti-category"></i><span>श्रेणियाँ</span>
                             </a>
-                            <a href="{{ route('inventory.units') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.units') ? 'active' : '' }}">
+                            <a href="{{ route('inventory.units') }}" @click="closeAll()" class="{{ request()->routeIs('inventory.units') ? 'active' : '' }}">
                                 <i class="ti ti-scale"></i><span>इकाइयाँ</span>
                             </a>
                             @can('create', App\Modules\Inventory\Domain\Models\Product::class)
-                                <a href="{{ route('inventory.stock-settings') }}" @click="settingsOpen = false; sidebarOpen = false" class="{{ request()->routeIs('inventory.stock-settings') ? 'active' : '' }}">
+                                <a href="{{ route('inventory.stock-settings') }}" @click="closeAll()" class="{{ request()->routeIs('inventory.stock-settings') ? 'active' : '' }}">
                                     <i class="ti ti-box-seam"></i><span>स्टॉक सेटिंग</span>
                                 </a>
                             @endcan
@@ -106,7 +106,7 @@
     </aside>
     <div class="app-main">
         <header class="app-topbar">
-            <button type="button" class="mobile-menu-button" aria-label="मेन्यू खोलें" @click="sidebarOpen = true"><i class="ti ti-menu-2"></i></button>
+            <button type="button" class="mobile-menu-button" aria-label="मेन्यू खोलें" @click="openSidebar()"><i class="ti ti-menu-2"></i></button>
             <div class="topbar-title">@yield('page-title', 'डैशबोर्ड')</div>
             <div class="topbar-shop">{{ app(\App\Tenancy\CurrentShop::class)->require()->name }}</div>
         </header>
