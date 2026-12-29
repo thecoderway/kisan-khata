@@ -40,11 +40,7 @@ class UnitController extends Controller
             });
         }
 
-        if (isset($validated['pageSize'])) {
-            return UnitResource::collection($query->paginate((int) $validated['pageSize']));
-        }
-
-        return UnitResource::collection($query->get());
+        return UnitResource::collection($query->paginate((int) ($validated['pageSize'] ?? 15)));
     }
 
     public function store(UnitRequest $request, ManageUnit $manage): UnitResource
