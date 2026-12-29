@@ -26,7 +26,7 @@ class SecurityHeadersTest extends TestCase
 
     public function test_api_responses_also_include_shop_app_security_headers(): void
     {
-        $response = $this->getJson('/api/v1/user');
+        $response = $this->getJson('/api/user');
 
         $response->assertUnauthorized()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
