@@ -735,7 +735,7 @@ The API foundation should be implemented alongside the relevant backend modules.
 - Restore testing.
 - Error monitoring.
 - Application logging.
-- Security review, including F-02 production deployment configuration, F-03 Shop App-wide security headers/CSP, F-05 per-device token revocation and F-06 tamper-resistant audit logs.
+- Security review, including F-05 per-device token revocation, F-06 tamper-resistant audit logs and F-02 production environment security. F-03 Shop App security headers/Alpine CSP migration is complete through PR #240.
 - Comprehensive role authorization, authenticated API-write, private-file and export security testing.
 - Branch protection and required CI-check verification.
 - Performance review.
@@ -1160,39 +1160,53 @@ The Product Owner confirmed Inventory Phase 6 posting/history workflows and cons
 
 ## 29. Current Product Owner Scope Update — 2026-12-29
 
-This section supersedes earlier roadmap notes that conflict with the current Product Owner scope. Older sections remain as historical context only; they do not make excluded work active again.
+This section records the Product Owner's current ordered release-readiness queue. It supersedes earlier roadmap notes wherever they conflict with the selected execution order. Historical delivery records remain for traceability.
 
-### Active work
+### Current execution order
 
-1. **Phase 14 — Production Readiness and Security:**
-   - [ ] F-02 production deployment configuration.
-   - [ ] F-03 security headers and CSP across the entire Shop App. Initial nonce-based report-only implementation is on branch `security/f03-shop-app-security-headers`; browser compatibility review and enforcement remain.
-   - [ ] F-05 per-device token revocation.
-   - [ ] F-06 tamper-resistant audit logs.
-   - [ ] Production secrets, HTTPS and trusted-proxy configuration.
-   - [ ] Database/storage backups and a tested restore drill.
-   - [ ] Comprehensive role, authenticated API-write, private-file and export security testing.
-   - [ ] Verify branch protection and required CI checks.
-   - Dependency security scanning is already implemented through PR #226 and is not pending.
-2. **Voice Assistant:** Hindi + English production integration for Customer, Product, Sale and Payment forms. The working browser proof of concept is not yet the completed form integration.
-3. **Phase 13 — API Finalization and Android Readiness.**
-4. **Phase 15 — Android Application.**
+1. **F-05 — Per-device Token Revocation**
+   - Device identification metadata for issued Sanctum tokens.
+   - Safe authenticated device/token listing.
+   - Revoke one selected device and revoke all other devices.
+   - Strict token ownership/authorization and no raw bearer-token exposure.
+   - Automated tests for ownership, selective revocation, revoke-other-devices and unauthorized requests.
 
-### Post-deployment configuration only
+2. **F-06 — Audit Log Tamper Resistance**
+   - Audit important audit-event write coverage.
+   - Add a tamper-evident hash-chain with explicit ordering/concurrency handling.
+   - Add a verification command/mechanism.
+   - Detect and report integrity failures.
+   - Automated tests for mutation, deletion and hash mismatch.
+   - Production runtime database least-privilege permissions are configured under F-02. Hash-chain detection alone is not protection against a privileged database administrator rewriting the complete chain without an independently protected checkpoint.
 
-Email SMTP settings for password reset and email verification will be configured after server deployment. This is not current feature-development work.
+3. **F-02 — Production Environment Security**
+   - Production .env, protected APP_KEY/secrets and APP_DEBUG=false.
+   - HTTPS termination and documented proxy topology; trust only known proxies and required forwarded headers.
+   - Secure cookies, production database credentials/network restrictions and filesystem permissions.
+   - Safe logging/error handling and monitoring.
+   - Encrypted backups and a successful restore test.
+   - Safe deployment and recovery procedures.
+   - Preserve the local-only bootstrap/app.php trusted-proxy configuration; do not commit it.
 
-### Removed from current scope
+4. **Production Deployment**
+   - Begin only after F-05, F-06 and F-02 have been implemented/reviewed and the release gate is approved.
+   - Controlled migrations, production asset build, cache/config setup and post-deployment verification.
+   - Verify HTTPS, authentication, subscription access, critical shop workflows, monitoring and backup/restore.
+   - Deployment and production data changes require explicit Product Owner approval.
 
-The following items must not appear as active pending work or be scheduled unless the Product Owner explicitly reopens them:
+5. **Email SMTP Configuration — post-deployment**
+   - Configure production SMTP and sender identity after deployment.
+   - Verify password-reset email and registration/email-verification delivery end to end.
+   - This is a post-deployment environment configuration task, not pre-deployment feature development.
 
-- Live SMS provider integration / OTP message delivery.
-- Automatic translation provider integration.
-- Phase 10 Crop-Season Settlement.
-- Customer financial “छूट / बकाया माफ” adjustment feature.
+### Completed / not part of this queue
 
-### Completed
+- **F-03 — Shop App security headers and Alpine CSP migration:** complete through PR #240, merged at 1ef6050105c02d01ae80b6493bc370502564fc84; CI passed and Product Owner manual browser smoke testing was accepted.
+- Dependency security scanning through PR #226 is implemented for its documented scope.
+- UPI configuration and end-to-end manual subscription payment workflow testing are confirmed working.
 
-- UPI configuration and end-to-end manual subscription payment workflow testing are confirmed working by the Product Owner on 2026-12-29.
+### Other roadmap work and scope boundaries
 
-No production deployment or release is implied by this update.
+- Voice Assistant integration, Phase 13 API finalization/Android readiness and Phase 15 native Android remain separately tracked roadmap work; they are not inserted into this five-step release-readiness sequence.
+- Live SMS provider integration / OTP message delivery, automatic translation provider integration, Phase 10 Crop-Season Settlement and customer financial “छूट / बकाया माफ” adjustment feature remain outside current product scope unless the Product Owner explicitly reopens them.
+- No production deployment or release is implied by this roadmap update.

@@ -93,3 +93,13 @@ A new CI dependency-audit step was trialed on a dedicated branch. `composer audi
 The first Composer audit step stopped that CI job before the npm audit step, so the npm dependency audit result is **not yet known**. Do not infer that npm dependencies are clean. A follow-up CI adjustment will run the npm audit independently so both ecosystems are reported even when one audit fails.
 
 No dependency versions or lockfiles were changed by this audit trial. The exact output is available in GitHub Actions run [52485188592](https://github.com/thecoderway/kisan-khata/actions/runs/52485188592). This finding does not by itself establish exploitability in Kisan Khata; it establishes that the installed package versions match published security advisories and need triage/remediation.
+
+
+## Current status reconciliation — 2026-12-29
+
+This is a dated reconciliation of the point-in-time findings above; it does not rewrite the original audit evidence or claim a complete penetration test.
+
+- **F-03 / AUD-02:** Shop App security-header and Alpine CSP work was subsequently completed through PR #240, merged at 1ef6050105c02d01ae80b6493bc370502564fc84. CI passed and the Product Owner confirmed the manual browser smoke workflows. The earlier statement that the CSP work was still on a feature branch is historical and is superseded. Production-edge HTTPS/HSTS verification remains part of F-02 and actual deployment validation.
+- **Dependency scanning:** CI dependency/security scanning was delivered through PR #226. The dependency-audit trial described above is historical; do not treat that trial alone as a current unresolved dependency blocker.
+- **Current Product Owner execution order:** F-05 Per-device Token Revocation → F-06 Audit Log Tamper Resistance → F-02 Production Environment Security → Production Deployment → Email SMTP Configuration (after deployment). See docs/PROJECT-STATUS.md Section 49 and docs/10-development-roadmap.md Section 29.
+- This reconciliation does not claim F-05, F-06, F-02, production deployment or Email SMTP configuration are complete. It also does not convert the limited authenticated checks in this report into a full security sign-off.
