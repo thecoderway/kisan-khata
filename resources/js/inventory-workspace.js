@@ -55,9 +55,22 @@ if (page) {
     }
     const open = title => drawer?.dispatchEvent(new CustomEvent('kk-drawer:open',{detail:{title,width:'wide'}}));
     const close = () => drawer?.dispatchEvent(new CustomEvent('kk-drawer:close'));
+    async function fetchAllPages(path) {
+        const records = [];
+        let pageNumber = 1;
+        while (true) {
+            const separator = path.includes('?') ? '&' : '?';
+            const payload = await call(path + separator + 'pageSize=100&page=' + pageNumber);
+            records.push(...(payload.data || []));
+            const currentPage = Number(payload.meta?.current_page ?? payload.current_page ?? pageNumber);
+            const lastPage = Number(payload.meta?.last_page ?? payload.last_page ?? currentPage);
+            if (currentPage >= lastPage) return records;
+            pageNumber = currentPage + 1;
+        }
+    }
     async function masters() {
-        const [u,c] = await Promise.all([call('/units?include_inactive=1'),call('/product-categories?status=all')]);
-        units=u.data||[]; categories=c.data||[];
+        const [u,c] = await Promise.all([fetchAllPages('/units?include_inactive=1'),fetchAllPages('/product-categories?status=all')]);
+        units=u; categories=c;
     }
     async function load() {
         if (!root) return;
