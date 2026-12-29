@@ -362,15 +362,28 @@ class ProductMasterApiTest extends TestCase
         $owner = $this->userFor($shop);
         Sanctum::actingAs($owner, ['app']);
 
-        $this->getJson('/api/v1/units')
+        $unitsPageOne = $this->getJson('/api/v1/units')
             ->assertOk()
             ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonPath('meta.total', count(StandardUnitCatalogue::all()))
             ->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total']]);
+        $this->assertCount(15, $unitsPageOne->json('data'));
+        $this->getJson('/api/v1/units?page=2')
+            ->assertOk()
+            ->assertJsonCount(15, 'data');
 
-        $this->getJson('/api/v1/product-categories')
+        foreach (range(1, 16) as $number) {
+            $this->postJson('/api/v1/product-categories', ['name' => 'श्रेणी '.$number])->assertCreated();
+        }
+        $categoriesPageOne = $this->getJson('/api/v1/product-categories')
             ->assertOk()
             ->assertJsonPath('per_page', 15)
+            ->assertJsonPath('total', 16)
             ->assertJsonStructure(['data', 'current_page', 'last_page', 'per_page', 'total']);
+        $this->assertCount(15, $categoriesPageOne->json('data'));
+        $this->getJson('/api/v1/product-categories?page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
 
         $this->getJson('/api/v1/units?pageSize=101')
             ->assertUnprocessable()
