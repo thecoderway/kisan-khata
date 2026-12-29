@@ -36,17 +36,13 @@ class CategoryController extends Controller
             $query->where('name', 'like', '%'.trim($validated['q']).'%');
         }
 
-        if (isset($validated['pageSize'])) {
-            return response()->json($query->paginate((int) $validated['pageSize'])->through(
-                fn (ProductCategory $category): array => [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                    'is_active' => $category->is_active,
-                ],
-            ));
-        }
-
-        return response()->json(['data' => $query->get(['id', 'name', 'is_active'])]);
+        return response()->json($query->paginate((int) ($validated['pageSize'] ?? 15))->through(
+            fn (ProductCategory $category): array => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'is_active' => $category->is_active,
+            ],
+        ));
     }
 
     public function store(CategoryRequest $request, ManageCategory $manage): JsonResponse

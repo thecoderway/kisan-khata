@@ -356,6 +356,44 @@ class ProductMasterApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'यूरिया 45 किलो');
     }
 
+    public function test_unit_and_category_directories_are_paginated_by_default_and_reject_invalid_page_sizes(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $unitsPageOne = $this->getJson('/api/v1/units')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonPath('meta.total', count(StandardUnitCatalogue::all()))
+            ->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total']]);
+        $this->assertCount(15, $unitsPageOne->json('data'));
+        $this->getJson('/api/v1/units?page=2')
+            ->assertOk()
+            ->assertJsonCount(15, 'data');
+
+        foreach (range(1, 16) as $number) {
+            $this->postJson('/api/v1/product-categories', ['name' => 'श्रेणी '.$number])->assertCreated();
+        }
+        $categoriesPageOne = $this->getJson('/api/v1/product-categories')
+            ->assertOk()
+            ->assertJsonPath('per_page', 15)
+            ->assertJsonPath('total', 16)
+            ->assertJsonStructure(['data', 'current_page', 'last_page', 'per_page', 'total']);
+        $this->assertCount(15, $categoriesPageOne->json('data'));
+        $this->getJson('/api/v1/product-categories?page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->getJson('/api/v1/units?pageSize=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pageSize']);
+
+        $this->getJson('/api/v1/product-categories?pageSize=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pageSize']);
+    }
+
     public function test_category_and_unit_directories_support_search_and_pagination(): void
     {
         $shop = Shop::factory()->create();
