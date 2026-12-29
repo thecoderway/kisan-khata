@@ -1170,7 +1170,7 @@ This section is the current source of truth for active delivery scope and supers
 ### Active production readiness and security work
 
 - [ ] **F-02 — Production deployment configuration.** Define and verify production environment configuration and deployment procedure.
-- [ ] **F-03 — Shop App-wide security headers and CSP.** Apply and test a compatible policy across the Shop App, including required Tabler/Vite assets and browser workflows.
+- [ ] **F-03 — Shop App-wide security headers and CSP.** Initial implementation is on branch `security/f03-shop-app-security-headers`: global response headers and nonce-based CSP in report-only mode, with focused feature tests. Review CI and browser CSP reports against Tabler/Vite, Alpine interactions, scanner camera, and financial/customer inline scripts; fix violations, then enforce only after compatibility is proven.
 - [ ] **F-05 — Per-device token revocation.** Review and implement device/session-specific token lifecycle and revocation.
 - [ ] **F-06 — Tamper-resistant audit logs.** Strengthen audit-log integrity beyond application-layer append-only protections.
 - [ ] Production secrets, HTTPS and trusted-proxy topology.
@@ -1178,7 +1178,7 @@ This section is the current source of truth for active delivery scope and supers
 - [ ] Comprehensive security testing for role authorization, authenticated API writes, private files and exports.
 - [ ] Verify GitHub branch protection and required CI checks with repository administration access.
 
-CI dependency/security scanning was delivered through PR #226 and is not an outstanding implementation item. This checklist is not a claim that a formal penetration test or release sign-off has occurred.
+CI dependency/security scanning was delivered through PR #226 and is not an outstanding implementation item. F-03 remains open until report-only browser validation is complete and the policy is safely enforced. This checklist is not a claim that a formal penetration test or release sign-off has occurred.
 
 ### Active product delivery
 

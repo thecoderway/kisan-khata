@@ -137,7 +137,7 @@
 @endpush
 
 @push('scripts')
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         window.KKFinancialWorkspace = {
             section: 'customer-detail',
             role: @json(auth()->user()->role),
@@ -147,7 +147,7 @@
             today: @json(now(app(\App\Tenancy\CurrentShop::class)->require()->timezone)->toDateString()),
         };
     </script>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (() => {
             const root = document.querySelector('[data-customer-settlement-history]');
             if (!root) return;

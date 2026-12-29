@@ -48,7 +48,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 (() => {
     const video = document.getElementById('mobile-scanner-video');
     const status = document.getElementById('mobile-scanner-status');
