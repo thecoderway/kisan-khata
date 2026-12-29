@@ -1166,7 +1166,7 @@ This section supersedes earlier roadmap notes that conflict with the current Pro
 
 1. **Phase 14 — Production Readiness and Security:**
    - [ ] F-02 production deployment configuration.
-   - [ ] F-03 security headers and CSP across the entire Shop App.
+   - [ ] F-03 security headers and CSP across the entire Shop App. Initial nonce-based report-only implementation is on branch `security/f03-shop-app-security-headers`; browser compatibility review and enforcement remain.
    - [ ] F-05 per-device token revocation.
    - [ ] F-06 tamper-resistant audit logs.
    - [ ] Production secrets, HTTPS and trusted-proxy configuration.
