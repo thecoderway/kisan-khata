@@ -1,8 +1,9 @@
 import '@tabler/core/dist/js/tabler.min.js';
 import './confirmation-dialog.js';
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 import { registerCustomerLocation } from './customer-location';
+import { registerShopLocation } from './shop-location';
 import { registerCustomerDirectory } from './customer-directory';
 import { registerUserDirectory } from './user-directory';
 import { registerUserAuditHistory } from './user-audit-history';
@@ -41,9 +42,39 @@ if (document.getElementById('report-type')) {
 window.Alpine = Alpine;
 
 registerCustomerLocation(Alpine);
+registerShopLocation(Alpine);
 registerCustomerDirectory();
 registerUserDirectory();
 registerUserAuditHistory();
+
+Alpine.data('appShell', () => ({
+    sidebarOpen: false,
+
+    openSidebar() {
+        this.sidebarOpen = true;
+    },
+
+    closeSidebar() {
+        this.sidebarOpen = false;
+    },
+}));
+
+Alpine.data('sidebarSettings', () => ({
+    settingsOpen: false,
+
+    toggleSettings() {
+        this.settingsOpen = !this.settingsOpen;
+    },
+
+    closeSettings() {
+        this.settingsOpen = false;
+    },
+
+    closeAll() {
+        this.settingsOpen = false;
+        this.$el.closest('.app-shell')?.dispatchEvent(new CustomEvent('kk-sidebar:close'));
+    },
+}));
 
 Alpine.data('actionDrawer', () => ({
     isOpen: false,
@@ -63,7 +94,16 @@ Alpine.data('actionDrawer', () => ({
     previousInertStates: [],
 
     init() {
+        this.title = this.$el.dataset.initialTitle || '';
+        this.width = this.$el.dataset.initialWidth === 'wide' ? 'wide' : 'default';
+
         this.$el.addEventListener('kk-drawer:open', (event) => this.open(event.detail || {}));
+
+        this.$nextTick(() => {
+            if (this.$refs.body?.querySelector('[data-drawer-error-summary]')) {
+                this.open({ title: this.title, width: this.width });
+            }
+        });
     },
 
     open(options = {}) {
@@ -109,15 +149,15 @@ Alpine.data('actionDrawer', () => ({
         }
         if (!this.isOpen || this.$refs.panel?.querySelector('form[data-submitting="true"]')) return;
 
-        this.isOpen = false;
-        document.body.style.overflow = this.previousBodyOverflow;
         this.previousInertStates.forEach(({ element, inert }) => { element.inert = inert; });
         this.previousInertStates = [];
 
-        this.$nextTick(() => {
-            if (this.previousFocus?.isConnected) this.previousFocus.focus();
-            this.previousFocus = null;
-        });
+        const focusTarget = this.previousFocus;
+        if (focusTarget?.isConnected) focusTarget.focus();
+        this.previousFocus = null;
+
+        this.isOpen = false;
+        document.body.style.overflow = this.previousBodyOverflow;
     },
 
     onEscape(event) {

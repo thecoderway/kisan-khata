@@ -29,7 +29,9 @@
 
         <hr class="my-4">
         <section
-            x-data="customerLocation(@js(['village_code' => old('village_code', $customer?->village_code ?? ($locationDefaults['village_code'] ?? null))]), @js(route('customers.villages')))"
+            x-data="customerLocation"
+            data-village-code="{{ old('village_code', $customer?->village_code ?? ($locationDefaults['village_code'] ?? '')) }}"
+            data-endpoint="{{ route('customers.villages') }}"
         >
             <div class="form-section-heading"><i class="ti ti-map-pin"></i><div><h2>गाँव</h2><p>ग्राहक का गाँव खोजकर चुनें।</p></div></div>
             <div>
@@ -39,7 +41,7 @@
                     aria-controls="customer-village-options" x-ref="villageInput" x-model="villageSearch"
                     @focus="openVillageMenuIfReady()" @keydown.escape.prevent="closeVillageMenu()"
                     @keydown.arrow-down.prevent="focusFirstVillageOption()"
-                    @input.debounce.250ms="villageCode = ''; searchVillages()">
+                    @input.debounce.250ms="onVillageInput()">
                 <input type="hidden" name="village_code" x-model="villageCode">
                 <template x-teleport="body">
                     <div id="customer-village-options" class="list-group customer-village-options"

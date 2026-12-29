@@ -1,17 +1,21 @@
 import { attachVillageDropdown } from './village-dropdown';
 
 export function registerCustomerLocation(Alpine) {
-    Alpine.data('customerLocation', (initial = {}, endpoint = '') => ({
-        villageCode: initial.village_code || '',
+    Alpine.data('customerLocation', () => ({
+        villageCode: '',
         villageSearch: '',
         villages: [],
         error: '',
-        endpoint,
+        endpoint: '',
         requestId: 0,
         setVillageMenuOpen: null,
         outsideClickHandler: null,
 
         init() {
+            const initialVillageCode = this.$el.dataset.villageCode || '';
+            this.villageCode = initialVillageCode;
+            this.endpoint = this.$el.dataset.endpoint || '';
+
             this.$nextTick(() => {
                 if (!this.$el.isConnected) return;
 
@@ -53,6 +57,11 @@ export function registerCustomerLocation(Alpine) {
         async loadSelectedVillage() {
             const payload = await this.request({ code: this.villageCode });
             if (payload?.selected) this.villageSearch = payload.selected.label;
+        },
+
+        onVillageInput() {
+            this.villageCode = '';
+            this.searchVillages();
         },
 
         async searchVillages() {

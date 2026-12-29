@@ -5,14 +5,15 @@
 ])
 
 <div
-    x-data="actionDrawer()"
-    x-init="$nextTick(() => { if ($refs.body.querySelector('[data-drawer-error-summary]')) open({ title: @js($title), width: @js($width) }) })"
+    x-data="actionDrawer"
+    data-initial-title="{{ $title }}"
+    data-initial-width="{{ $width }}"
     x-on:keydown.escape.window="onEscape($event)"
     x-on:kk-drawer:close="close()"
     x-on:keydown.tab="trapFocus($event)"
     x-on:submit="onSubmit($event)"
     class="kk-drawer-root"
-    :aria-hidden="(!isOpen).toString()"
+    :aria-hidden="!isOpen"
 >
     <div
         class="kk-drawer-backdrop"
@@ -43,7 +44,7 @@
     >
         <header class="kk-drawer-header">
             <div>
-                <h2 id="{{ $id }}-title" class="kk-drawer-title" x-text="title || @js($title)">{{ $title }}</h2>
+                <h2 id="{{ $id }}-title" class="kk-drawer-title" x-text="title">{{ $title }}</h2>
                 <p class="kk-drawer-subtitle" x-show="subtitle" x-text="subtitle"></p>
             </div>
             <button type="button" class="btn btn-icon btn-ghost-secondary" aria-label="Drawer बंद करें" x-on:click="close()">
