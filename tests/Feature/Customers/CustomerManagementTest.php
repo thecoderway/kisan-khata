@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
 use Tests\TestCase;
@@ -701,9 +703,9 @@ class CustomerManagementTest extends TestCase
 
         $this->withCookie(config('session.cookie'), $sessionCookie)
             ->get(route('customers.index', [
-            'drawer_action' => 'edit',
-            'drawer_customer_id' => $customer->id,
-        ]))->assertOk()->assertSee('data-drawer-error-summary', false);
+                'drawer_action' => 'edit',
+                'drawer_customer_id' => $customer->id,
+            ]))->assertOk()->assertSee('data-drawer-error-summary', false);
     }
 
     public function test_customer_lifecycle_drawer_renders_authorized_reason_forms_and_recovers_validation_errors(): void
@@ -727,14 +729,14 @@ class CustomerManagementTest extends TestCase
 
         $response = $this->withCookie(config('session.cookie'), $initialCookie)
             ->post(route('customers.deactivate', $customer->id), [
-            'reason' => '   ',
-            'drawer_context' => '1',
-        ])->assertRedirect($url)->assertSessionHasErrors('reason');
+                'reason' => '   ',
+                'drawer_context' => '1',
+            ])->assertRedirect($url)->assertSessionHasErrors('reason');
 
-        $errors = new \Illuminate\Support\ViewErrorBag;
+        $errors = new ViewErrorBag;
         $errors->put(
             'default',
-            new \Illuminate\Support\MessageBag(['reason' => 'कारण आवश्यक है।'])
+            new MessageBag(['reason' => 'कारण आवश्यक है।'])
         );
 
         $html = view('customers.partials.lifecycle-form', [
@@ -806,9 +808,9 @@ class CustomerManagementTest extends TestCase
 
         $response = $this->withCookie(config('session.cookie'), $setupCookie)
             ->delete(route('customers.soft-delete', $customer->id), [
-            'reason' => 'Requested cleanup',
-            'drawer_context' => '1',
-        ])->assertRedirect($url)->assertSessionHasErrors('customer');
+                'reason' => 'Requested cleanup',
+                'drawer_context' => '1',
+            ])->assertRedirect($url)->assertSessionHasErrors('customer');
 
         $sessionCookie = $response->getCookie(config('session.cookie'))->getValue();
 
