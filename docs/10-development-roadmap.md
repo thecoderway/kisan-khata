@@ -1,6 +1,6 @@
 # Kisan Khata — Development Roadmap
 
-**Document Version:** 2.1  
+**Document Version:** 2.2  
 **Status:** Approved  
 **Delivery Approach:** Incremental Development  
 **Architecture:** Modular Monolith  
@@ -254,7 +254,7 @@ Use the following development cycle:
 - Customer policies.
 - Customer controllers and API endpoints.
 - Customer UI with shop-location preselection and customer override.
-- Translation integration.
+- Automatic translation provider integration is excluded from the current Product Owner scope (2026-12-29).
 - Customer and geographic hierarchy tests.
 
 ### Acceptance criteria
@@ -535,7 +535,7 @@ It must not be repeatedly posted by an ordinary daily/monthly background interes
 
 ## 13. Phase 10 — Crop-Season Settlement
 
-**Status: DEFERRED TO A FUTURE RELEASE — NOT IN THE CURRENT WORK PLAN.** The Product Owner explicitly deferred Phase 10 on 2026-11-27. Do not schedule, branch, audit further, design in detail, implement, migrate or change financial data for this phase unless the Product Owner explicitly reactivates it. The scope below is retained as a future placeholder only. The existing annual-interest settlement engine must not be treated as crop-season settlement.
+**Status: REMOVED FROM CURRENT PRODUCT SCOPE — 2026-12-29.** The Product Owner has removed Crop-Season Settlement from the active product plan. Do not schedule, estimate, branch, design, implement, migrate or change financial data for this phase unless the Product Owner explicitly reopens the scope. The historical scope notes below are retained only for traceability. The existing annual-interest settlement engine must not be treated as crop-season settlement.
 
 ### Objectives
 
@@ -684,7 +684,7 @@ It must not be repeatedly posted by an ordinary daily/monthly background interes
 - Expiry/read-only/export/logout acceptance tests added and CI-verified (PR #178).
 - Global trial duration and no-grace rules delivered (PR #179).
 - Subscription plan form rendering/layout corrections delivered (PRs #180 and #181).
-- Product Owner reports the complete subscription workflow is working correctly and explicitly accepts it on 2026-12-24.
+- Product Owner reports the complete subscription workflow is working correctly and explicitly accepts it on 2026-12-24. On 2026-12-29, the Product Owner additionally confirmed UPI configuration and end-to-end manual subscription payment workflow testing are complete and working.
 - This acceptance does not claim production deployment, live payment-gateway integration, or completion of Phase 14 Production Readiness.
 
 ## 16. Phase 13 — API Finalization and Android Readiness
@@ -723,6 +723,8 @@ The API foundation should be implemented alongside the relevant backend modules.
 
 ## 17. Phase 14 — Production Readiness
 
+**Current status: OPEN.** The production/security release gate remains incomplete. The current Product Owner checklist is recorded in the final “Current Product Owner Scope Update” section below.
+
 ### Objectives
 
 - Production hosting.
@@ -733,7 +735,9 @@ The API foundation should be implemented alongside the relevant backend modules.
 - Restore testing.
 - Error monitoring.
 - Application logging.
-- Security review.
+- Security review, including F-02 production deployment configuration, F-03 Shop App-wide security headers/CSP, F-05 per-device token revocation and F-06 tamper-resistant audit logs.
+- Comprehensive role authorization, authenticated API-write, private-file and export security testing.
+- Branch protection and required CI-check verification.
 - Performance review.
 - Deployment procedure.
 - Recovery procedure.
@@ -750,7 +754,11 @@ The API foundation should be implemented alongside the relevant backend modules.
 
 ### Acceptance criteria
 
-- Production configuration is secure.
+- Production configuration is secure, including secrets, HTTPS and trusted-proxy topology.
+- Security headers/CSP cover the Shop App and are verified against the production frontend.
+- Per-device token revocation and tamper-resistant audit-log controls are verified.
+- Role, API-write, private-file and export security tests pass.
+- Branch protection and required CI checks are verified.
 - Backups run successfully.
 - Restore procedure has been tested.
 - Tenant isolation is verified.
@@ -863,7 +871,7 @@ AI-generated code must be reviewed before merging.
 - Interest engine.
 - Interest policies.
 - Annual auto settlement.
-- Crop-season settlement.
+- Crop-season settlement is outside the current Product Owner scope (2026-12-29).
 - Financial reports.
 
 ### Milestone D — Commercial SaaS Release
@@ -1146,3 +1154,45 @@ The authoritative PR links, exact merged status and acceptance boundary are reco
 ### Current Inventory workstream status reconciliation — 2026-12-29
 
 The Product Owner confirmed Inventory Phase 6 posting/history workflows and consolidated Inventory–Financial regression, and Inventory Phase 8 regression acceptance, complete on 2026-12-29. These current statuses supersede older dated progress notes that recorded those gates as pending. The acceptance is scoped to the Inventory workstream and does **not** declare the overall application production-ready or released. See `docs/PROJECT-STATUS.md` §48 and `docs/inventory/04-phase-6-implementation-specification.md`.
+
+
+---
+
+## 29. Current Product Owner Scope Update — 2026-12-29
+
+This section supersedes earlier roadmap notes that conflict with the current Product Owner scope. Older sections remain as historical context only; they do not make excluded work active again.
+
+### Active work
+
+1. **Phase 14 — Production Readiness and Security:**
+   - [ ] F-02 production deployment configuration.
+   - [ ] F-03 security headers and CSP across the entire Shop App.
+   - [ ] F-05 per-device token revocation.
+   - [ ] F-06 tamper-resistant audit logs.
+   - [ ] Production secrets, HTTPS and trusted-proxy configuration.
+   - [ ] Database/storage backups and a tested restore drill.
+   - [ ] Comprehensive role, authenticated API-write, private-file and export security testing.
+   - [ ] Verify branch protection and required CI checks.
+   - Dependency security scanning is already implemented through PR #226 and is not pending.
+2. **Voice Assistant:** Hindi + English production integration for Customer, Product, Sale and Payment forms. The working browser proof of concept is not yet the completed form integration.
+3. **Phase 13 — API Finalization and Android Readiness.**
+4. **Phase 15 — Android Application.**
+
+### Post-deployment configuration only
+
+Email SMTP settings for password reset and email verification will be configured after server deployment. This is not current feature-development work.
+
+### Removed from current scope
+
+The following items must not appear as active pending work or be scheduled unless the Product Owner explicitly reopens them:
+
+- Live SMS provider integration / OTP message delivery.
+- Automatic translation provider integration.
+- Phase 10 Crop-Season Settlement.
+- Customer financial “छूट / बकाया माफ” adjustment feature.
+
+### Completed
+
+- UPI configuration and end-to-end manual subscription payment workflow testing are confirmed working by the Product Owner on 2026-12-29.
+
+No production deployment or release is implied by this update.
