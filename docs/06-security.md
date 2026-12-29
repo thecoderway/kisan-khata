@@ -1,6 +1,6 @@
 # Kisan Khata — Security Architecture
 
-**Document Version:** 2.1  
+**Document Version:** 2.1
 **Status:** Approved
 
 ---
@@ -544,3 +544,16 @@ ADR-0012 is authoritative where earlier wording in this document conflicts.
 - Tenant-scope every allocation, payment, sale, interest item, reversal, policy version and ledger entry. Validate composite ownership among Shop, Customer, Payment and Sale.
 - Idempotency keys must be scoped to the tenant and operation; duplicate submissions must not create duplicate financial postings, allocations or interest.
 - All posting, allocation, reversal, balance projection and audit writes must be atomic and concurrency-safe.
+
+## 25. Security audit evidence — 2026-12-29
+
+This section records review evidence and does not amend or waive the approved security requirements above.
+
+- A partial repository and limited authenticated endpoint review is recorded in [`docs/security-audit-2026-12-29.md`](security-audit-2026-12-29.md).
+- On the user-confirmed disposable development tunnel, two test shops were registered and verified. Cross-shop customer detail reads returned 404 in both directions; three Manager-only forbidden pages returned 403. This evidence covers only those tested web read paths, not all tenant or role boundaries.
+- A stored inert markup string in a customer name rendered as escaped text. The temporary probe customer was soft-deleted through the normal UI. The test shops/accounts, one customer in each shop, and one unpaid test Sale in Shop A remain in development data; no payment was posted.
+- PHP syntax parsing covered 292 PHP files with no parse failures under PHP 8.2.12. This does not establish compatibility with the required PHP 8.3+ runtime.
+- PHP 8.4.10 and Node 22.15.0 are installed and satisfy the project manifests, but PHPUnit/Node test runners cannot launch against this WSL UNC workspace from Windows. Docker access was denied. DB-backed tests also require explicit approval because `RefreshDatabase`/`DatabaseMigrations` reset the dedicated test database.
+- Trusted-proxy configuration, app-wide response headers, production environment controls, recovery evidence, broader authenticated role/tenant/write tests, mandatory inventory lookup pagination, and complete module-by-module line review remain open as detailed in the audit report.
+
+This evidence is not a production security sign-off. All requirements in Sections 1–23 and the approved Phase 5 rules remain in force.

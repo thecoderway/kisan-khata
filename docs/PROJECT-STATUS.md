@@ -1,7 +1,7 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-24  
-**Status Snapshot Base:** `main` at `3fca9e71a3485bf2c308096dc680384cf016d07b` (PR #181; subscription form layout fix).  
+**Last Updated:** 2026-12-29
+**Status Snapshot Base:** `main` at `3fca9e71a3485bf2c308096dc680384cf016d07b` (PR #181; subscription form layout fix).
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
 **Project Status:** Phase 12 Subscription System implementation is merged and manually accepted by the Product Owner on 2026-12-24; underlying implementation PRs passed CI; the delivered financial phases and Inventory Phases 1–5 and 7 are accepted for their documented scopes; Inventory Phase 6 remains in progress pending consolidated posting/history and Inventory–Financial regression acceptance. The application-wide mobile-first UX initiative has been merged and manually accepted by the Product Owner across Inventory, Customer, Sales, Payment, Ledger, Financial and Staff workflows (evidence: `docs/ui/08-mobile-first-acceptance-closeout.md`). The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Phase 10 Crop-Season Settlement remains deferred. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
@@ -281,8 +281,8 @@ If a relevant document or ADR conflicts or is ambiguous, stop and report the con
 
 ## 10. Verified technical evidence
 
-**Execution date:** 2026-11-23 to 2026-11-25 (recorded evidence; individual run dates are noted below)  
-**Environment:** local Docker Compose development environment  
+**Execution date:** 2026-11-23 to 2026-11-25 (recorded evidence; individual run dates are noted below)
+**Environment:** local Docker Compose development environment
 **Verified by Product Owner after merging PR #4:**
 - Local `main` fast-forwarded to `origin/main` at merge commit `73617d1`.
 - Working tree clean and local branch up to date at that time.
@@ -1120,3 +1120,17 @@ Additional customer, sales, payment, financial and inventory presentation work m
 - No production deployment, production migration, production data mutation or commercial release is claimed.
 
 **Detailed acceptance matrix:** `docs/ui/08-mobile-first-acceptance-closeout.md`.
+
+
+## 47. Security audit update — 2026-12-29
+
+**Status: PARTIAL / NOT A RELEASE SIGN-OFF.** A source review, runtime checks and limited authenticated checks on disposable development data were recorded in [`docs/security-audit-2026-12-29.md`](security-audit-2026-12-29.md). No product, security, tenancy, financial, or agent instruction was changed.
+
+- The user-confirmed disposable development tunnel was used to register and verify two test shops and create a Manager account. Cross-shop customer detail reads returned 404 in both directions; Manager requests to `/financial/reconciliation`, `/financial/audit`, and `/users/create` returned 403. These results cover only the tested web routes and do not establish complete tenant or role enforcement.
+- An inert markup string in a test customer name was displayed escaped; that probe customer was soft-deleted through the normal UI. Two test shops/accounts, one customer in each, the Manager account, and one unpaid ₹100 test Sale in Shop A remain in development data. No payment was posted and no Staff account was created.
+- Syntax parsing reported zero failures across 292 PHP files using PHP 8.2.12. PHP 8.4.10 is also installed and boots Laravel 13.43.0, but test-runner subprocesses cannot use this WSL UNC workspace from Windows. Node 22.15.0 meets Vite 8.3.8's engine requirement, but the Node test runner also cannot resolve the UNC workspace. Docker access was denied.
+- DB-backed Laravel tests remain unrun: they use `RefreshDatabase`/`DatabaseMigrations` and require explicit approval to reset the dedicated `kisan_khata_test` database, plus reachable MySQL 8.4 test infrastructure.
+- Trusted proxy review, app-wide response-header policy, production secrets/database/storage/recovery evidence, broader authenticated cross-tenant/role/write tests, inventory lookup pagination compliance, and full module-by-module line review remain open. The audit report lists the specific workspace/database access and approval needed to continue.
+- Existing feature status is unchanged: no production release is claimed, and Inventory Phase 6 remains in progress pending its documented acceptance work.
+
+See the audit report for evidence, priorities, limitations and recommended closeout order. This status update does not replace any approved baseline or accepted ADR.
