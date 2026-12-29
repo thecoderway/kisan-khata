@@ -1,9 +1,9 @@
 # Kisan Khata — Project Status
 
 **Last Updated:** 2026-12-29
-**Status Snapshot Base:** `main` at `742060dbf56c78ac1e71e54bd844541eda3b330e` (documentation/status synchronization commit; latest CI passed).
-**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. Phase 10 Crop-Season Settlement remains explicitly deferred.
-**Project Status:** Phase 12 Subscription System is merged and manually accepted (2026-12-24). Financial Phases 5–9 and Inventory Phases 1–8 are accepted for their documented scopes; Inventory Phase 6 posting/history and Inventory–Financial regression workflows, plus Phase 8 regression closeout, were subsequently confirmed complete by the Product Owner (2026-12-29; see Section 48 and the Inventory Phase 6 implementation specification). Inventory Phase 7 Reports and the application-wide mobile-first UX initiative are accepted. The Financial Report Centre was retired on 2026-12-03; Sales and Payment Registers remain active with their own summaries and print/CSV actions. Official Phase 10 Crop-Season Settlement remains deferred. Official Phases 13–15 and production readiness remain outstanding. No production deployment or release is claimed.
+**Status Snapshot Base:** `main` at `443db42b2c077e5aa2eef94e63f57a8e34ace30d` (latest dependency maintenance commit; main CI passed).
+**Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. The Product Owner's 2026-12-29 scope update removes Crop-Season Settlement, live SMS provider integration, automatic translation provider integration and the deferred customer financial write-off feature from the active product plan.
+**Project Status:** Phase 12 Subscription System is merged and manually accepted; the Product Owner also confirmed the UPI subscription workflow is working on 2026-12-29. Financial Phases 5–9 and Inventory Phases 1–8 are accepted for their documented scopes; Inventory Phase 6 posting/history and Inventory–Financial regression workflows, plus Phase 8 regression closeout, were confirmed complete (see Section 48 and the Inventory Phase 6 implementation specification). Inventory Phase 7 Reports and the application-wide mobile-first UX initiative are accepted. Current remaining delivery work is the Hindi/English Voice Assistant integration for Customer, Product, Sale and Payment forms, API finalization/Android readiness and the Phase 14 production/security checklist in Section 49. Email SMTP is a post-deployment environment configuration task, not current development work. No production deployment or release is claimed.
 **Release:** Not released; no production deployment is claimed.
 
 ## 1. Source of truth and mandatory project rules
@@ -21,7 +21,7 @@ These rules are mandatory for all future work, including AI-assisted work:
 7. **Tests are evidence:** Add relevant automated tests and actually run them. Never claim tests, builds, migrations or acceptance criteria passed without observed output.
 8. **Review all changes:** Report changed files, migrations, security implications, test output and known limitations. Preserve existing working functionality unless explicitly approved otherwise.
 9. **Documentation stays synchronized:** Update the relevant technical document and this status file in the same delivery whenever implementation changes documented behavior or verified progress. Distinguish implemented, tested, accepted and production-configured states.
-10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Never merge a PR until the Product Owner explicitly approves that merge, even when CI is green and GitHub reports it mergeable. SMS provider integration is explicitly deferred to the final integration/release-readiness stage by Product Owner instruction.
+10. **Approval gates:** Ask before significant architecture/business changes and PR creation when not already authorized. Never merge a PR until the Product Owner explicitly approves that merge, even when CI is green and GitHub reports it mergeable. Live SMS provider integration is outside the current product scope and must not be added unless the Product Owner explicitly reopens that scope.
 
 If any future instruction conflicts with these rules or approved documentation, do not guess; surface the conflict and ask for a decision.
 
@@ -67,18 +67,18 @@ The initial Docker/modular-monolith foundation and initial shop identity/authent
 | Phase 1 | Authentication and Shop Foundation | Partially implemented; core registration/authentication exists; user profile and shop profile deliverables/acceptance are not yet verified complete |
 | Phase 2 | Multi-Tenancy Foundation | **Complete — merged into `main` via PR #7** (`8c670a1`). Tenant context, fail-closed tenant queries, tenant-safe bulk writes, User/UserAuditLog ownership, private storage paths, cache-key namespacing, web/API boundaries and job context are implemented. MySQL 8.4 CI evidence: run #17 (132 tests / 389 assertions, 0 failures, 0 skipped); PR #7 also records successful CI for its merged head. Future modules still require resource-specific isolation tests. |
 | Phase 3 | Roles and User Management | **Complete — merged into `main` via PR #7**. Owner-only user administration, Manager read-only Staff directory, capacity enforcement, lifecycle/session/token revocation, append-only audit, Web/API authorization and regression coverage. MySQL 8.4 CI run #19: 139 tests / 432 assertions, 0 failures, 0 skipped. Cross-domain Customer/Sales/Payment permission enforcement remains required in those domain modules. |
-| Phase 4 | Customer Management | **Implementation complete for merged scope — PRs #10–#14 merged into `main`.** Shop Profile/LGD selectors, customer CRUD/search, bilingual fields and location defaults, approved customer lifecycle policy, safe soft-delete builder behavior, and customer deactivate/reactivate/soft-delete/restore are merged and CI-verified. Product Owner manually smoke-tested Owner/Manager/Staff browser flows. Automatic translation provider integration remains explicitly deferred; no live provider integration is claimed. |
+| Phase 4 | Customer Management | **Implementation complete for merged scope — PRs #10–#14 merged into `main`.** Shop Profile/LGD selectors, customer CRUD/search, bilingual fields and location defaults, approved customer lifecycle policy, safe soft-delete builder behavior, and customer deactivate/reactivate/soft-delete/restore are merged and CI-verified. Product Owner manually smoke-tested Owner/Manager/Staff browser flows. Automatic translation provider integration is outside the current product scope; no live provider integration is planned. |
 | Phase 5 | Financial Foundation and Accounting Engine | **COMPLETE — Product Owner accepted 2026-11-27.** Automated financial acceptance, Batch 7C combined lifecycle CI and local UI smoke acceptance recorded. No production release implied. |
 | Phase 6 | Credit Sales | **COMPLETE — Product Owner accepted 2026-11-27** for the delivered scope. Sale posting/list/detail, controlled revision, audit, authorization and tenant safeguards delivered early in Phase 5 batches; no duplicate engine work. |
 | Phase 7 | Payments | **COMPLETE — Product Owner accepted 2026-11-27** for the delivered scope. Consolidated posting, FIFO, interest integration, reversal/replacement, history, audit, authorization and concurrency safeguards delivered early in Phase 5 batches. |
 | Phase 8 | Customer Ledger | **COMPLETE — Product Owner accepted 2026-11-27.** Batches 8A–8C merged through PRs #69–#71; exact-head CI passed; Product Owner confirmed all Batch 8D browser, print/PDF, ledger, balance, filter, pagination and regression checks passed. |
 | Phase 9 | Interest Engine | **COMPLETE / ACCEPTED — 2026-11-27.** PR #73 merged as `6a9146c496b82143a7813683ed32a178eb60efb3`; exact-head CI passed. Product Owner confirmed UI, calculation breakdown, filters and pagination. Browser before/after DB comparison was not independently performed; automated read-only regression tests passed. |
-| Phase 10 | Crop-Season Settlement | **DEFERRED TO FUTURE RELEASE — NOT STARTED.** Product Owner explicitly deferred this phase on 2026-11-27. Do not schedule or resume without explicit reactivation. |
+| Phase 10 | Crop-Season Settlement | **REMOVED FROM CURRENT PRODUCT SCOPE (2026-12-29).** Do not schedule, estimate or implement unless the Product Owner explicitly reopens the scope. Earlier deferment notes are historical and superseded by Section 49. |
 | Phase 11 | Reports, Printing and Exports | **Historically COMPLETE / ACCEPTED — 2026-11-28; Report Centre subsequently retired.** Batches 11A–11E were merged and accepted (PRs #76–#80; exact-head CI and Product Owner browser/reconciliation/security acceptance are recorded in the historical delivery section). On 2026-12-03, the Financial Report Centre was removed in commit `b92db45` (PR #113). Sales and Payment Registers remain active and have their own summaries plus filtered print/CSV actions (PR #112); do not describe the retired Report Centre or its report pages as currently available. No production release implied. |
-| Phase 12 | Subscription System | **COMPLETE / ACCEPTED — 2026-12-24.** Shop-level plans, configurable one-time trial, global trial settings, manual UPI submission and Super Admin approval, exact expiry/no-grace enforcement, read-only restrictions, export/logout access, and subscription audit/tests are implemented and manually accepted. See `docs/subscriptions/12f-acceptance-closeout.md`. No payment gateway or production deployment is claimed. |
-| Phase 13 | API Finalization and Android Readiness | Versioned tenant-scoped financial API foundations exist from Phase 5 Batch 7; API contract finalization and Android readiness remain incomplete |
-| Phase 14 | Production Readiness | Not started |
-| Phase 15 | Android Application | Not started |
+| Phase 12 | Subscription System | **COMPLETE / ACCEPTED.** Shop-level plans, configurable one-time trial, global trial settings, manual UPI submission and Super Admin approval, exact expiry/no-grace enforcement, read-only restrictions, export/logout access, and subscription audit/tests are implemented and accepted. The Product Owner confirmed the UPI configuration and real subscription payment workflow are working on 2026-12-29. See `docs/subscriptions/12f-acceptance-closeout.md`. No payment gateway or production deployment is claimed. |
+| Phase 13 | API Finalization and Android Readiness | **OPEN.** Versioned tenant-scoped financial API foundations exist; API contract finalization, documentation/integration coverage and Android readiness remain incomplete. |
+| Phase 14 | Production Readiness | **OPEN.** Complete the F-02/F-03/F-05/F-06 security work, production deployment configuration, operational recovery controls and release verification listed in Section 49. |
+| Phase 15 | Android Application | **OPEN / NOT STARTED.** Native Android application delivery remains future work after API readiness. |
 
 The roadmap's five release milestones remain:
 - **A — Secure Shop & Customer Foundation:** Phases 1–4.
@@ -118,7 +118,7 @@ Recorded as complete:
 **Not yet verified complete against Phase 1 acceptance:**
 - Full user profile workflow.
 - Full shop profile workflow.
-- End-to-end real SMS delivery (explicitly deferred).
+- Live SMS provider integration is outside the current product scope; the existing provider-independent OTP backend does not imply live SMS delivery.
 - Complete phase-level acceptance review.
 
 ### Phase 2 — Multi-Tenancy Foundation
@@ -216,7 +216,7 @@ GitHub confirms all five PRs are closed and merged into `main`; none remains Dra
 
 #### Explicitly deferred / not claimed
 
-- Automatic translation provider integration is not enabled. Provider selection and correction workflow remain an explicit Product Owner decision; do not select or integrate a provider without approval.
+- Automatic translation provider integration is outside the current product scope; do not select or integrate a provider unless the Product Owner explicitly reopens that scope.
 - Customer code remains nullable; no generation format has been invented.
 - Customer soft-delete eligibility intentionally fails closed while financial dependency tables cannot be verified.
 - No production deployment or release is claimed.
@@ -247,7 +247,7 @@ Phase 1 remains partially implemented against its full acceptance criteria; Phas
 
 ## 7. Explicitly deferred integration
 
-**Production SMS provider integration is deferred until the final integration/release-readiness stage**, by explicit Product Owner instruction. Do not select a provider, request credentials, add provider-specific dependencies or implement live delivery during Phases 3–15 unless the Product Owner changes this instruction.
+**Live SMS provider integration is excluded from the current product scope.** Do not select a provider, request credentials, add provider-specific dependencies or implement live delivery unless the Product Owner explicitly reopens this scope.
 
 The existing provider-independent sender contract and fail-closed null sender remain. Current OTP tests use a fake sender and do not prove real SMS delivery.
 
@@ -336,7 +336,7 @@ This section is the current action list; dated delivery notes later in this file
 - Dashboard Financial Summary Cards are merged through PR #116. Customer settlement-history grouping is merged through PR #115 (commit `09124651`); treat implementation and automated coverage as merged evidence, not as a separate Product Owner browser-acceptance claim unless recorded.
 - Customer search/select UI correction is merged in commit `edd46b5`; customer create/edit currently uses one visible required name field, with Hindi as the hidden default input language. Automatic transliteration and speech input are not claimed.
 - The committed Madhya Pradesh village master is imported by migration from `database/data/mp_villages_master.csv`; see Document 11 for the current 57,513-row source and safeguards.
-- Phase 10 Crop-Season Settlement remains deferred and must not be resumed without explicit Product Owner reactivation.
+- Phase 10 Crop-Season Settlement was removed from the active product scope on 2026-12-29; see Section 49.
 - Phase 12 Subscription System is complete and accepted (2026-12-24). Phases 13–15 remain future work: API finalization/Android readiness, production readiness and Android application.
 - Inventory Phase 6 posting/history workflows and the consolidated Inventory–Financial regression gate are now Product Owner-confirmed complete (2026-12-29); see Section 48 and `docs/inventory/04-phase-6-implementation-specification.md`. This acceptance is separate from mobile-first UX acceptance.
 - Inventory Phase 7 Reports is accepted and closed; see `docs/inventory/06-phase-7-acceptance-closeout.md`.
@@ -344,7 +344,7 @@ This section is the current action list; dated delivery notes later in this file
 - Application-wide mobile-first UX manual acceptance is complete for the scope listed in `docs/ui/08-mobile-first-acceptance-closeout.md`.
 - Audit any proposed dashboard or financial-ledger display follow-up against current code and tests before planning; do not duplicate existing register summaries, print/CSV actions or customer settlement-history grouping.
 - No destructive database operation, production data change, deployment or production configuration without separate explicit Product Owner approval.
-- Keep production SMS provider integration deferred until final integration/release readiness.
+- Do not add live SMS provider integration; it is outside current product scope unless explicitly reopened.
 
 ## 13. Phase 5 status — 2026-11-27 (updated after PR #60 and manual testing)
 
@@ -1157,7 +1157,52 @@ The above Phase 6 and Phase 8 status reflects Product Owner acceptance communica
 ### Current release boundary
 
 - Core shop workflows, financial modules, Inventory Phases 1–8, subscription and mobile-first UX are implemented/accepted for their documented scopes.
-- Security and production readiness remain OPEN: trusted-proxy topology, application-wide security headers, CI security scanning, per-device token revocation review, audit-log tamper resistance, complete authenticated API/file/export/write-path checks, production secrets/database/storage configuration, backup/restore drills and deployment controls.
+- Security and production readiness remain OPEN: F-02 production deployment configuration; F-03 Shop App-wide security headers/CSP; F-05 per-device token revocation; F-06 tamper-resistant audit logs; production secrets/HTTPS/backups/restore drill; comprehensive role, API-write, private-file and export security testing; and branch-protection/required-CI-check verification. CI dependency/security scanning is implemented; do not list it as outstanding.
 - Inventory master lookup pagination is a separate code finding and is not closed by Phase 8 acceptance.
-- Real SMS delivery and production SMTP configuration remain integration/deployment work. Crop-Season Settlement remains deferred. API finalization and Android remain future work.
+- Email SMTP is only a post-deployment environment configuration task (password reset and email verification); it is not current development work. Live SMS provider integration, automatic translation provider integration, Crop-Season Settlement and the deferred customer financial write-off feature are outside current product scope. UPI subscription workflow testing is complete. Voice Assistant integration and API/Android work remain open.
 - No production deployment, production data mutation or commercial release is claimed.
+
+
+## 49. Product Owner current scope and pending-work baseline — 2026-12-29
+
+This section is the current source of truth for active delivery scope and supersedes older dated roadmap/status notes wherever they list removed or completed work as pending. Historical implementation and decision records are retained for traceability; they do not reopen excluded work.
+
+### Active production readiness and security work
+
+- [ ] **F-02 — Production deployment configuration.** Define and verify production environment configuration and deployment procedure.
+- [ ] **F-03 — Shop App-wide security headers and CSP.** Apply and test a compatible policy across the Shop App, including required Tabler/Vite assets and browser workflows.
+- [ ] **F-05 — Per-device token revocation.** Review and implement device/session-specific token lifecycle and revocation.
+- [ ] **F-06 — Tamper-resistant audit logs.** Strengthen audit-log integrity beyond application-layer append-only protections.
+- [ ] Production secrets, HTTPS and trusted-proxy topology.
+- [ ] Database/storage backups, encrypted off-site backup where applicable, and a tested restore drill.
+- [ ] Comprehensive security testing for role authorization, authenticated API writes, private files and exports.
+- [ ] Verify GitHub branch protection and required CI checks with repository administration access.
+
+CI dependency/security scanning was delivered through PR #226 and is not an outstanding implementation item. This checklist is not a claim that a formal penetration test or release sign-off has occurred.
+
+### Active product delivery
+
+- [ ] Hindi + English Voice Assistant integration for Customer, Product, Sale and Payment forms. The browser speech proof of concept is not equivalent to completed production form integration.
+- [ ] Phase 13 API finalization and Android readiness.
+- [ ] Phase 15 native Android application.
+
+### Post-deployment configuration — not current development work
+
+- Email SMTP environment configuration for password reset and email verification is to be completed after the application is deployed to the server. Treat this as deployment configuration, not as an active code-development item.
+
+### Explicitly outside the current product scope
+
+The Product Owner has removed the following from the active pending-work list. Do not schedule, estimate, implement or reopen them unless the Product Owner explicitly changes this scope:
+
+- Live SMS provider integration / OTP message delivery. Existing OTP backend code does not mean live SMS delivery is configured.
+- Automatic translation provider integration.
+- Phase 10 Crop-Season Settlement.
+- The deferred customer financial “छूट / बकाया माफ” feature and its proposed late-fee/principal allocation workflow.
+
+### Completed and accepted
+
+- UPI configuration and end-to-end manual subscription payment workflow testing: Product Owner confirmed working on 2026-12-29.
+- Inventory Phases 1–8 and the application-wide mobile-first UX acceptance remain complete as recorded above.
+- Dependency security scanning through PR #226 and the current main CI baseline are complete for their documented scope.
+
+No production deployment or release is claimed by this scope update.
