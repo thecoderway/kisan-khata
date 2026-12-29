@@ -356,6 +356,31 @@ class ProductMasterApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'यूरिया 45 किलो');
     }
 
+    public function test_unit_and_category_directories_are_paginated_by_default_and_reject_invalid_page_sizes(): void
+    {
+        $shop = Shop::factory()->create();
+        $owner = $this->userFor($shop);
+        Sanctum::actingAs($owner, ['app']);
+
+        $this->getJson('/api/v1/units')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total']]);
+
+        $this->getJson('/api/v1/product-categories')
+            ->assertOk()
+            ->assertJsonPath('per_page', 15)
+            ->assertJsonStructure(['data', 'current_page', 'last_page', 'per_page', 'total']);
+
+        $this->getJson('/api/v1/units?pageSize=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pageSize']);
+
+        $this->getJson('/api/v1/product-categories?pageSize=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pageSize']);
+    }
+
     public function test_category_and_unit_directories_support_search_and_pagination(): void
     {
         $shop = Shop::factory()->create();
