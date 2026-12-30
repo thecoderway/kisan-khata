@@ -69,7 +69,9 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
             }
 
             $proofPath = preg_replace('/\.json$/', '.ots', $checkpoint->document_path);
-            $disk->put($proofPath, $proofContents);
+            if ($disk->put($proofPath, $proofContents) !== true) {
+                throw new \\RuntimeException('Unable to persist the OpenTimestamps proof on the configured proof disk.');
+            }
 
             $checkpoint->forceFill([
                 'proof_path' => $proofPath,
