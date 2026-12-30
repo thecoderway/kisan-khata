@@ -305,6 +305,7 @@ class AuditIntegrityChainTest extends TestCase
         chmod($binary, 0700);
 
         config([
+            'audit_integrity.anchoring.enabled' => true,
             'audit_integrity.anchoring.disk' => 'audit_proofs',
             'audit_integrity.anchoring.ots_binary' => $binary,
             'audit_integrity.anchoring.bitcoin_node' => null,
