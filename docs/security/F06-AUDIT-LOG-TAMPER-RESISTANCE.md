@@ -11,6 +11,24 @@ This is a database guard, not complete tamper resistance. MySQL triggers do not
 protect against TRUNCATE, DROP TABLE, trigger removal, or a database administrator
 who can alter the schema. The PR must not be described as completing F-06.
 
+## HMAC branch implementation status (not yet accepted as complete)
+
+The current branch now contains the singleton global HMAC chain, versioned key
+configuration, chain verification, and a resumable legacy initialization command.
+Financial audit service writes, inventory audit service writes, shop-user creation
+and lifecycle audit writes, and platform-admin audit writes now append a chain
+entry in the same transaction as their source row. CI has previously passed for
+the chain foundation; the latest write-path and test changes are still being
+validated. This list is not yet a complete audit-write-path inventory, and no
+claim is made that every possible direct insert has been migrated.
+
+The initialization command is `php artisan audit:integrity-initialize
+--acknowledge-write-pause`; use `--resume` only after an interrupted run. The
+verification command is `php artisan audit:integrity-verify`. The key is supplied
+through `AUDIT_LOG_HMAC_KEY` and `AUDIT_LOG_HMAC_KEY_VERSION`; historical key
+versions can be supplied as JSON in `AUDIT_LOG_HMAC_KEYS`. These are deployment
+secrets/configuration values, not values to commit.
+
 ## Required remaining controls
 
 1. **Application write-path inventory and centralization**
