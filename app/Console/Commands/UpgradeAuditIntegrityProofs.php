@@ -78,7 +78,9 @@ class UpgradeAuditIntegrityProofs extends Command
                             throw new \RuntimeException('OpenTimestamps returned an empty upgraded proof.');
                         }
 
-                        $disk->put($checkpoint->proof_path, $upgraded);
+                        if ($disk->put($checkpoint->proof_path, $upgraded) !== true) {
+                            throw new \\RuntimeException('Unable to persist the upgraded OpenTimestamps proof.');
+                        }
 
                         $bitcoinNode = config('audit_integrity.anchoring.bitcoin_node');
 
