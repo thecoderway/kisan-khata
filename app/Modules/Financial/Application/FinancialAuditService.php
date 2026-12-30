@@ -8,7 +8,7 @@ use App\Models\FinancialTransaction;
 use App\Models\Sale;
 use App\Models\SaleRevision;
 use App\Models\User;
-use App\Support\AuditIntegrityChain;
+use App\Support\AuditRecordWriter;
 use App\Tenancy\CurrentShop;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,10 @@ use LogicException;
 
 class FinancialAuditService
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(
+        private readonly CurrentShop $currentShop,
+        private readonly AuditRecordWriter $auditWriter,
+    ) {}
 
     /**
      * Append an audit event linked to the immutable financial transaction header.
@@ -67,7 +70,7 @@ class FinancialAuditService
             throw new InvalidArgumentException('The audit user agent cannot exceed 500 characters.');
         }
 
-        $audit = AuditLog::query()->create([
+        return $this->auditWriter->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => $action,
             'entity_type' => 'financial_transaction',
@@ -78,10 +81,6 @@ class FinancialAuditService
             'ip_address' => $ipAddress,
             'user_agent' => $userAgent,
         ]);
-
-        app(AuditIntegrityChain::class)->append('audit_logs', (int) $audit->getKey());
-
-        return $audit;
     }
 
     public function recordSaleRevision(
@@ -107,7 +106,7 @@ class FinancialAuditService
             throw new AuthorizationException('The Sale revision audit context does not belong to the current shop and customer.');
         }
 
-        $audit = AuditLog::query()->create([
+        return $this->auditWriter->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => 'financial.sale_revised',
             'entity_type' => 'sale_revision',
@@ -116,9 +115,5 @@ class FinancialAuditService
             'old_values' => $revision->old_values,
             'new_values' => $revision->new_values,
         ]);
-
-        app(AuditIntegrityChain::class)->append('audit_logs', (int) $audit->getKey());
-
-        return $audit;
     }
 }
