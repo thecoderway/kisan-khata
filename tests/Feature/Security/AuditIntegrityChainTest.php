@@ -5,6 +5,7 @@ namespace Tests\Feature\Security;
 use App\Models\Shop;
 use App\Models\User;
 use App\Support\AuditIntegrityChain;
+use App\Support\PlatformAdminAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -82,7 +83,7 @@ class AuditIntegrityChainTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         try {
-            app(\App\Support\PlatformAdminAudit::class)::record(
+            PlatformAdminAudit::record(
                 request(),
                 'security.test_failure',
             );
