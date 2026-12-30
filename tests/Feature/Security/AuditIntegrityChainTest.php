@@ -80,6 +80,78 @@ class AuditIntegrityChainTest extends TestCase
         ], app(AuditIntegrityChain::class)->verify());
     }
 
+    public function test_chain_verification_supports_hmac_key_rotation(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+        $oldKey = 'test-only-audit-hmac-key-with-at-least-32-characters';
+        $newKey = 'rotated-test-audit-hmac-key-with-at-least-32-characters';
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'security.before_rotation',
+                'entity_type' => 'test',
+                'entity_id' => 20,
+                'created_at' => now(),
+            ]);
+
+            app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        });
+
+        config([
+            'audit_integrity.hmac_key' => $newKey,
+            'audit_integrity.key_version' => 'v2',
+            'audit_integrity.keys' => ['v1' => $oldKey],
+        ]);
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'security.after_rotation',
+                'entity_type' => 'test',
+                'entity_id' => 21,
+                'created_at' => now(),
+            ]);
+
+            app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        });
+
+        $this->assertSame([
+            'valid' => true,
+            'sequence' => 2,
+            'reason' => null,
+        ], app(AuditIntegrityChain::class)->verify());
+    }
+
+    public function test_verification_detects_a_modified_chain_head(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'security.head_check',
+                'entity_type' => 'test',
+                'entity_id' => 22,
+                'created_at' => now(),
+            ]);
+
+            app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        });
+
+        DB::table('audit_integrity_heads')->where('id', 1)->update([
+            'last_hash' => str_repeat('a', 64),
+        ]);
+
+        $result = app(AuditIntegrityChain::class)->verify();
+
+        $this->assertFalse($result['valid']);
+        $this->assertSame('chain_head_mismatch', $result['reason']);
+    }
+
     public function test_missing_hmac_key_rolls_back_the_source_audit_record(): void
     {
         [$shop, $actor] = $this->shopAndActor();
