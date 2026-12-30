@@ -23,6 +23,12 @@ class InitializeAuditIntegrity extends Command
             return self::FAILURE;
         }
 
+        if (! app()->isDownForMaintenance()) {
+            $this->error('Enable Laravel maintenance mode before initializing the audit chain. Stop queue workers and all other audit-producing processes as well.');
+
+            return self::FAILURE;
+        }
+
         try {
             $chain->assertConfigured();
             $existing = DB::table('audit_integrity_entries')->count();
@@ -48,7 +54,7 @@ class InitializeAuditIntegrity extends Command
                 ->orderBy('created_at')
                 ->orderBy('source_table')
                 ->orderBy('id')
-                ->get();
+                ->cursor();
 
             $processed = 0;
 
