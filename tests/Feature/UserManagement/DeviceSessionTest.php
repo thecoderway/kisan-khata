@@ -66,8 +66,10 @@ class DeviceSessionTest extends TestCase
         $shop = Shop::factory()->create();
         $user = $this->userFor($shop, 'current-device@example.com');
 
-        $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = $this->app['session']->driver()->getId();
+        $indexResponse = $this->actingAs($user)->get(route('devices.index'));
+
+        $indexResponse->assertOk();
+        $currentSessionId = $this->preserveSessionCookie($indexResponse);
 
         $this->assertDatabaseHas('sessions', [
             'id' => $currentSessionId,
@@ -89,8 +91,10 @@ class DeviceSessionTest extends TestCase
         $shop = Shop::factory()->create();
         $user = $this->userFor($shop, 'revoke-others@example.com');
 
-        $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = $this->app['session']->driver()->getId();
+        $indexResponse = $this->actingAs($user)->get(route('devices.index'));
+
+        $indexResponse->assertOk();
+        $currentSessionId = $this->preserveSessionCookie($indexResponse);
 
         $this->assertDatabaseHas('sessions', [
             'id' => $currentSessionId,
@@ -105,6 +109,19 @@ class DeviceSessionTest extends TestCase
 
         $this->assertDatabaseHas('sessions', ['id' => $currentSessionId]);
         $this->assertDatabaseMissing('sessions', ['id' => 'another-device-session']);
+    }
+
+    private function preserveSessionCookie(\Illuminate\Testing\TestResponse $response): string
+    {
+        $cookieName = config('session.cookie');
+        $cookie = $response->getCookie($cookieName);
+
+        $this->assertNotNull($cookie, 'The response must issue a session cookie.');
+
+        $sessionId = $cookie->getValue();
+        $this->withCookie($cookieName, $sessionId);
+
+        return $sessionId;
     }
 
     private function userFor(Shop $shop, string $email): User
