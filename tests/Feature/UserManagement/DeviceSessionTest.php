@@ -67,12 +67,12 @@ class DeviceSessionTest extends TestCase
         $user = $this->userFor($shop, 'current-device@example.com');
 
         $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = (string) DB::table('sessions')
-            ->where('user_id', $user->getKey())
-            ->orderByDesc('last_activity')
-            ->value('id');
+        $currentSessionId = $this->app['session']->driver()->getId();
 
-        $this->assertNotSame('', $currentSessionId);
+        $this->assertDatabaseHas('sessions', [
+            'id' => $currentSessionId,
+            'user_id' => $user->getKey(),
+        ]);
 
         $this->actingAs($user)
             ->post(route('devices.revoke'), [
@@ -90,12 +90,12 @@ class DeviceSessionTest extends TestCase
         $user = $this->userFor($shop, 'revoke-others@example.com');
 
         $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = (string) DB::table('sessions')
-            ->where('user_id', $user->getKey())
-            ->orderByDesc('last_activity')
-            ->value('id');
+        $currentSessionId = $this->app['session']->driver()->getId();
 
-        $this->assertNotSame('', $currentSessionId);
+        $this->assertDatabaseHas('sessions', [
+            'id' => $currentSessionId,
+            'user_id' => $user->getKey(),
+        ]);
         $this->createSession('another-device-session', $user);
 
         $this->actingAs($user)
