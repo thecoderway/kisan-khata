@@ -43,6 +43,11 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
         }
 
         $input = tempnam($temporaryDirectory, 'audit-checkpoint-');
+
+        if ($input === false) {
+            throw new \RuntimeException('Unable to allocate a private temporary file for the audit checkpoint.');
+        }
+
         $proof = $input.'.ots';
 
         try {
@@ -70,7 +75,7 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
 
             $proofPath = preg_replace('/\.json$/', '.ots', $checkpoint->document_path);
             if ($disk->put($proofPath, $proofContents) !== true) {
-                throw new \\RuntimeException('Unable to persist the OpenTimestamps proof on the configured proof disk.');
+                throw new \RuntimeException('Unable to persist the OpenTimestamps proof on the configured proof disk.');
             }
 
             $checkpoint->forceFill([
