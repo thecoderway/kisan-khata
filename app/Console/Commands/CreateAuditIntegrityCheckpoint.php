@@ -65,8 +65,8 @@ class CreateAuditIntegrityCheckpoint extends Command
                 $documentPath = $directory.'/'.sprintf('%020d-%s.json', $head->last_sequence, $hash);
                 $disk = Storage::disk(config('audit_integrity.anchoring.disk'));
 
-                if (! $disk->exists($documentPath)) {
-                    $disk->put($documentPath, $document);
+                if (! $disk->exists($documentPath) && $disk->put($documentPath, $document) !== true) {
+                    throw new RuntimeException('Unable to persist the audit checkpoint document on the configured proof disk.');
                 }
 
                 $checkpoint = AuditIntegrityCheckpoint::query()->create([
