@@ -19,14 +19,14 @@ class DeviceSessionTest extends TestCase
         $user = $this->userFor($shop, 'device-owner@example.com');
         $otherUser = $this->userFor($shop, 'other-device-owner@example.com');
 
-        $this->createSession('own-browser-session', $user, 'Chrome Windows');
-        $this->createSession('other-user-session', $otherUser, 'Firefox Linux');
+        $this->createSession('own-browser-session', $user, 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120.0');
+        $this->createSession('other-user-session', $otherUser, 'Mozilla/5.0 (X11; Linux x86_64) Firefox/120.0');
 
         $this->actingAs($user)
             ->get(route('devices.index'))
             ->assertOk()
-            ->assertSee('Chrome Windows')
-            ->assertDontSee('Firefox Linux');
+            ->assertSee('Google Chrome')
+            ->assertDontSee('Firefox');
     }
 
     public function test_user_can_revoke_one_of_their_other_sessions(): void
