@@ -189,3 +189,28 @@ only in the isolated deployment migration process. Keep migration credentials
 out of the running application environment. The database grants must still be
 created and tested against the production MySQL server; configuration alone
 does not enforce least privilege.
+
+
+## OpenTimestamps implementation added on the HMAC branch
+
+The branch now includes a pinned OpenTimestamps client in the PHP image,
+a checkpoint metadata table, a minimal canonical checkpoint document, a
+queued stamping job, a periodic proof-upgrade command, and scheduled chain
+verification/checkpoint creation. Only the checkpoint digest is submitted to
+public calendars; source audit rows and customer/financial data are not sent.
+
+Anchoring is disabled by default with AUDIT_PROOF_ENABLED=false. Before enabling
+it, provision the configured proof disk as a persistent location outside the
+application database and preferably outside the database host's failure/security
+boundary. The default audit_proofs disk points to
+AUDIT_PROOF_LOCAL_PATH. A local directory on the same host is not independent
+offsite protection; production must mount a separately protected volume or
+configure a separately managed object-storage disk and validate its access.
+
+The application scheduler must run and a queue worker must consume the default
+database queue for stamping jobs. A worker outage delays proof submission but
+does not block sales, payments, or audit writes. The periodic command retries
+pending submissions. Proof upgrades run periodically; they remain submitted
+until the official client reports a successful Bitcoin block verification.
+A full independent verification procedure and backup/restore test of proof
+artifacts remain deployment acceptance requirements.
