@@ -32,7 +32,7 @@ class VerifyAuditIntegrity extends Command
             return self::FAILURE;
         }
 
-        $this->info(sprintf('Audit integrity chain verified: %d entr(y/ies).', $result['sequence']));
+        $this->info(sprintf('Audit integrity chain verified: %d entries.', $result['sequence']));
 
         return self::SUCCESS;
     }
