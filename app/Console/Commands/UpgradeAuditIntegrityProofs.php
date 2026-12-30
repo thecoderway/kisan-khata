@@ -42,6 +42,8 @@ class UpgradeAuditIntegrityProofs extends Command
 
                     try {
                         $contents = $disk->get($checkpoint->proof_path);
+                        $document = $disk->get($checkpoint->document_path);
+                        file_put_contents($input, $document, LOCK_EX);
                         file_put_contents($proof, $contents, LOCK_EX);
 
                         $process = new Process([
@@ -64,15 +66,15 @@ class UpgradeAuditIntegrityProofs extends Command
 
                         $disk->put($checkpoint->proof_path, $upgraded);
 
-                        $info = new Process([
+                        $verification = new Process([
                             config('audit_integrity.anchoring.ots_binary'),
-                            'info',
+                            'verify',
                             $proof,
                         ]);
-                        $info->setTimeout(60);
-                        $info->run();
+                        $verification->setTimeout(120);
+                        $verification->run();
 
-                        if ($info->isSuccessful() && str_contains(strtolower($info->getOutput()), 'bitcoin')) {
+                        if ($verification->isSuccessful() && str_contains($verification->getOutput(), 'Success! Bitcoin block')) {
                             $checkpoint->forceFill([
                                 'status' => 'upgraded',
                                 'upgraded_at' => now(),
