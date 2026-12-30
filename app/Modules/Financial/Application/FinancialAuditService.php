@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleRevision;
 use App\Models\User;
 use App\Tenancy\CurrentShop;
+use App\Support\AuditIntegrityChain;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -66,7 +67,7 @@ class FinancialAuditService
             throw new InvalidArgumentException('The audit user agent cannot exceed 500 characters.');
         }
 
-        return AuditLog::query()->create([
+        $audit = AuditLog::query()->create([
             'user_id' => $actor->getKey(),
             'action' => $action,
             'entity_type' => 'financial_transaction',
@@ -77,6 +78,10 @@ class FinancialAuditService
             'ip_address' => $ipAddress,
             'user_agent' => $userAgent,
         ]);
+
+        app(AuditIntegrityChain::class)->append('audit_logs', (int) $audit->getKey());
+
+        return $audit;
     }
 
     public function recordSaleRevision(
@@ -102,7 +107,7 @@ class FinancialAuditService
             throw new AuthorizationException('The Sale revision audit context does not belong to the current shop and customer.');
         }
 
-        return AuditLog::query()->create([
+        $audit = AuditLog::query()->create([
             'user_id' => $actor->getKey(),
             'action' => 'financial.sale_revised',
             'entity_type' => 'sale_revision',
@@ -111,5 +116,9 @@ class FinancialAuditService
             'old_values' => $revision->old_values,
             'new_values' => $revision->new_values,
         ]);
+
+        app(AuditIntegrityChain::class)->append('audit_logs', (int) $audit->getKey());
+
+        return $audit;
     }
 }
