@@ -40,6 +40,16 @@ class AuditIntegrityChain
         }
 
         $payloadHash = hash('sha256', $this->canonicalJson((array) $record));
+
+        // Serialize every append before checking the source reference. Checking
+        // first permits two concurrent retries of the same source row to both
+        // observe "missing"; the unique index would then abort the second write.
+        $head = DB::table('audit_integrity_heads')->where('id', 1)->lockForUpdate()->first();
+
+        if ($head === null) {
+            throw new RuntimeException('Audit integrity chain head is missing.');
+        }
+
         $existing = DB::table('audit_integrity_entries')
             ->where('source_table', $table)
             ->where('source_id', $recordId)
@@ -51,12 +61,6 @@ class AuditIntegrityChain
             }
 
             return;
-        }
-
-        $head = DB::table('audit_integrity_heads')->where('id', 1)->lockForUpdate()->first();
-
-        if ($head === null) {
-            throw new RuntimeException('Audit integrity chain head is missing.');
         }
 
         $sequence = (int) $head->last_sequence + 1;
@@ -90,6 +94,17 @@ class AuditIntegrityChain
     }
 
     public function verify(): array
+    {
+        // A consistent snapshot prevents normal concurrent audit writes from
+        // appearing as missing source rows or a mismatched head mid-verification.
+        if (DB::transactionLevel() === 0) {
+            return DB::transaction(fn (): array => $this->verifyWithinTransaction());
+        }
+
+        return $this->verifyWithinTransaction();
+    }
+
+    private function verifyWithinTransaction(): array
     {
         $this->assertConfigured();
         $expectedSequence = 1;
