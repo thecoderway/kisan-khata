@@ -8,8 +8,8 @@ use App\Models\FinancialTransaction;
 use App\Models\Sale;
 use App\Models\SaleRevision;
 use App\Models\User;
-use App\Tenancy\CurrentShop;
 use App\Support\AuditIntegrityChain;
+use App\Tenancy\CurrentShop;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -17,7 +17,9 @@ use LogicException;
 
 class FinancialAuditService
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(private readonly CurrentShop $currentShop)
+    {
+    }
 
     /**
      * Append an audit event linked to the immutable financial transaction header.
