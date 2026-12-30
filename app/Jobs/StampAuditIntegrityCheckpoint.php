@@ -36,7 +36,7 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
         $document = $disk->get($checkpoint->document_path);
 
         if (! hash_equals((string) $checkpoint->checkpoint_hash, hash('sha256', $document))) {
-            throw new \\RuntimeException('Stored audit checkpoint document does not match its recorded digest.');
+            throw new \RuntimeException('Stored audit checkpoint document does not match its recorded digest.');
         }
         $temporaryDirectory = storage_path('app/audit-integrity-tmp');
 
