@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class DeviceSessionTest extends TestCase
@@ -111,7 +112,7 @@ class DeviceSessionTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'another-device-session']);
     }
 
-    private function preserveSessionCookie(\Illuminate\Testing\TestResponse $response): string
+    private function preserveSessionCookie(TestResponse $response): string
     {
         $cookieName = config('session.cookie');
         $cookie = $response->getCookie($cookieName);
