@@ -55,6 +55,36 @@ class AuditIntegrityChainTest extends TestCase
         ], app(AuditIntegrityChain::class)->verify());
     }
 
+    public function test_application_audit_writes_use_the_centralized_writer(): void
+    {
+        $writerPath = app_path('Support/AuditRecordWriter.php');
+        $violations = [];
+
+        foreach (\\Illuminate\\Support\\Facades\\File::allFiles(app_path()) as $file) {
+            $path = $file->getPathname();
+
+            if ($path === $writerPath || $file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $source = $file->getContents();
+            $patterns = [
+                '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?create\\s*\\(/',
+                '/new\\s+(?:AuditLog|UserAuditLog)\\b/',
+                '/(?:DB::table|->table)\\(\\s*[\\\'"](?:audit_logs|user_audit_logs|platform_admin_audit_events)[\\\'"]\\s*\\)\\s*->insert(?:GetId)?\\s*\\(/',
+            ];
+
+            foreach ($patterns as $pattern) {
+                if (preg_match($pattern, $source) === 1) {
+                    $violations[] = str_replace(base_path().'/', '', $path);
+                    break;
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, 'Audit source writes must use AuditRecordWriter: '.implode(', ', $violations));
+    }
+
     public function test_central_writer_persists_and_chains_audit_records_atomically(): void
     {
         [$shop, $actor] = $this->shopAndActor();
