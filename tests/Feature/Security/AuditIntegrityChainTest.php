@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Security;
 
+use App\Jobs\StampAuditIntegrityCheckpoint;
+use App\Models\AuditIntegrityCheckpoint;
 use App\Models\Shop;
 use App\Models\User;
 use App\Support\AuditIntegrityChain;
 use App\Support\PlatformAdminAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
 
