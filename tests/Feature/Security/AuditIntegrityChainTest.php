@@ -324,6 +324,53 @@ class AuditIntegrityChainTest extends TestCase
         }
     }
 
+    public function test_proof_upgrade_requires_bitcoin_verification_output_before_marking_upgraded(): void
+    {
+        Storage::fake('audit_proofs');
+        $document = json_encode(['application' => 'test', 'sequence' => 2], JSON_THROW_ON_ERROR);
+        Storage::disk('audit_proofs')->put('test-checkpoints/2.json', $document);
+        Storage::disk('audit_proofs')->put('test-checkpoints/2.ots', 'fake-proof');
+
+        $checkpoint = AuditIntegrityCheckpoint::query()->create([
+            'sequence' => 2,
+            'head_hash' => str_repeat('b', 64),
+            'checkpoint_hash' => hash('sha256', $document),
+            'key_version' => 'v1',
+            'document_path' => 'test-checkpoints/2.json',
+            'proof_path' => 'test-checkpoints/2.ots',
+            'status' => 'submitted',
+        ]);
+
+        $directory = storage_path('app/audit-integrity-test-bin');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
+        $binary = $directory.'/ots';
+        file_put_contents(
+            $binary,
+            "#!/bin/sh\nif [ \"$1\" = \"--bitcoin-node\" ]; then echo 'Success! Bitcoin block 123 attests existence' >&2; fi\nexit 0\n",
+        );
+        chmod($binary, 0700);
+
+        config([
+            'audit_integrity.anchoring.enabled' => true,
+            'audit_integrity.anchoring.disk' => 'audit_proofs',
+            'audit_integrity.anchoring.ots_binary' => $binary,
+            'audit_integrity.anchoring.bitcoin_node' => 'http://127.0.0.1:8332',
+        ]);
+
+        try {
+            $this->artisan('audit:integrity-upgrade-proofs')->assertExitCode(0);
+
+            $this->assertSame('upgraded', $checkpoint->fresh()->status);
+            $this->assertNotNull($checkpoint->fresh()->upgraded_at);
+            $this->assertNull($checkpoint->fresh()->last_error);
+        } finally {
+            @unlink($binary);
+            @rmdir($directory);
+        }
+    }
+
     public function test_checkpoint_command_does_not_queue_when_external_anchoring_is_disabled(): void
     {
         config(['audit_integrity.anchoring.enabled' => false]);
