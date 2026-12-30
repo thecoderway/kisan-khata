@@ -57,7 +57,7 @@ class UpgradeAuditIntegrityProofs extends Command
                         }
                         if (file_put_contents($input, $document, LOCK_EX) === false
                             || file_put_contents($proof, $contents, LOCK_EX) === false) {
-                            throw new \\RuntimeException('Unable to prepare the audit proof for upgrade.');
+                            throw new \RuntimeException('Unable to prepare the audit proof for upgrade.');
                         }
 
                         $process = new Process([
@@ -68,18 +68,27 @@ class UpgradeAuditIntegrityProofs extends Command
                         $process->setTimeout(120);
                         $process->run();
 
-                        if (! $process->isSuccessful()) {
-                            throw new \RuntimeException('OpenTimestamps proof upgrade failed.');
-                        }
-
+                        $upgradeOutput = $process->getOutput().$process->getErrorOutput();
                         $upgraded = file_get_contents($proof);
 
                         if ($upgraded === false || $upgraded === '') {
                             throw new \RuntimeException('OpenTimestamps returned an empty upgraded proof.');
                         }
 
+                        if (! $process->isSuccessful() && ! str_contains($upgradeOutput, 'Failed! Timestamp not complete')) {
+                            throw new \RuntimeException('OpenTimestamps proof upgrade failed.');
+                        }
+
                         if ($disk->put($checkpoint->proof_path, $upgraded) !== true) {
-                            throw new \\RuntimeException('Unable to persist the upgraded OpenTimestamps proof.');
+                            throw new \RuntimeException('Unable to persist the upgraded OpenTimestamps proof.');
+                        }
+
+                        if (! $process->isSuccessful()) {
+                            $checkpoint->forceFill([
+                                'last_error' => 'Timestamp is still awaiting calendar aggregation and Bitcoin confirmation.',
+                            ])->save();
+
+                            continue;
                         }
 
                         $bitcoinNode = config('audit_integrity.anchoring.bitcoin_node');
