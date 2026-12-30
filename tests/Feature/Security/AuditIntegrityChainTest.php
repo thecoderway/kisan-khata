@@ -224,6 +224,67 @@ class AuditIntegrityChainTest extends TestCase
         $this->assertSame('unsupported_key_version', $result['reason']);
     }
 
+    public function test_checkpoint_command_stores_only_minimal_data_and_queues_stamping(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'private.customer.payment',
+                'entity_type' => 'customer',
+                'entity_id' => 987,
+                'created_at' => now(),
+            ]);
+
+            app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        });
+
+        config([
+            'audit_integrity.anchoring.enabled' => true,
+            'audit_integrity.anchoring.disk' => 'audit_proofs',
+            'audit_integrity.anchoring.path' => 'test-checkpoints',
+            'audit_integrity.anchoring.application_id' => 'test-app',
+        ]);
+
+        Storage::fake('audit_proofs');
+        Queue::fake();
+
+        $this->artisan('audit:integrity-checkpoint')->assertExitCode(0);
+        $this->artisan('audit:integrity-checkpoint')->assertExitCode(0);
+
+        $this->assertDatabaseCount('audit_integrity_checkpoints', 1);
+
+        $checkpoint = AuditIntegrityCheckpoint::query()->firstOrFail();
+        $document = Storage::disk('audit_proofs')->get($checkpoint->document_path);
+        $payload = json_decode($document, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(hash('sha256', $document), $checkpoint->checkpoint_hash);
+        $this->assertSame([
+            'application',
+            'sequence',
+            'head_hash',
+            'key_version',
+            'created_at',
+        ], array_keys($payload));
+        $this->assertStringNotContainsString('private.customer.payment', $document);
+        $this->assertStringNotContainsString('987', $document);
+
+        Queue::assertPushed(StampAuditIntegrityCheckpoint::class, 2);
+    }
+
+    public function test_checkpoint_command_does_not_queue_when_external_anchoring_is_disabled(): void
+    {
+        config(['audit_integrity.anchoring.enabled' => false]);
+        Queue::fake();
+
+        $this->artisan('audit:integrity-checkpoint')->assertExitCode(0);
+
+        $this->assertDatabaseCount('audit_integrity_checkpoints', 0);
+        Queue::assertNothingPushed();
+    }
+
     public function test_missing_hmac_key_rolls_back_the_source_audit_record(): void
     {
         [$shop, $actor] = $this->shopAndActor();
