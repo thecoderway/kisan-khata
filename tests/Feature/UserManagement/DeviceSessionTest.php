@@ -67,8 +67,12 @@ class DeviceSessionTest extends TestCase
         $user = $this->userFor($shop, 'current-device@example.com');
 
         $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = $this->app['session']->driver()->getId();
-        $this->createSession($currentSessionId, $user);
+        $currentSessionId = (string) DB::table('sessions')
+            ->where('user_id', $user->getKey())
+            ->orderByDesc('last_activity')
+            ->value('id');
+
+        $this->assertNotSame('', $currentSessionId);
 
         $this->actingAs($user)
             ->post(route('devices.revoke'), [
@@ -86,9 +90,12 @@ class DeviceSessionTest extends TestCase
         $user = $this->userFor($shop, 'revoke-others@example.com');
 
         $this->actingAs($user)->get(route('devices.index'))->assertOk();
-        $currentSessionId = $this->app['session']->driver()->getId();
+        $currentSessionId = (string) DB::table('sessions')
+            ->where('user_id', $user->getKey())
+            ->orderByDesc('last_activity')
+            ->value('id');
 
-        $this->createSession($currentSessionId, $user);
+        $this->assertNotSame('', $currentSessionId);
         $this->createSession('another-device-session', $user);
 
         $this->actingAs($user)
