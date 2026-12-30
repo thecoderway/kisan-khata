@@ -348,7 +348,13 @@ class AuditIntegrityChainTest extends TestCase
         $binary = $directory.'/ots';
         file_put_contents(
             $binary,
-            "#!/bin/sh\nif [ \"$1\" = \"--bitcoin-node\" ]; then echo 'Success! Bitcoin block 123 attests existence' >&2; fi\nexit 0\n",
+            <<<'SH'
+#!/bin/sh
+if [ "$1" = "--bitcoin-node" ]; then
+    echo 'Success! Bitcoin block 123 attests existence' >&2
+fi
+exit 0
+SH,
         );
         chmod($binary, 0700);
 
