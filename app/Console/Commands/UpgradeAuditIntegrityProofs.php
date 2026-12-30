@@ -101,7 +101,7 @@ class UpgradeAuditIntegrityProofs extends Command
                                     'upgraded_at' => now(),
                                     'last_error' => null,
                                 ])->save();
-                            } elseif ($verification->isSuccessful() === false) {
+                            } else {
                                 $checkpoint->forceFill([
                                     'last_error' => 'OpenTimestamps proof is not yet independently verifiable against the configured Bitcoin node.',
                                 ])->save();
