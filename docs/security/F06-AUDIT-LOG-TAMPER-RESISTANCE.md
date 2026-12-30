@@ -105,3 +105,41 @@ secrets/configuration values, not values to commit.
 No production migration, backfill, key creation, database grant change, or
 production verification has been performed as part of this PR. Those actions
 must wait until a production environment and secret-management process exist.
+
+
+## Free external timestamp anchoring (OpenTimestamps)
+
+Use OpenTimestamps as an optional external timestamp proof provider. It publishes
+only a SHA-256 digest of a canonical checkpoint document; never publish audit
+rows, customer details, financial values, IP addresses, or other personal data.
+
+The checkpoint document should contain the application identifier, chain
+sequence, chain-head HMAC, key version, and UTC creation timestamp. Hash the
+exact canonical bytes with SHA-256, submit the digest to a configured public
+OpenTimestamps calendar, and retain the returned .ots proof outside the
+application database. Verify proofs independently with the OpenTimestamps
+client after calendar aggregation and Bitcoin confirmation; a newly submitted
+proof may remain pending until the calendar upgrades it.
+
+This is timestamp evidence, not a backup, availability guarantee, or
+prevention control. It proves that the committed digest existed no later than
+the Bitcoin timestamp once the proof is upgraded and independently verified.
+It does not identify the person who changed data. Public calendar availability
+is best-effort; queue retries and monitoring are required. Audit writes must
+never wait for a calendar or Bitcoin confirmation. If the external proof
+cannot be stored outside the database, the anchoring control is not yet
+operational and must be reported as pending, not complete.
+
+No OpenTimestamps integration or external proof persistence has been deployed
+by the current HMAC branch. The provider integration must be added and tested
+before F-06 can be accepted as complete.
+
+## Separate migration database connection
+
+The application now defines a mysql_migrations connection using
+DB_MIGRATION_* variables. For deployment, use the restricted mysql
+runtime account for web and queue workers, and select DB_CONNECTION=mysql_migrations
+only in the isolated deployment migration process. Keep migration credentials
+out of the running application environment. The database grants must still be
+created and tested against the production MySQL server; configuration alone
+does not enforce least privilege.
