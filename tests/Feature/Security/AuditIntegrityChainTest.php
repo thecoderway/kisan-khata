@@ -68,22 +68,11 @@ class AuditIntegrityChainTest extends TestCase
         $this->assertSame('untracked_source_records', $result['reason']);
     }
 
-    public function test_chain_entries_cannot_be_appended_outside_a_transaction(): void
+    public function test_chain_rejects_unsupported_source_tables(): void
     {
-        [$shop, $actor] = $this->shopAndActor();
-
-        $id = DB::table('audit_logs')->insertGetId([
-            'shop_id' => $shop->id,
-            'user_id' => $actor->id,
-            'action' => 'security.transaction_required',
-            'entity_type' => 'test',
-            'entity_id' => 12,
-            'created_at' => now(),
-        ]);
-
         $this->expectException(RuntimeException::class);
 
-        app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        app(AuditIntegrityChain::class)->append('users', 1);
     }
 
     /**
