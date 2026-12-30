@@ -27,7 +27,7 @@
                 <p class="text-secondary mb-0">वर्तमान डिवाइस को अलग से दिखाया गया है।</p>
             </div>
             @if ($sessions->total() > 1)
-                <form method="POST" action="{{ route('devices.revoke-others') }}" onsubmit="return confirm('क्या आप बाकी सभी डिवाइस से लॉगआउट करना चाहते हैं?')">
+                <form method="POST" action="{{ route('devices.revoke-others') }}" data-kk-confirm="क्या आप बाकी सभी डिवाइस से लॉगआउट करना चाहते हैं?" data-kk-confirm-title="बाकी डिवाइस लॉगआउट करें" data-kk-confirm-action="हाँ, लॉगआउट करें" data-kk-confirm-variant="danger">
                     @csrf
                     <button type="submit" class="btn btn-outline-danger">
                         <i class="ti ti-device-desktop-off me-1" aria-hidden="true"></i>
@@ -95,11 +95,12 @@
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <form method="GET" action="{{ route('devices.index') }}" class="d-flex align-items-center gap-2">
                     <label for="device-page-size" class="form-label mb-0">एक पेज पर</label>
-                    <select id="device-page-size" name="pageSize" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <select id="device-page-size" name="pageSize" class="form-select form-select-sm">
                         @foreach ([10, 20, 50, 100] as $size)
                             <option value="{{ $size }}" @selected($sessions->perPage() === $size)>{{ $size }}</option>
                         @endforeach
                     </select>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">लागू करें</button>
                     <span class="text-secondary">डिवाइस</span>
                 </form>
                 {{ $sessions->links('pagination::bootstrap-5') }}
