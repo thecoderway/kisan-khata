@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Support\AuditIntegrityChain;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use LogicException;
+use RuntimeException;
 use Tests\TestCase;
 
 class AuditIntegrityChainTest extends TestCase
@@ -81,7 +81,7 @@ class AuditIntegrityChainTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $this->expectException(LogicException::class);
+        $this->expectException(RuntimeException::class);
 
         app(AuditIntegrityChain::class)->append('audit_logs', $id);
     }
