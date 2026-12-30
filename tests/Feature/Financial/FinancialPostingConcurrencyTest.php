@@ -404,10 +404,7 @@ class FinancialPostingConcurrencyTest extends TestCase
             $customerIds = DB::table('customers')->where('shop_id', $shopId)->pluck('id');
             $transactionIds = DB::table('financial_transactions')->where('shop_id', $shopId)->pluck('id');
 
-            DB::table('audit_logs')
-                ->where('entity_type', 'financial_transaction')
-                ->whereIn('entity_id', $transactionIds)
-                ->delete();
+            // Keep audit-referenced user/shop fixtures until DatabaseMigrations rolls back the schema.
             DB::table('interest_settlement_items')->whereIn('customer_id', $customerIds)->delete();
             DB::table('interest_lot_events')->whereIn('customer_id', $customerIds)->delete();
             DB::table('payment_allocation_items')->whereIn('customer_id', $customerIds)->delete();
@@ -431,9 +428,9 @@ class FinancialPostingConcurrencyTest extends TestCase
             DB::table('interest_policy_versions')->where('shop_id', $shopId)->delete();
             DB::table('interest_policies')->where('shop_id', $shopId)->delete();
             DB::table('customers')->whereIn('id', $customerIds)->delete();
-            DB::table('users')->where('shop_id', $shopId)->delete();
+            // Keep audit-referenced user/shop fixtures until DatabaseMigrations rolls back the schema.
             DB::table('units')->where('shop_id', $shopId)->delete();
-            DB::table('shops')->where('id', $shopId)->delete();
+            // Keep audit-referenced user/shop fixtures until DatabaseMigrations rolls back the schema.
             app(CurrentShop::class)->clear();
         }
 
