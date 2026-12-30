@@ -107,35 +107,78 @@ account. Replace the database, account, and host placeholders before execution.
 Run it as a database administrator during deployment, not from the application.
 
 ```sql
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON `KISAN_KHATA_DATABASE`.*
+-- Run as a database administrator. Replace all placeholders.
+-- This grants CRUD table-by-table; MySQL has no DENY privilege, so do NOT
+-- grant database-wide CRUD and then try to REVOKE table privileges.
+
+DELIMITER //
+
+CREATE PROCEDURE grant_kisan_runtime_table_privileges()
+BEGIN
+    DECLARE finished BOOLEAN DEFAULT FALSE;
+    DECLARE table_name_value VARCHAR(64);
+    DECLARE table_cursor CURSOR FOR
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = 'KISAN_KHATA_DATABASE'
+          AND TABLE_TYPE = 'BASE TABLE'
+          AND TABLE_NAME NOT IN (
+              'audit_logs',
+              'user_audit_logs',
+              'platform_admin_audit_events',
+              'audit_integrity_entries',
+              'audit_integrity_heads'
+          );
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET finished = TRUE;
+
+    OPEN table_cursor;
+
+    grant_loop: LOOP
+        FETCH table_cursor INTO table_name_value;
+
+        IF finished THEN
+            LEAVE grant_loop;
+        END IF;
+
+        SET @grant_sql = CONCAT(
+            'GRANT SELECT, INSERT, UPDATE, DELETE ON `KISAN_KHATA_DATABASE`.`',
+            REPLACE(table_name_value, '`', '``'),
+            '` TO ''KISAN_KHATA_RUNTIME''@''APP_SERVER_HOST'''
+        );
+        PREPARE grant_statement FROM @grant_sql;
+        EXECUTE grant_statement;
+        DEALLOCATE PREPARE grant_statement;
+    END LOOP;
+
+    CLOSE table_cursor;
+END//
+
+DELIMITER ;
+
+CALL grant_kisan_runtime_table_privileges();
+DROP PROCEDURE grant_kisan_runtime_table_privileges;
+
+-- Audit source records are append-only for the runtime account.
+GRANT SELECT, INSERT ON `KISAN_KHATA_DATABASE`.`audit_logs`
+TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+GRANT SELECT, INSERT ON `KISAN_KHATA_DATABASE`.`user_audit_logs`
+TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+GRANT SELECT, INSERT ON `KISAN_KHATA_DATABASE`.`platform_admin_audit_events`
 TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
 
-REVOKE UPDATE, DELETE
-ON `KISAN_KHATA_DATABASE`.`audit_logs`
-FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
-
-REVOKE UPDATE, DELETE
-ON `KISAN_KHATA_DATABASE`.`user_audit_logs`
-FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
-
-REVOKE UPDATE, DELETE
-ON `KISAN_KHATA_DATABASE`.`platform_admin_audit_events`
-FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
-
-GRANT SELECT, INSERT
-ON `KISAN_KHATA_DATABASE`.`audit_integrity_entries`
+-- Chain entries can only be read or appended; the singleton head is advanced.
+GRANT SELECT, INSERT ON `KISAN_KHATA_DATABASE`.`audit_integrity_entries`
 TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
-
-GRANT SELECT, UPDATE
-ON `KISAN_KHATA_DATABASE`.`audit_integrity_heads`
+GRANT SELECT, UPDATE ON `KISAN_KHATA_DATABASE`.`audit_integrity_heads`
 TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
 ```
 
-The broad application CRUD grant is followed by explicit audit-table
-restrictions. The runtime account must not receive schema-level CREATE, ALTER,
-DROP, TRIGGER, or GRANT OPTION privileges. In MySQL, TRUNCATE requires DROP
-privilege, so withholding DROP is part of the protection. Do not grant the
+MySQL privileges are additive; a table-level REVOKE does not cancel a broader
+database-level GRANT. The procedure therefore grants CRUD individually to each
+non-audit table and excludes audit source/chain tables before granting their
+narrow permissions. The runtime account must not receive schema-level CREATE,
+ALTER, DROP, TRIGGER, or GRANT OPTION privileges. In MySQL, TRUNCATE requires
+DROP privilege, so withholding DROP is part of the protection. Do not grant the
 runtime account access to the migration account or its credentials.
 
 This is a deployment template, not a substitute for testing effective grants.
