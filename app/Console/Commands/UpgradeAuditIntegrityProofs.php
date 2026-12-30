@@ -70,20 +70,30 @@ class UpgradeAuditIntegrityProofs extends Command
 
                         $disk->put($checkpoint->proof_path, $upgraded);
 
-                        $verification = new Process([
-                            config('audit_integrity.anchoring.ots_binary'),
-                            'verify',
-                            $proof,
-                        ]);
-                        $verification->setTimeout(120);
-                        $verification->run();
+                        $bitcoinNode = config('audit_integrity.anchoring.bitcoin_node');
 
-                        if ($verification->isSuccessful() && str_contains($verification->getOutput(), 'Success! Bitcoin block')) {
-                            $checkpoint->forceFill([
-                                'status' => 'upgraded',
-                                'upgraded_at' => now(),
-                                'last_error' => null,
-                            ])->save();
+                        if (filled($bitcoinNode)) {
+                            $verification = new Process([
+                                config('audit_integrity.anchoring.ots_binary'),
+                                '--bitcoin-node',
+                                $bitcoinNode,
+                                'verify',
+                                $proof,
+                            ]);
+                            $verification->setTimeout(120);
+                            $verification->run();
+
+                            if ($verification->isSuccessful() && str_contains($verification->getOutput(), 'Success! Bitcoin block')) {
+                                $checkpoint->forceFill([
+                                    'status' => 'upgraded',
+                                    'upgraded_at' => now(),
+                                    'last_error' => null,
+                                ])->save();
+                            } elseif ($verification->isSuccessful() === false) {
+                                $checkpoint->forceFill([
+                                    'last_error' => 'OpenTimestamps proof is not yet independently verifiable against the configured Bitcoin node.',
+                                ])->save();
+                            }
                         }
                     } catch (Throwable $exception) {
                         $failed++;
