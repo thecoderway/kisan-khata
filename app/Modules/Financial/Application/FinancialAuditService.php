@@ -17,9 +17,7 @@ use LogicException;
 
 class FinancialAuditService
 {
-    public function __construct(private readonly CurrentShop $currentShop)
-    {
-    }
+    public function __construct(private readonly CurrentShop $currentShop) {}
 
     /**
      * Append an audit event linked to the immutable financial transaction header.
