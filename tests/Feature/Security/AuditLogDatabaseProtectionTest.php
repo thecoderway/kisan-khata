@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\Security;
+namespace Tests\Feature\Security;
 
-use App\\Models\\Shop;
-use App\\Models\\User;
-use Illuminate\\Database\\QueryException;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use App\Models\Shop;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 class AuditLogDatabaseProtectionTest extends TestCase
 {
