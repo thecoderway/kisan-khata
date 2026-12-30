@@ -119,6 +119,16 @@ class AuditIntegrityChain
             $expectedSequence++;
         }
 
+        $sourceCount = 0;
+
+        foreach (self::TABLES as $table) {
+            $sourceCount += DB::table($table)->count();
+        }
+
+        if ($sourceCount !== $expectedSequence - 1) {
+            return ['valid' => false, 'sequence' => $expectedSequence - 1, 'reason' => 'untracked_source_records'];
+        }
+
         $head = DB::table('audit_integrity_heads')->where('id', 1)->first();
 
         if ($head === null || (int) $head->last_sequence !== $expectedSequence - 1 || ! hash_equals($previousHash, (string) $head->last_hash)) {
