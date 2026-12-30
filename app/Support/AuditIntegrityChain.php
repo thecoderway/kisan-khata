@@ -34,6 +34,19 @@ class AuditIntegrityChain
         }
 
         $payloadHash = hash('sha256', $this->canonicalJson((array) $record));
+        $existing = DB::table('audit_integrity_entries')
+            ->where('source_table', $table)
+            ->where('source_id', $recordId)
+            ->first();
+
+        if ($existing !== null) {
+            if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                throw new RuntimeException('An existing audit chain entry does not match its source record.');
+            }
+
+            return;
+        }
+
         $head = DB::table('audit_integrity_heads')->where('id', 1)->lockForUpdate()->first();
 
         if ($head === null) {
