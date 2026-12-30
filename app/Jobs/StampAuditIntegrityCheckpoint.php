@@ -35,12 +35,12 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
         $disk = Storage::disk(config('audit_integrity.anchoring.disk'));
         $document = $disk->get($checkpoint->document_path);
 
-        if (! hash_equals((string) $checkpoint->checkpoint_hash, hash('sha256', $document))) {
+        if (hash_equals((string) $checkpoint->checkpoint_hash, hash('sha256', $document)) === false) {
             throw new \RuntimeException('Stored audit checkpoint document does not match its recorded digest.');
         }
         $temporaryDirectory = storage_path('app/audit-integrity-tmp');
 
-        if (! is_dir($temporaryDirectory) && ! mkdir($temporaryDirectory, 0700, true) && ! is_dir($temporaryDirectory)) {
+        if (is_dir($temporaryDirectory) === false && mkdir($temporaryDirectory, 0700, true) === false && is_dir($temporaryDirectory) === false) {
             throw new \RuntimeException('Unable to create the private audit proof working directory.');
         }
 
@@ -60,7 +60,7 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
             $process->setTimeout(120);
             $process->run();
 
-            if (! $process->isSuccessful() || ! is_file($proof)) {
+            if ($process->isSuccessful() === false || is_file($proof) === false) {
                 throw new \RuntimeException('OpenTimestamps stamping failed: '.substr($process->getErrorOutput(), 0, 1000));
             }
 
