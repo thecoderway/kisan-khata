@@ -75,6 +75,24 @@ class AuditIntegrityChainTest extends TestCase
         app(AuditIntegrityChain::class)->append('users', 1);
     }
 
+    public function test_platform_admin_audit_fails_closed_and_rolls_back_when_chain_key_is_missing(): void
+    {
+        config(['audit_integrity.hmac_key' => null]);
+
+        $this->expectException(RuntimeException::class);
+
+        try {
+            app(\App\Support\PlatformAdminAudit::class)::record(
+                request(),
+                'security.test_failure',
+            );
+        } finally {
+            $this->assertDatabaseMissing('platform_admin_audit_events', [
+                'event' => 'security.test_failure',
+            ]);
+        }
+    }
+
     /**
      * @return array{Shop, User}
      */
