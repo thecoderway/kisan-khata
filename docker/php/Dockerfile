@@ -13,6 +13,8 @@ RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     libonig-dev \
     libxml2-dev \
+    python3 \
+    python3-venv \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         pdo_mysql \
@@ -26,6 +28,9 @@ RUN apt-get update && apt-get install -y \
         opcache \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/opentimestamps \
+    && /opt/opentimestamps/bin/pip install --no-cache-dir opentimestamps-client==0.8.0
 
 RUN git config --system --add safe.directory /var/www/html
 RUN sed -i "s/^group = www-data$/group = 2000/" /usr/local/etc/php-fpm.d/www.conf
