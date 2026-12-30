@@ -16,11 +16,10 @@ who can alter the schema. The PR must not be described as completing F-06.
 The current branch now contains the singleton global HMAC chain, versioned key
 configuration, chain verification, and a resumable legacy initialization command.
 Financial audit service writes, inventory audit service writes, shop-user creation
-and lifecycle audit writes, and platform-admin audit writes now append a chain
-entry in the same transaction as their source row. CI has previously passed for
-the chain foundation; the latest write-path and test changes are still being
-validated. This list is not yet a complete audit-write-path inventory, and no
-claim is made that every possible direct insert has been migrated.
+and lifecycle audit writes, and platform-admin audit writes append a chain
+entry in the same transaction as their source row. CI has passed for the current
+branch, but acceptance remains conditional on final review, complete write-path
+inventory, concurrency coverage, and deployment privilege testing.
 
 The initialization command is `php artisan audit:integrity-initialize
 --acknowledge-write-pause`; use `--resume` only after an interrupted run. The
@@ -219,10 +218,6 @@ never wait for a calendar or Bitcoin confirmation. If the external proof
 cannot be stored outside the database, the anchoring control is not yet
 operational and must be reported as pending, not complete.
 
-No OpenTimestamps integration or external proof persistence has been deployed
-by the current HMAC branch. The provider integration must be added and tested
-before F-06 can be accepted as complete.
-
 ## Separate migration database connection
 
 The application now defines a mysql_migrations connection using
@@ -253,7 +248,10 @@ configure a separately managed object-storage disk and validate its access.
 The application scheduler must run and a queue worker must consume the default
 database queue for stamping jobs. A worker outage delays proof submission but
 does not block sales, payments, or audit writes. The periodic command retries
-pending submissions. Proof upgrades run periodically; they remain submitted
-until the official client reports a successful Bitcoin block verification.
+pending submissions. Proof upgrades run periodically; incomplete calendar
+aggregation remains in submitted state, and a checkpoint is marked upgraded
+only after the official client verifies a Bitcoin block against the configured
+Bitcoin Core node. The client may replace a proof file while retaining a .bak
+file during upgrade; the application cleans up its temporary working copies.
 A full independent verification procedure and backup/restore test of proof
 artifacts remain deployment acceptance requirements.
