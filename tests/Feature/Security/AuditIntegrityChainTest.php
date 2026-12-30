@@ -54,6 +54,37 @@ class AuditIntegrityChainTest extends TestCase
         ], app(AuditIntegrityChain::class)->verify());
     }
 
+    public function test_central_writer_persists_and_chains_audit_records_atomically(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+
+        DB::transaction(function () use ($shop, $actor): void {
+            app(AuditRecordWriter::class)->createAuditLog([
+                'user_id' => $actor->id,
+                'action' => 'security.central_writer',
+                'entity_type' => 'test',
+                'entity_id' => 25,
+                'created_at' => now(),
+            ]);
+        });
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'security.central_writer']);
+        $this->assertDatabaseCount('audit_integrity_entries', 1);
+        $this->assertTrue(app(AuditIntegrityChain::class)->verify()['valid']);
+    }
+
+    public function test_central_writer_refuses_audit_writes_outside_a_transaction(): void
+    {
+        $this->expectException(\\LogicException::class);
+
+        app(AuditRecordWriter::class)->createAuditLog([
+            'action' => 'security.outside_transaction',
+            'entity_type' => 'test',
+            'entity_id' => 26,
+            'created_at' => now(),
+        ]);
+    }
+
     public function test_user_audit_record_is_included_in_the_global_chain(): void
     {
         [$shop, $actor] = $this->shopAndActor();
