@@ -38,7 +38,15 @@ class UpgradeAuditIntegrityProofs extends Command
             ->chunkById(50, function ($checkpoints) use ($disk, $temporaryDirectory, &$failed): void {
                 foreach ($checkpoints as $checkpoint) {
                     $input = tempnam($temporaryDirectory, 'audit-proof-');
+
+                    if ($input === false) {
+                        $failed++;
+
+                        continue;
+                    }
+
                     $proof = $input.'.ots';
+                    $backup = $proof.'.bak';
 
                     try {
                         $contents = $disk->get($checkpoint->proof_path);
@@ -47,8 +55,10 @@ class UpgradeAuditIntegrityProofs extends Command
                         if (! hash_equals((string) $checkpoint->checkpoint_hash, hash('sha256', $document))) {
                             throw new \RuntimeException('Stored audit checkpoint document does not match its recorded digest.');
                         }
-                        file_put_contents($input, $document, LOCK_EX);
-                        file_put_contents($proof, $contents, LOCK_EX);
+                        if (file_put_contents($input, $document, LOCK_EX) === false
+                            || file_put_contents($proof, $contents, LOCK_EX) === false) {
+                            throw new \\RuntimeException('Unable to prepare the audit proof for upgrade.');
+                        }
 
                         $process = new Process([
                             config('audit_integrity.anchoring.ots_binary'),
@@ -83,7 +93,9 @@ class UpgradeAuditIntegrityProofs extends Command
                             $verification->setTimeout(120);
                             $verification->run();
 
-                            if ($verification->isSuccessful() && str_contains($verification->getOutput(), 'Success! Bitcoin block')) {
+                            $verificationOutput = $verification->getOutput().$verification->getErrorOutput();
+
+                            if ($verification->isSuccessful() && str_contains($verificationOutput, 'Success! Bitcoin block')) {
                                 $checkpoint->forceFill([
                                     'status' => 'upgraded',
                                     'upgraded_at' => now(),
@@ -108,6 +120,10 @@ class UpgradeAuditIntegrityProofs extends Command
 
                         if (is_file($proof)) {
                             unlink($proof);
+                        }
+
+                        if (is_file($backup)) {
+                            unlink($backup);
                         }
                     }
                 }
