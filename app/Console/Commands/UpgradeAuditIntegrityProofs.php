@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\AuditIntegrityCheckpoint;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+class UpgradeAuditIntegrityProofs extends Command
+{
+    protected $signature = 'audit:integrity-upgrade-proofs';
+
+    protected $description = 'Upgrade pending OpenTimestamps proofs after calendar aggregation';
+
+    public function handle(): int
+    {
+        if (! config('audit_integrity.anchoring.enabled')) {
+            return self::SUCCESS;
+        }
+
+        $disk = Storage::disk(config('audit_integrity.anchoring.disk'));
+        $temporaryDirectory = storage_path('app/audit-integrity-tmp');
+
+        if (! is_dir($temporaryDirectory) && ! mkdir($temporaryDirectory, 0700, true) && ! is_dir($temporaryDirectory)) {
+            $this->error('Unable to create the private audit proof working directory.');
+
+            return self::FAILURE;
+        }
+
+        $failed = 0;
+
+        AuditIntegrityCheckpoint::query()
+            ->where('status', 'submitted')
+            ->whereNotNull('proof_path')
+            ->orderBy('id')
+            ->chunkById(50, function ($checkpoints) use ($disk, $temporaryDirectory, &$failed): void {
+                foreach ($checkpoints as $checkpoint) {
+                    $input = tempnam($temporaryDirectory, 'audit-proof-');
+                    $proof = $input.'.ots';
+
+                    try {
+                        $contents = $disk->get($checkpoint->proof_path);
+                        file_put_contents($proof, $contents, LOCK_EX);
+
+                        $process = new Process([
+                            config('audit_integrity.anchoring.ots_binary'),
+                            'upgrade',
+                            $proof,
+                        ]);
+                        $process->setTimeout(120);
+                        $process->run();
+
+                        if (! $process->isSuccessful()) {
+                            throw new \RuntimeException('OpenTimestamps proof upgrade failed.');
+                        }
+
+                        $upgraded = file_get_contents($proof);
+
+                        if ($upgraded === false || $upgraded === '') {
+                            throw new \RuntimeException('OpenTimestamps returned an empty upgraded proof.');
+                        }
+
+                        $disk->put($checkpoint->proof_path, $upgraded);
+
+                        $info = new Process([
+                            config('audit_integrity.anchoring.ots_binary'),
+                            'info',
+                            $proof,
+                        ]);
+                        $info->setTimeout(60);
+                        $info->run();
+
+                        if ($info->isSuccessful() && str_contains(strtolower($info->getOutput()), 'bitcoin')) {
+                            $checkpoint->forceFill([
+                                'status' => 'upgraded',
+                                'upgraded_at' => now(),
+                                'last_error' => null,
+                            ])->save();
+                        }
+                    } catch (Throwable $exception) {
+                        $failed++;
+                        $checkpoint->forceFill([
+                            'last_error' => substr($exception->getMessage(), 0, 2000),
+                        ])->save();
+                        report($exception);
+                    } finally {
+                        if (is_file($input)) {
+                            unlink($input);
+                        }
+
+                        if (is_file($proof)) {
+                            unlink($proof);
+                        }
+                    }
+                }
+            });
+
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+}
