@@ -22,7 +22,6 @@ class StampAuditIntegrityCheckpoint implements ShouldQueue
 
     public function __construct(public readonly int $checkpointId)
     {
-        $this->onQueue('audit-integrity');
     }
 
     public function handle(): void
