@@ -23,6 +23,7 @@ use App\Modules\Shops\Presentation\Controllers\Web\GeographicLookupController;
 use App\Modules\Shops\Presentation\Controllers\Web\ShopProfileController;
 use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPaymentController;
 use App\Modules\Subscriptions\Presentation\Controllers\Web\SubscriptionPlanController as ShopSubscriptionPlanController;
+use App\Modules\Users\Presentation\Controllers\Web\DeviceSessionController;
 use App\Modules\Users\Presentation\Controllers\Web\UserAuditHistoryController;
 use App\Modules\Users\Presentation\Controllers\Web\UserManagementController;
 use Illuminate\Support\Facades\Route;
@@ -76,6 +77,12 @@ Route::middleware('auth')->group(function (): void {
 Route::middleware(['auth', 'verified', 'password.changed'])->group(function (): void {
     Route::get('/first-login/password', [ForcePasswordChangeController::class, 'edit'])->name('password.first-login.edit');
     Route::post('/first-login/password', [ForcePasswordChangeController::class, 'update'])->middleware('throttle:5,1')->name('password.first-login.update');
+});
+
+Route::middleware(['auth', 'verified', 'password.changed', 'tenant'])->group(function (): void {
+    Route::get('/devices', [DeviceSessionController::class, 'index'])->name('devices.index');
+    Route::post('/devices/revoke', [DeviceSessionController::class, 'revoke'])->middleware('throttle:10,1')->name('devices.revoke');
+    Route::post('/devices/revoke-others', [DeviceSessionController::class, 'revokeOthers'])->middleware('throttle:5,1')->name('devices.revoke-others');
 });
 
 Route::middleware(['auth', 'verified', 'password.changed', 'tenant', 'subscription.access'])->group(function (): void {
