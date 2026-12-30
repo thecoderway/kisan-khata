@@ -12,6 +12,7 @@ return [
         'disk' => env('AUDIT_PROOF_DISK', 'audit_proofs'),
         'path' => trim((string) env('AUDIT_PROOF_PATH', 'audit-checkpoints'), '/'),
         'ots_binary' => env('OPENTIMESTAMPS_BINARY', '/opt/opentimestamps/bin/ots'),
+        'bitcoin_node' => env('OPENTIMESTAMPS_BITCOIN_NODE'),
         'application_id' => env('AUDIT_PROOF_APPLICATION_ID', 'kisan-khata'),
     ],
 ];
