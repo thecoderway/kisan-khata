@@ -7,6 +7,7 @@ use App\Models\AuditIntegrityCheckpoint;
 use App\Models\Shop;
 use App\Models\User;
 use App\Support\AuditIntegrityChain;
+use App\Support\AuditRecordWriter;
 use App\Support\PlatformAdminAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -75,7 +76,7 @@ class AuditIntegrityChainTest extends TestCase
 
     public function test_central_writer_refuses_audit_writes_outside_a_transaction(): void
     {
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
 
         app(AuditRecordWriter::class)->createAuditLog([
             'action' => 'security.outside_transaction',
