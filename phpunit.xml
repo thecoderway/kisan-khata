@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing" force="true"/>
+        <env name="AUDIT_LOG_HMAC_KEY" value="kisan-khata-automated-test-only-key-00000000000000000000000000000000" force="true"/>
+        <env name="AUDIT_LOG_HMAC_KEY_VERSION" value="v1" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
