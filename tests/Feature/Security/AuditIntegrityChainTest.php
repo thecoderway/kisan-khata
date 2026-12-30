@@ -152,6 +152,78 @@ class AuditIntegrityChainTest extends TestCase
         $this->assertSame('chain_head_mismatch', $result['reason']);
     }
 
+    public function test_appending_the_same_audit_source_twice_is_idempotent(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'security.idempotent',
+                'entity_type' => 'test',
+                'entity_id' => 23,
+                'created_at' => now(),
+            ]);
+
+            $chain = app(AuditIntegrityChain::class);
+            $chain->append('audit_logs', $id);
+            $chain->append('audit_logs', $id);
+        });
+
+        $this->assertDatabaseCount('audit_integrity_entries', 1);
+        $this->assertSame([
+            'valid' => true,
+            'sequence' => 1,
+            'reason' => null,
+        ], app(AuditIntegrityChain::class)->verify());
+    }
+
+    public function test_platform_admin_audit_successfully_appends_to_the_global_chain(): void
+    {
+        PlatformAdminAudit::record(
+            request(),
+            'security.test_success',
+        );
+
+        $this->assertDatabaseCount('platform_admin_audit_events', 1);
+        $this->assertDatabaseCount('audit_integrity_entries', 1);
+        $this->assertSame([
+            'valid' => true,
+            'sequence' => 1,
+            'reason' => null,
+        ], app(AuditIntegrityChain::class)->verify());
+    }
+
+    public function test_verification_rejects_a_missing_historical_hmac_key(): void
+    {
+        [$shop, $actor] = $this->shopAndActor();
+
+        DB::transaction(function () use ($shop, $actor): void {
+            $id = DB::table('audit_logs')->insertGetId([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'action' => 'security.historical_key',
+                'entity_type' => 'test',
+                'entity_id' => 24,
+                'created_at' => now(),
+            ]);
+
+            app(AuditIntegrityChain::class)->append('audit_logs', $id);
+        });
+
+        config([
+            'audit_integrity.hmac_key' => 'rotated-test-audit-hmac-key-with-at-least-32-characters',
+            'audit_integrity.key_version' => 'v2',
+            'audit_integrity.keys' => [],
+        ]);
+
+        $result = app(AuditIntegrityChain::class)->verify();
+
+        $this->assertFalse($result['valid']);
+        $this->assertSame('unsupported_key_version', $result['reason']);
+    }
+
     public function test_missing_hmac_key_rolls_back_the_source_audit_record(): void
     {
         [$shop, $actor] = $this->shopAndActor();
