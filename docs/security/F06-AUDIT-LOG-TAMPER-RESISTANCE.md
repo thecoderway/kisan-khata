@@ -100,6 +100,52 @@ secrets/configuration values, not values to commit.
 - Runtime DB grants prevent UPDATE/DELETE/TRUNCATE/DDL against audit data.
 - CI uses MySQL 8.4, matching production engine behavior.
 
+## Runtime database grants (deployment template)
+
+The following is a least-privilege starting point for a dedicated MySQL runtime
+account. Replace the database, account, and host placeholders before execution.
+Run it as a database administrator during deployment, not from the application.
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON `KISAN_KHATA_DATABASE`.*
+TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+
+REVOKE UPDATE, DELETE
+ON `KISAN_KHATA_DATABASE`.`audit_logs`
+FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+
+REVOKE UPDATE, DELETE
+ON `KISAN_KHATA_DATABASE`.`user_audit_logs`
+FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+
+REVOKE UPDATE, DELETE
+ON `KISAN_KHATA_DATABASE`.`platform_admin_audit_events`
+FROM 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+
+GRANT SELECT, INSERT
+ON `KISAN_KHATA_DATABASE`.`audit_integrity_entries`
+TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+
+GRANT SELECT, UPDATE
+ON `KISAN_KHATA_DATABASE`.`audit_integrity_heads`
+TO 'KISAN_KHATA_RUNTIME'@'APP_SERVER_HOST';
+```
+
+The broad application CRUD grant is followed by explicit audit-table
+restrictions. The runtime account must not receive schema-level CREATE, ALTER,
+DROP, TRIGGER, or GRANT OPTION privileges. In MySQL, TRUNCATE requires DROP
+privilege, so withholding DROP is part of the protection. Do not grant the
+runtime account access to the migration account or its credentials.
+
+This is a deployment template, not a substitute for testing effective grants.
+Before production, connect as the runtime account and prove that normal
+application writes still work, audit UPDATE/DELETE/TRUNCATE and DDL are denied,
+audit chain INSERT works, and chain-head SELECT/UPDATE works. Also verify that
+the migration account is available only to the isolated deployment process.
+The exact grants may need adjustment for the final production schema and any
+application features that use database-specific privileges.
+
 ## Deployment safety
 
 No production migration, backfill, key creation, database grant change, or
