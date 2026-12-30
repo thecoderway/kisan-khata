@@ -15,6 +15,12 @@ class AuditIntegrityChain
 
     private const ZERO_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
+    public function assertConfigured(): void
+    {
+        $this->key();
+        $this->keyVersion();
+    }
+
     public function append(string $table, int $recordId): void
     {
         if (! in_array($table, self::TABLES, true)) {
@@ -85,7 +91,7 @@ class AuditIntegrityChain
 
     public function verify(): array
     {
-        $key = $this->key();
+        $this->assertConfigured();
         $expectedSequence = 1;
         $previousHash = self::ZERO_HASH;
 
@@ -94,7 +100,9 @@ class AuditIntegrityChain
                 return ['valid' => false, 'sequence' => (int) $entry->sequence, 'reason' => 'sequence_or_previous_hash_mismatch'];
             }
 
-            if ((string) $entry->key_version !== $this->keyVersion()) {
+            try {
+                $key = $this->keyForVersion((string) $entry->key_version);
+            } catch (RuntimeException) {
                 return ['valid' => false, 'sequence' => (int) $entry->sequence, 'reason' => 'unsupported_key_version'];
             }
 
@@ -157,6 +165,24 @@ class AuditIntegrityChain
 
         if (strlen($key) < 32) {
             throw new RuntimeException('AUDIT_LOG_HMAC_KEY must contain at least 32 characters.');
+        }
+
+        return $key;
+    }
+
+    private function keyForVersion(string $version): string
+    {
+        $currentVersion = $this->keyVersion();
+
+        if ($version === $currentVersion) {
+            return $this->key();
+        }
+
+        $keys = config('audit_integrity.keys', []);
+        $key = is_array($keys) ? ($keys[$version] ?? null) : null;
+
+        if (! is_string($key) || strlen($key) < 32) {
+            throw new RuntimeException('No valid audit HMAC key is configured for key version '.$version.'.');
         }
 
         return $key;
