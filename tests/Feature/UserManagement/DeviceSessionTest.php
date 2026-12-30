@@ -112,13 +112,15 @@ class DeviceSessionTest extends TestCase
 
     private function createSession(string $id, User $user, string $userAgent = 'Test Browser'): void
     {
-        DB::table('sessions')->insert([
-            'id' => $id,
-            'user_id' => $user->id,
-            'ip_address' => '192.0.2.25',
-            'user_agent' => $userAgent,
-            'payload' => '',
-            'last_activity' => now()->timestamp,
-        ]);
+        DB::table('sessions')->updateOrInsert(
+            ['id' => $id],
+            [
+                'user_id' => $user->id,
+                'ip_address' => '192.0.2.25',
+                'user_agent' => $userAgent,
+                'payload' => '',
+                'last_activity' => now()->timestamp,
+            ],
+        );
     }
 }
