@@ -89,15 +89,22 @@ class AuditIntegrityChainTest extends TestCase
     {
         [$shop, $actor] = $this->shopAndActor();
 
-        DB::transaction(function () use ($shop, $actor): void {
-            app(AuditRecordWriter::class)->createAuditLog([
-                'user_id' => $actor->id,
-                'action' => 'security.central_writer',
-                'entity_type' => 'test',
-                'entity_id' => 25,
-                'created_at' => now(),
-            ]);
-        });
+        $currentShop = app(CurrentShop::class);
+        $currentShop->set($shop);
+
+        try {
+            DB::transaction(function () use ($actor): void {
+                app(AuditRecordWriter::class)->createAuditLog([
+                    'user_id' => $actor->id,
+                    'action' => 'security.central_writer',
+                    'entity_type' => 'test',
+                    'entity_id' => 25,
+                    'created_at' => now(),
+                ]);
+            });
+        } finally {
+            $currentShop->clear();
+        }
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'security.central_writer']);
         $this->assertDatabaseCount('audit_integrity_entries', 1);
