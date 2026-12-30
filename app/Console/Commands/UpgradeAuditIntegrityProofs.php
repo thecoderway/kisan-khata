@@ -43,6 +43,10 @@ class UpgradeAuditIntegrityProofs extends Command
                     try {
                         $contents = $disk->get($checkpoint->proof_path);
                         $document = $disk->get($checkpoint->document_path);
+
+                        if (! hash_equals((string) $checkpoint->checkpoint_hash, hash('sha256', $document))) {
+                            throw new \\RuntimeException('Stored audit checkpoint document does not match its recorded digest.');
+                        }
                         file_put_contents($input, $document, LOCK_EX);
                         file_put_contents($proof, $contents, LOCK_EX);
 
