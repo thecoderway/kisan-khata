@@ -4,6 +4,7 @@ namespace App\Modules\Users\Application;
 
 use App\Models\Shop;
 use App\Models\User;
+use App\Support\AuditIntegrityChain;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -147,7 +148,7 @@ class ManageShopUserLifecycle
         array $newValues,
         ?string $reason,
     ): void {
-        DB::table('user_audit_logs')->insert([
+        $auditId = DB::table('user_audit_logs')->insertGetId([
             'shop_id' => $shop->getKey(),
             'actor_user_id' => $actor->getKey(),
             'target_user_id' => $target->getKey(),
@@ -157,5 +158,7 @@ class ManageShopUserLifecycle
             'reason' => $reason,
             'created_at' => now(),
         ]);
+
+        app(AuditIntegrityChain::class)->append('user_audit_logs', (int) $auditId);
     }
 }
