@@ -2,9 +2,9 @@
 
 namespace App\Modules\Customers\Application;
 
-use App\Support\AuditRecordWriter;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\AuditRecordWriter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
