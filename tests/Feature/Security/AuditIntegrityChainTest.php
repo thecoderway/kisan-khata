@@ -73,7 +73,7 @@ class AuditIntegrityChainTest extends TestCase
             $source = $file->getContents();
             $patterns = [
                 // Eloquent model creation bypasses the central writer.
-                '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?(?:create|forceCreate|insert|insertOrIgnore|upsert)\\s*\\(/',
+                '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?(?:create|forceCreate|insert|insertGetId|insertOrIgnore|upsert)\\s*\\(/',
                 '/new\\s+(?:AuditLog|UserAuditLog)\\b/',
                 // Query-builder writes, including bulk/idempotent variants.
                 "/(?:DB::table|->table)\\(\\s*['\"](?:audit_logs|user_audit_logs|platform_admin_audit_events)['\"]\\s*\\)->(?:insert|insertGetId|insertOrIgnore|insertUsing|updateOrInsert|upsert|update|delete|truncate)\\s*\\(/",
@@ -90,6 +90,30 @@ class AuditIntegrityChainTest extends TestCase
         }
 
         $this->assertSame([], $violations, 'Audit source writes must use AuditRecordWriter: '.implode(', ', $violations));
+    }
+
+    public function test_audit_log_eloquent_insert_methods_cannot_bypass_the_central_writer(): void
+    {
+        $this->expectException(LogicException::class);
+
+        AuditLog::query()->insert([
+            'shop_id' => 1,
+            'action' => 'security.direct_insert',
+            'entity_type' => 'test',
+            'entity_id' => 1,
+            'created_at' => now(),
+        ]);
+    }
+
+    public function test_user_audit_log_eloquent_insert_methods_cannot_bypass_the_central_writer(): void
+    {
+        $this->expectException(LogicException::class);
+
+        UserAuditLog::query()->insertGetId([
+            'shop_id' => 1,
+            'action' => 'security.direct_insert',
+            'created_at' => now(),
+        ]);
     }
 
     public function test_central_writer_persists_and_chains_audit_records_atomically(): void
