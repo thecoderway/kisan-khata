@@ -2,7 +2,7 @@
 
 namespace App\Modules\Customers\Application;
 
-use App\Models\AuditLog;
+use App\Support\AuditRecordWriter;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +29,7 @@ class SaveCustomer
             ]);
             $customer->save();
 
-            AuditLog::create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $actor->getKey(),
                 'action' => 'customer.created',
                 'entity_type' => 'customer',
