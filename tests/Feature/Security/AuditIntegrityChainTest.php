@@ -72,9 +72,13 @@ class AuditIntegrityChainTest extends TestCase
 
             $source = $file->getContents();
             $patterns = [
-                '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?create\\s*\\(/',
+                // Eloquent model creation bypasses the central writer.
+                '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?(?:create|forceCreate|insert|insertOrIgnore|upsert)\\s*\\(/',
                 '/new\\s+(?:AuditLog|UserAuditLog)\\b/',
-                "/(?:DB::table|->table)\\(\\s*['\"](?:audit_logs|user_audit_logs|platform_admin_audit_events)['\"]\\s*\\)->insert(?:GetId)?\\s*\\(/",
+                // Query-builder writes, including bulk/idempotent variants.
+                "/(?:DB::table|->table)\\(\\s*['\"](?:audit_logs|user_audit_logs|platform_admin_audit_events)['\"]\\s*\\)->(?:insert|insertGetId|insertOrIgnore|insertUsing|updateOrInsert|upsert|update|delete|truncate)\\s*\\(/",
+                // Raw SQL must not write audit source tables outside the writer.
+                "/(?:DB::statement|DB::unprepared)\\s*\\(\\s*['\"][^'\"]*\\b(?:INSERT\\s+INTO|REPLACE\\s+INTO|UPDATE|DELETE\\s+FROM|TRUNCATE\\s+TABLE)\\s+(?:\\w+\\.)?(?:audit_logs|user_audit_logs|platform_admin_audit_events)\\b/i",
             ];
 
             foreach ($patterns as $pattern) {
