@@ -422,10 +422,17 @@ class AuditIntegrityChainTest extends TestCase
             $binary,
             <<<'SH'
 #!/bin/sh
-if [ "$1" = "--bitcoin-node" ]; then
-    echo 'Success! Bitcoin block 123 attests existence' >&2
+if [ "$1" = "upgrade" ]; then
+    exit 0
 fi
-exit 0
+
+if [ "$1" = "--bitcoin-node" ] && [ "$2" = "http://127.0.0.1:8332" ] && [ "$3" = "verify" ] && [ -n "$4" ]; then
+    echo 'Success! Bitcoin block 123 attests existence' >&2
+    exit 0
+fi
+
+echo 'Unexpected OpenTimestamps command arguments' >&2
+exit 2
 SH,
         );
         chmod($binary, 0700);
