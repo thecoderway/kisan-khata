@@ -2,9 +2,9 @@
 
 namespace App\Modules\Customers\Application;
 
-use App\Support\AuditRecordWriter;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\AuditRecordWriter;
 use Illuminate\Support\Facades\DB;
 
 class SaveCustomer
@@ -66,7 +66,7 @@ class SaveCustomer
             $newValues = $customer->only($dirtyFields);
             $customer->save();
 
-            AuditLog::create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $actor->getKey(),
                 'action' => 'customer.updated',
                 'entity_type' => 'customer',
