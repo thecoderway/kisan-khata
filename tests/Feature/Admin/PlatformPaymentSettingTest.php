@@ -89,6 +89,10 @@ class PlatformPaymentSettingTest extends TestCase
             $this->fail('Expected the settings save to fail.');
         } catch (RuntimeException $exception) {
             $this->assertSame('Simulated database save failure.', $exception->getMessage());
+        } finally {
+            PlatformPaymentSetting::getEventDispatcher()->forget(
+                'eloquent.saving: '.PlatformPaymentSetting::class,
+            );
         }
 
         $this->assertSame($oldPath, $settings->fresh()->qr_image_path);

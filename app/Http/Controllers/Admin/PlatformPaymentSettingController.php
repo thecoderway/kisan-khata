@@ -71,7 +71,11 @@ class PlatformPaymentSettingController
         }
 
         if ($newPath && $oldPath && $oldPath !== $newPath) {
-            Storage::disk('tenant_private')->delete($oldPath);
+            try {
+                Storage::disk('tenant_private')->delete($oldPath);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
         }
 
         PlatformAdminAudit::record($request, 'platform_payment_settings.updated', $request->user('admin')->getKey(), [
