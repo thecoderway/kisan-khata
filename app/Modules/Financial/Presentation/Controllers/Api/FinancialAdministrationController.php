@@ -272,7 +272,7 @@ class FinancialAdministrationController extends Controller
         // must acquire the customer/account locks before its first ledger read.
         // Its callback writes the audit event before that same transaction commits.
         $result = $reconciliation->repairAndReconcile($customer, function (array $before, array $after) use ($request, $customer, $data): void {
-            AuditLog::query()->create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $request->user()->getKey(),
                 'action' => 'financial.customer_projection_repaired',
                 'entity_type' => 'customer_projection',
