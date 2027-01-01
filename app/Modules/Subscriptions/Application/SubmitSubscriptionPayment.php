@@ -63,6 +63,12 @@ class SubmitSubscriptionPayment
 
                 $path = $screenshot->store('subscription-payments/'.$lockedShop->getKey(), 'tenant_private');
 
+                if (! is_string($path) || $path === '') {
+                    throw ValidationException::withMessages([
+                        'screenshot' => 'भुगतान का स्क्रीनशॉट सुरक्षित नहीं हो सका। कृपया दोबारा प्रयास करें।',
+                    ]);
+                }
+
                 return SubscriptionPayment::query()->create([
                     'shop_id' => $lockedShop->getKey(),
                     'subscription_plan_id' => $plan->getKey(),
@@ -77,7 +83,11 @@ class SubmitSubscriptionPayment
             });
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('tenant_private')->delete($path);
+                try {
+                    Storage::disk('tenant_private')->delete($path);
+                } catch (Throwable) {
+                    // Preserve the original transaction exception.
+                }
             }
 
             throw $exception;

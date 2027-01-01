@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class SubscriptionManualPaymentTest extends TestCase
@@ -91,6 +92,41 @@ class SubscriptionManualPaymentTest extends TestCase
         $this->assertSame(SubscriptionPayment::STATUS_PENDING, $payment->status);
         Storage::disk('tenant_private')->assertExists($payment->screenshot_path);
         $this->assertDatabaseCount('subscriptions', 0);
+    }
+
+    public function test_screenshot_is_cleaned_up_when_payment_record_creation_fails(): void
+    {
+        Storage::fake('tenant_private');
+        $this->enableUpiPayments();
+
+        $shop = Shop::factory()->create();
+        $owner = $this->owner($shop);
+        $plan = $this->plan();
+
+        SubscriptionPayment::creating(function (): void {
+            throw new RuntimeException('Simulated payment creation failure.');
+        });
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($owner)->post(route('subscription.payments.store'), [
+                'plan_id' => $plan->getKey(),
+                'billing_interval' => 'monthly',
+                'utr' => 'CLEANUP123456',
+                'screenshot' => UploadedFile::fake()->image('payment.png'),
+            ]);
+
+            $this->fail('Expected payment creation to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated payment creation failure.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('subscription_payments', 0);
+        $this->assertSame(
+            [],
+            Storage::disk('tenant_private')->allFiles('subscription-payments'),
+        );
     }
 
     public function test_owner_cannot_submit_payment_for_a_plan_that_is_already_active(): void
