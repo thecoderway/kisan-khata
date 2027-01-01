@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class PlatformPaymentSettingTest extends TestCase
@@ -55,6 +56,47 @@ class PlatformPaymentSettingTest extends TestCase
         $this->assertDatabaseHas('platform_admin_audit_events', [
             'event' => 'platform_payment_settings.updated',
         ]);
+    }
+
+    public function test_new_qr_is_cleaned_up_when_settings_save_fails(): void
+    {
+        Storage::fake('tenant_private');
+
+        $oldPath = 'platform-payment/old-qr.png';
+        Storage::disk('tenant_private')->put($oldPath, 'old QR');
+
+        $settings = PlatformPaymentSetting::query()->create([
+            'upi_id' => 'old@bank',
+            'payee_name' => 'Old Payee',
+            'qr_image_path' => $oldPath,
+            'is_enabled' => true,
+        ]);
+
+        PlatformPaymentSetting::saving(function (): void {
+            throw new RuntimeException('Simulated database save failure.');
+        });
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->admin()->put(route('admin.payment-settings.update'), [
+                'upi_id' => 'new@bank',
+                'payee_name' => 'New Payee',
+                'is_enabled' => '1',
+                'qr_image' => UploadedFile::fake()->image('new-qr.png'),
+            ]);
+
+            $this->fail('Expected the settings save to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated database save failure.', $exception->getMessage());
+        }
+
+        $this->assertSame($oldPath, $settings->fresh()->qr_image_path);
+        Storage::disk('tenant_private')->assertExists($oldPath);
+        $this->assertSame(
+            [$oldPath],
+            Storage::disk('tenant_private')->allFiles('platform-payment'),
+        );
     }
 
     public function test_invalid_upi_id_is_rejected_and_existing_settings_are_unchanged(): void

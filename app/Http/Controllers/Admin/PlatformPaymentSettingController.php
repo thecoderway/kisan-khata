@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class PlatformPaymentSettingController
 {
@@ -55,7 +56,19 @@ class PlatformPaymentSettingController
             $settings->qr_image_path = $newPath;
         }
 
-        $settings->save();
+        try {
+            $settings->save();
+        } catch (Throwable $exception) {
+            if ($newPath) {
+                try {
+                    Storage::disk('tenant_private')->delete($newPath);
+                } catch (Throwable) {
+                    // Preserve the original database exception.
+                }
+            }
+
+            throw $exception;
+        }
 
         if ($newPath && $oldPath && $oldPath !== $newPath) {
             Storage::disk('tenant_private')->delete($oldPath);
