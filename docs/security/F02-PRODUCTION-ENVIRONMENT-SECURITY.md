@@ -99,7 +99,7 @@ Before first production deployment:
 
 ## 8. Pre-deployment verification checklist
 
-- [ ] Production values are set and reviewed without exposing secret values.
+- [ ] Production values are set and reviewed without exposing secret values, including `LOG_LEVEL=warning` or another explicitly approved operational level (never `debug`).
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, valid unique `APP_KEY`, canonical HTTPS `APP_URL`.
 - [ ] Production proxy topology and trusted CIDRs/headers are documented and tested.
 - [ ] HTTPS redirect, certificate renewal and edge HSTS behavior are verified.
@@ -119,7 +119,8 @@ Before first production deployment:
 Reviewed on the `main` source baseline after PR #247 merged:
 
 - `config/app.php` defaults `APP_DEBUG` to false when the variable is absent.
-- `config/session.php` defaults the secure-cookie setting based on `APP_ENV === production`; production must still set and verify it explicitly.
+- `config/logging.php` defaults standard log channels to `warning` in production and `debug` outside production when `LOG_LEVEL` is unset; explicit `LOG_LEVEL` overrides remain supported.
+- `config/session.php` defaults session encryption and the secure-cookie setting based on `APP_ENV === production`; production must still set and verify both explicitly.
 - `config/database.php` defines a separate `mysql_migrations` connection using `DB_MIGRATION_*` variables. Configuration alone does not create separate database users or isolate credentials.
 - `config/filesystems.php` defines private local disks and an `audit_proofs` local disk. A same-host directory is not independent/off-host proof storage.
 - `docker-compose.yml` is a local development topology with loopback-published ports; it is not the production deployment architecture.
