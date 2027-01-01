@@ -1262,7 +1262,7 @@ Proceed with source-level F-06 review and CI fixes in PR #247, then F-02 code/do
 
 ## 52. F-02 Production Environment Security — production logging defaults — 2027-01-01
 
-**Status: IMPLEMENTED IN SOURCE; focused CI validation pending; production acceptance remains pending.**
+**Status: MERGED — PR #250; CI green; production acceptance remains pending.**
 
 - Updated `config/logging.php` so standard file, daily, monthly, Papertrail, stderr, syslog and errorlog channels default to `warning` when `APP_ENV=production` and `LOG_LEVEL` is unset.
 - Non-production environments retain the existing `debug` fallback. Explicit `LOG_LEVEL` overrides remain supported; Slack retains its existing `critical` fallback when no global level is supplied.
@@ -1270,9 +1270,27 @@ Proceed with source-level F-06 review and CI fixes in PR #247, then F-02 code/do
 - No `.env`, Docker, database, proxy, infrastructure or production settings were changed.
 - Production must still explicitly configure and verify `LOG_LEVEL`, protected log collection, access controls and retention.
 
-### Validation and next steps
+### Validation and remaining acceptance
 
-1. Run the focused logging configuration test and Pint locally.
-2. Review the complete PR diff and confirm CI passes.
-3. Merge only after explicit Product Owner approval.
-4. Keep production log collection, retention and monitoring as infrastructure acceptance items.
+- Focused logging configuration tests and Pint passed; PR #250 merged and CI passed.
+- Production log collection, retention, access controls and monitoring remain infrastructure acceptance items.
+
+
+## 53. F-02 Production Environment Security — database username defaults — 2027-01-01
+
+**Status: IMPLEMENTED ON DEVELOPMENT BRANCH; review/CI/merge pending; production acceptance remains pending.**
+
+- Updated the `mysql`, `mariadb`, `pgsql` and `sqlsrv` connection defaults in `config/database.php`.
+- When `APP_ENV=production`, a missing `DB_USERNAME` now defaults to an empty string rather than `root`. A missing `APP_ENV` also uses the production-safe default.
+- Non-production environments retain the existing `root` fallback; explicitly configured `DB_USERNAME` values remain authoritative.
+- The separate `mysql_migrations` connection was not changed.
+- Added `tests/Feature/Configuration/DatabaseConfigurationTest.php`: 4 focused tests / 16 assertions passed. Pint and `git diff --check` passed.
+- Local `.env`, Docker database, database contents and local-only proxy configuration were not changed.
+- This source-level default does not create database identities or grant restrictions. Production runtime/migration identities, effective grants, network restrictions and TLS remain pending.
+
+### Next steps
+
+1. Review the complete branch diff and focused test.
+2. Open a PR and confirm CI.
+3. Merge only after review and explicit approval.
+4. Complete real database identity/grant and infrastructure acceptance only in an authorized production/staging environment.
