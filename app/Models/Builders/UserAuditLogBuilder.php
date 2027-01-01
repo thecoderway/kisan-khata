@@ -93,5 +93,4 @@ class UserAuditLogBuilder extends Builder
     {
         throw new LogicException('User audit records must be inserted through tenant-scoped insert operations.');
     }
-
 }
