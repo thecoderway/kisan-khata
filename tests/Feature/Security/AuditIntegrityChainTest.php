@@ -60,7 +60,7 @@ class AuditIntegrityChainTest extends TestCase
         $writerPath = app_path('Support/AuditRecordWriter.php');
         $violations = [];
 
-        foreach (\\Illuminate\\Support\\Facades\\File::allFiles(app_path()) as $file) {
+        foreach (\Illuminate\Support\Facades\File::allFiles(app_path()) as $file) {
             $path = $file->getPathname();
 
             if ($path === $writerPath || $file->getExtension() !== 'php') {
@@ -71,7 +71,7 @@ class AuditIntegrityChainTest extends TestCase
             $patterns = [
                 '/(?:AuditLog|UserAuditLog)::(?:query\\(\\)->)?create\\s*\\(/',
                 '/new\\s+(?:AuditLog|UserAuditLog)\\b/',
-                '/(?:DB::table|->table)\\(\\s*[\\\'"](?:audit_logs|user_audit_logs|platform_admin_audit_events)[\\\'"]\\s*\\)\\s*->insert(?:GetId)?\\s*\\(/',
+                "/(?:DB::table|->table)\\(\\s*['\"](?:audit_logs|user_audit_logs|platform_admin_audit_events)['\"]\\s*\\)->insert(?:GetId)?\\s*\\(/",
             ];
 
             foreach ($patterns as $pattern) {
