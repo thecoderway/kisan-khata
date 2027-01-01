@@ -1238,3 +1238,23 @@ These are **PENDING — PRODUCTION DEPLOYMENT**. No production key, grant, migra
 ### Work that can proceed now
 
 Proceed with source-level F-06 review and CI fixes in PR #247, then F-02 code/documentation preparation. Do not attempt to simulate production privileges or claim external proof readiness using local-only credentials/storage. Production acceptance remains a release gate, not a reason to hold the application-side code in an indefinitely open development loop.
+
+
+## 51. F-02 Production Environment Security — source preparation — 2027-01-01
+
+**Status: IN PROGRESS — documentation/source review only; production acceptance remains pending.** This section supersedes the F-02 execution-status wording in earlier dated sections where they conflict; historical records remain for traceability.
+
+- Added `docs/security/F02-PRODUCTION-ENVIRONMENT-SECURITY.md` on branch `security/f02-production-environment-hardening`. It defines production environment values, HTTPS/proxy trust, database identity/network boundaries, filesystem/process/logging controls, encrypted backups, restore requirements, deployment/rollback preparation and production-only acceptance.
+- Reviewed `config/app.php`, `config/session.php`, `config/database.php`, `config/filesystems.php`, `.env.example`, `docker-compose.yml`, `docker/nginx/default.conf` and the F-06 deployment boundary.
+- Source findings: APP_DEBUG defaults false when unset; secure session cookies default based on APP_ENV but must be explicitly enabled and verified in production; a separate `mysql_migrations` connection exists but does not provision identities or isolate credentials; audit proof storage is configured as local storage and is not inherently off-host.
+- The checked-in `.env.example` remains a local development template. Do not change local Docker settings or local `.env` as part of F-02 preparation.
+- The local-only Cloudflare `trustProxies` modification in `bootstrap/app.php` must remain uncommitted and must not be copied as a wildcard production proxy policy.
+- No production host, secrets, DB grants, encrypted backup, restore drill, production migration, data mutation or deployment has been created or executed. These remain explicit release-gate items.
+
+### Next steps
+
+1. Complete review of the F-02 checklist and implement only source-level gaps that are safe and testable without altering local development behavior.
+2. Add automated checks for production-safe configuration defaults where they can be tested without real secrets or infrastructure.
+3. Open a PR, run CI and review it before merge.
+4. Complete real proxy, TLS, DB grants, secret storage, backup/restore, monitoring and recovery checks only after infrastructure exists and with explicit Product Owner approval.
+5. Production deployment remains a separate approval gate; Email SMTP remains post-deployment.
