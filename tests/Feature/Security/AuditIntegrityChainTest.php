@@ -4,8 +4,10 @@ namespace Tests\Feature\Security;
 
 use App\Jobs\StampAuditIntegrityCheckpoint;
 use App\Models\AuditIntegrityCheckpoint;
+use App\Models\AuditLog;
 use App\Models\Shop;
 use App\Models\User;
+use App\Models\UserAuditLog;
 use App\Support\AuditIntegrityChain;
 use App\Support\AuditRecordWriter;
 use App\Support\PlatformAdminAudit;
