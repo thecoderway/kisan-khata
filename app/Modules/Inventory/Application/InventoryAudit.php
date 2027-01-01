@@ -2,12 +2,14 @@
 
 namespace App\Modules\Inventory\Application;
 
-use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\AuditRecordWriter;
 use Illuminate\Database\Eloquent\Model;
 
 class InventoryAudit
 {
+    public function __construct(private readonly AuditRecordWriter $auditWriter) {}
+
     public function record(
         User $actor,
         string $action,
@@ -17,7 +19,7 @@ class InventoryAudit
         ?string $ipAddress = null,
         ?string $userAgent = null,
     ): void {
-        AuditLog::create([
+        $this->auditWriter->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => $action,
             'entity_type' => 'inventory.'.class_basename($entity),

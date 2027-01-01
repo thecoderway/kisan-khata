@@ -10,6 +10,7 @@ use App\Models\InterestPolicy;
 use App\Models\InterestPolicyVersion;
 use App\Models\Shop;
 use App\Modules\Financial\Application\ReconciliationService;
+use App\Support\AuditRecordWriter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,7 +121,7 @@ class FinancialAdministrationController extends Controller
                 'created_by' => $request->user()->getKey(),
             ]);
 
-            AuditLog::query()->create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $request->user()->getKey(),
                 'action' => 'financial.shop_interest_policy_updated',
                 'entity_type' => 'interest_policy_version',
@@ -208,7 +209,7 @@ class FinancialAdministrationController extends Controller
                 'created_by' => $request->user()->getKey(),
             ]);
 
-            AuditLog::query()->create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $request->user()->getKey(),
                 'action' => 'financial.customer_interest_policy_updated',
                 'entity_type' => 'customer_interest_policy_version',
@@ -271,7 +272,7 @@ class FinancialAdministrationController extends Controller
         // must acquire the customer/account locks before its first ledger read.
         // Its callback writes the audit event before that same transaction commits.
         $result = $reconciliation->repairAndReconcile($customer, function (array $before, array $after) use ($request, $customer, $data): void {
-            AuditLog::query()->create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $request->user()->getKey(),
                 'action' => 'financial.customer_projection_repaired',
                 'entity_type' => 'customer_projection',

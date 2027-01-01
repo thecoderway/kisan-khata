@@ -84,3 +84,7 @@ Artisan::command('subscriptions:expire', function () {
 })->purpose('Mark subscriptions expired at their exact end time');
 
 Schedule::command('subscriptions:expire')->everyMinute()->withoutOverlapping();
+
+Schedule::command('audit:integrity-verify')->dailyAt('00:05')->withoutOverlapping();
+Schedule::command('audit:integrity-checkpoint')->dailyAt('00:10')->withoutOverlapping();
+Schedule::command('audit:integrity-upgrade-proofs')->everySixHours()->withoutOverlapping();

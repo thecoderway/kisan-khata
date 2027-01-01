@@ -8,6 +8,7 @@ use App\Models\FinancialTransaction;
 use App\Models\Sale;
 use App\Models\SaleRevision;
 use App\Models\User;
+use App\Support\AuditRecordWriter;
 use App\Tenancy\CurrentShop;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,10 @@ use LogicException;
 
 class FinancialAuditService
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(
+        private readonly CurrentShop $currentShop,
+        private readonly AuditRecordWriter $auditWriter,
+    ) {}
 
     /**
      * Append an audit event linked to the immutable financial transaction header.
@@ -66,7 +70,7 @@ class FinancialAuditService
             throw new InvalidArgumentException('The audit user agent cannot exceed 500 characters.');
         }
 
-        return AuditLog::query()->create([
+        return $this->auditWriter->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => $action,
             'entity_type' => 'financial_transaction',
@@ -102,7 +106,7 @@ class FinancialAuditService
             throw new AuthorizationException('The Sale revision audit context does not belong to the current shop and customer.');
         }
 
-        return AuditLog::query()->create([
+        return $this->auditWriter->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => 'financial.sale_revised',
             'entity_type' => 'sale_revision',

@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        'audit_proofs' => [
+            'driver' => 'local',
+            'root' => env('AUDIT_PROOF_LOCAL_PATH', storage_path('app/audit-proofs')),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => true,
+        ],
+
         'tenant_private' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

@@ -2,9 +2,9 @@
 
 namespace App\Modules\Customers\Application;
 
-use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\AuditRecordWriter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -146,7 +146,7 @@ class ManageCustomerLifecycle
         ?string $ipAddress,
         ?string $userAgent,
     ): void {
-        AuditLog::create([
+        app(AuditRecordWriter::class)->createAuditLog([
             'user_id' => $actor->getKey(),
             'action' => $action,
             'entity_type' => 'customer',

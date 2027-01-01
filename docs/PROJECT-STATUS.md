@@ -1214,3 +1214,29 @@ This section is the authoritative current execution queue. The Product Owner exp
 - Live SMS provider integration / OTP message delivery, automatic translation provider integration, Phase 10 Crop-Season Settlement and the deferred customer financial “छूट / बकाया माफ” feature remain outside current product scope unless explicitly reopened.
 - Email SMTP is deliberately placed after Production Deployment.
 - No production deployment or release is claimed by this documentation update.
+
+
+## 50. F-06 production-only acceptance boundary and next work — 2027-01-01
+
+- F-05 per-device session revocation is complete: PR #245 merged and Product Owner browser testing confirmed current-device protection, single-device revocation, revoke-other-devices and session ownership boundaries.
+- F-06 application-side implementation is prepared in draft PR #247 (branch security/f06-hmac-audit-chain), latest reviewed head bebf27930c175f52baac0dfc82fb8631055d411f. The latest reported CI run was green (all six checks successful). PR remains draft/open; final review and explicit approval are required before merge.
+- Do not keep F-06 code work blocked by tasks that require a production server. Move those tasks into the production acceptance checklist and keep them clearly pending.
+
+### Pending only because production does not yet exist
+
+1. Production HMAC secret generation, secret-manager storage, historical key retention and rotation/recovery test.
+2. Separate production MySQL runtime/migration users; effective-grant inspection and real privilege tests proving audit UPDATE/DELETE/TRUNCATE/DDL are denied while required application writes and chain append/head update still work.
+3. Persistent external proof storage outside the database and preferably outside the database host/security boundary, including access, retention, backup and restore validation.
+4. Production scheduler/queue-worker setup and monitoring/alerting for chain verification and timestamp-proof failures.
+5. Approved production backup + controlled writer pause + maintenance-mode legacy chain initialization/backfill + post-initialization verification.
+6. Real external checkpoint submission, calendar aggregation, Bitcoin-node verification and independent proof verification from a separate environment.
+7. Combined production database and proof-artifact restore exercise, with evidence recorded before release approval.
+
+These items are marked **PENDING — PRODUCTION DEPLOYMENT**. No production secrets, grants, backfill, checkpoint, Bitcoin verification, restore test or deployment have been executed. Exact steps and safety conditions are in docs/security/F06-AUDIT-LOG-TAMPER-RESISTANCE.md.
+
+### Next execution order
+
+1. Complete final source review of PR #247 and address any code-level findings; do not merge without explicit approval.
+2. Proceed to **F-02 Production Environment Security** while preserving the local-only uncommitted bootstrap/app.php Cloudflare proxy configuration.
+3. After F-02 review, perform production deployment only with explicit Product Owner approval; complete the production-only F-06 checklist as part of the controlled deployment/release gate.
+4. Configure and verify Email SMTP after deployment, as already ordered.
