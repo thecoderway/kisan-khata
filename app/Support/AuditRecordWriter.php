@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Tenancy\CurrentShop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -13,10 +14,29 @@ class AuditRecordWriter
     {
         $this->assertTransaction();
 
-        $audit = AuditLog::query()->create($attributes);
-        app(AuditIntegrityChain::class)->append('audit_logs', (int) $audit->getKey());
+        $shopId = app(CurrentShop::class)->id();
 
-        return $audit;
+        if ($shopId === null) {
+            throw new LogicException('A current shop context is required for tenant audit records.');
+        }
+
+        if (isset($attributes['shop_id']) && (int) $attributes['shop_id'] !== $shopId) {
+            throw new LogicException('An audit record cannot be created for another shop.');
+        }
+
+        $attributes['shop_id'] = $shopId;
+
+        foreach (['old_values', 'new_values'] as $column) {
+            if (isset($attributes[$column]) && is_array($attributes[$column])) {
+                $attributes[$column] = json_encode($attributes[$column], JSON_THROW_ON_ERROR);
+            }
+        }
+
+        $id = (int) DB::table('audit_logs')->insertGetId($attributes);
+
+        app(AuditIntegrityChain::class)->append('audit_logs', $id);
+
+        return AuditLog::withoutGlobalScopes()->findOrFail($id);
     }
 
     public function createUserAuditLog(array $attributes): int
