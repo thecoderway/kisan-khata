@@ -8,11 +8,14 @@ use App\Models\Shop;
 use App\Models\User;
 use App\Support\AuditIntegrityChain;
 use App\Support\AuditRecordWriter;
+use App\Tenancy\CurrentShop;
 use App\Support\PlatformAdminAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use LogicException;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -60,7 +63,7 @@ class AuditIntegrityChainTest extends TestCase
         $writerPath = app_path('Support/AuditRecordWriter.php');
         $violations = [];
 
-        foreach (\Illuminate\Support\Facades\File::allFiles(app_path()) as $file) {
+        foreach (File::allFiles(app_path()) as $file) {
             $path = $file->getPathname();
 
             if ($path === $writerPath || $file->getExtension() !== 'php') {
@@ -113,7 +116,7 @@ class AuditIntegrityChainTest extends TestCase
 
     public function test_central_writer_refuses_audit_writes_outside_a_transaction(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
 
         app(AuditRecordWriter::class)->createAuditLog([
             'action' => 'security.outside_transaction',
