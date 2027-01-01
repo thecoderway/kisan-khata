@@ -136,7 +136,6 @@ class RegisteredShopController
                     'created_at' => now(),
                 ]);
 
-
                 return $user;
             } finally {
                 $currentShop->clear();
