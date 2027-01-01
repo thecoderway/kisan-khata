@@ -1210,3 +1210,31 @@ This section records the Product Owner's current ordered release-readiness queue
 - Voice Assistant integration, Phase 13 API finalization/Android readiness and Phase 15 native Android remain separately tracked roadmap work; they are not inserted into this five-step release-readiness sequence.
 - Live SMS provider integration / OTP message delivery, automatic translation provider integration, Phase 10 Crop-Season Settlement and customer financial “छूट / बकाया माफ” adjustment feature remain outside current product scope unless the Product Owner explicitly reopens them.
 - No production deployment or release is implied by this roadmap update.
+
+
+## 50. F-05 / F-06 implementation boundary and production-only deferrals — 2027-01-01
+
+This section supersedes the execution-status checkboxes in Section 49 where they conflict.
+
+- [x] **F-05 — Per-device Token Revocation:** merged in PR #245 and manually accepted by the Product Owner. The device list, single-device revoke, revoke-other-devices, ownership boundaries and current-device protection were browser-tested.
+- [ ] **F-06 — Audit Log Tamper Resistance:** application implementation and automated CI coverage are prepared in PR #247 (branch security/f06-hmac-audit-chain, latest reviewed commit bebf27930c175f52baac0dfc82fb8631055d411f). PR #247 remains open/draft and must pass final review and explicit merge approval. Do not mark F-06 fully complete until the production-only controls below are evidenced.
+- [ ] **F-02 — Production Environment Security:** next implementation workstream after F-06 code review/merge. Keep the local-only Cloudflare trustProxies change in bootstrap/app.php uncommitted.
+- [ ] **Production Deployment** and [ ] **Email SMTP Configuration (post-deployment):** retain the existing order in Section 49.
+
+### Items that require a real production environment
+
+Do not block local code review/CI on tasks that cannot be performed yet. Track these as a separate production deployment acceptance checklist:
+
+1. Generate and store AUDIT_LOG_HMAC_KEY and historical key versions in production secret management; test access, backup and rotation/recovery.
+2. Create separate production runtime and migration MySQL users; apply grants against the final schema; inspect effective privileges and prove runtime audit UPDATE/DELETE/TRUNCATE/DDL denial plus normal app-write and chain append/head-update functionality.
+3. Provision persistent proof storage outside the database and preferably outside the database host/security boundary; configure credentials/mounts, retention, backup and restore verification.
+4. Configure and monitor production scheduler and queue workers; alert on failed chain verification, proof submission/upgrade failures and unavailable proof storage.
+5. Back up production, pause all audit-producing web/queue/scheduled processes, run the maintenance-mode resumable legacy audit-chain initialization, verify it, then resume traffic. This must be a controlled, approved cutover.
+6. Create a real production checkpoint, wait for calendar aggregation, verify the proof against the configured Bitcoin Core node, and independently verify the proof from a separate environment.
+7. Complete a production database + proof-artifact restore exercise and record evidence before release approval.
+
+These are **PENDING — PRODUCTION DEPLOYMENT**. No production key, grant, migration/backfill, external proof, Bitcoin verification, restore test or deployment has been performed. See docs/security/F06-AUDIT-LOG-TAMPER-RESISTANCE.md for exact commands, safety boundaries and grant template.
+
+### Work that can proceed now
+
+Proceed with source-level F-06 review and CI fixes in PR #247, then F-02 code/documentation preparation. Do not attempt to simulate production privileges or claim external proof readiness using local-only credentials/storage. Production acceptance remains a release gate, not a reason to hold the application-side code in an indefinitely open development loop.
