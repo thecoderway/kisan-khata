@@ -1258,3 +1258,21 @@ Proceed with source-level F-06 review and CI fixes in PR #247, then F-02 code/do
 3. Open a PR, run CI and review it before merge.
 4. Complete real proxy, TLS, DB grants, secret storage, backup/restore, monitoring and recovery checks only after infrastructure exists and with explicit Product Owner approval.
 5. Production deployment remains a separate approval gate; Email SMTP remains post-deployment.
+
+
+## 52. F-02 Production Environment Security — production logging defaults — 2027-01-01
+
+**Status: IMPLEMENTED IN SOURCE; focused CI validation pending; production acceptance remains pending.**
+
+- Updated `config/logging.php` so standard file, daily, monthly, Papertrail, stderr, syslog and errorlog channels default to `warning` when `APP_ENV=production` and `LOG_LEVEL` is unset.
+- Non-production environments retain the existing `debug` fallback. Explicit `LOG_LEVEL` overrides remain supported; Slack retains its existing `critical` fallback when no global level is supplied.
+- Added `tests/Feature/Configuration/LoggingConfigurationTest.php` to cover production/local/testing defaults, explicit overrides and Slack's existing fallback.
+- No `.env`, Docker, database, proxy, infrastructure or production settings were changed.
+- Production must still explicitly configure and verify `LOG_LEVEL`, protected log collection, access controls and retention.
+
+### Validation and next steps
+
+1. Run the focused logging configuration test and Pint locally.
+2. Review the complete PR diff and confirm CI passes.
+3. Merge only after explicit Product Owner approval.
+4. Keep production log collection, retention and monitoring as infrastructure acceptance items.
