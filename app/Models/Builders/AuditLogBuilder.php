@@ -93,5 +93,4 @@ class AuditLogBuilder extends Builder
     {
         throw new LogicException('Audit records require explicit tenant-scoped insertion.');
     }
-
 }
