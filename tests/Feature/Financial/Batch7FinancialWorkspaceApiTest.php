@@ -23,6 +23,7 @@ use App\Modules\Financial\Application\PaymentPostingService;
 use App\Modules\Financial\Application\PaymentReversalService;
 use App\Modules\Financial\Application\ReconciliationService;
 use App\Modules\Financial\Application\SalePostingService;
+use App\Support\AuditRecordWriter;
 use App\Tenancy\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -549,7 +550,7 @@ class Batch7FinancialWorkspaceApiTest extends TestCase
             app(ReconciliationService::class)->repairAndReconcile(
                 $customer,
                 function (array $before, array $after) use ($owner, $customer): void {
-                    AuditLog::query()->create([
+                    app(AuditRecordWriter::class)->createAuditLog([
                         'user_id' => $owner->getKey(),
                         'action' => 'financial.customer_projection_repaired',
                         'entity_type' => 'customer_projection',
