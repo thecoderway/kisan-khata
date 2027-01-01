@@ -7,6 +7,7 @@ use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Subscriptions\Application\StartShopTrial;
 use App\Support\AuditRecordWriter;
+use App\Tenancy\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,7 +53,11 @@ class RegisteredShopController
                 'timezone' => 'Asia/Kolkata',
             ]);
 
-            app(StartShopTrial::class)->for($shop);
+            $currentShop = app(CurrentShop::class);
+            $currentShop->set($shop);
+
+            try {
+                app(StartShopTrial::class)->for($shop);
 
             $user = new User;
             $user->forceFill([
@@ -131,7 +136,10 @@ class RegisteredShopController
                 'created_at' => now(),
             ]);
 
-            return $user;
+                return $user;
+            } finally {
+                $currentShop->clear();
+            }
         });
 
         Auth::login($user);
