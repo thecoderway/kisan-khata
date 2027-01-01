@@ -6,6 +6,7 @@ use App\Models\PlatformSubscriptionSetting;
 use App\Models\Shop;
 use App\Models\User;
 use App\Modules\Subscriptions\Application\StartShopTrial;
+use App\Support\AuditRecordWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -66,7 +67,7 @@ class RegisteredShopController
             ]);
             $user->save();
 
-            DB::table('user_audit_logs')->insert([
+            app(AuditRecordWriter::class)->createUserAuditLog([
                 'shop_id' => $shop->getKey(),
                 // The initial Owner is the actor for the self-registration event.
                 'actor_user_id' => $user->getKey(),
@@ -109,7 +110,7 @@ class RegisteredShopController
                 'created_at' => now(),
             ]);
 
-            DB::table('audit_logs')->insert([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'shop_id' => $shop->getKey(),
                 'user_id' => $user->getKey(),
                 'action' => 'financial.shop_interest_policy_initialized',
