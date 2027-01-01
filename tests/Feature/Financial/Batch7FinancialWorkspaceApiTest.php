@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Financial;
 
-use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\FinancialTransaction;
 use App\Models\InterestCalculationItem;
