@@ -116,12 +116,13 @@ Before first production deployment:
 
 ## 9. Local source audit — findings and limits
 
-Reviewed on the `main` source baseline after PR #247 merged:
+Reviewed on the `main` source baseline after PR #250 merged:
 
 - `config/app.php` defaults `APP_DEBUG` to false when the variable is absent.
 - `config/logging.php` defaults standard log channels to `warning` in production and `debug` outside production when `LOG_LEVEL` is unset; explicit `LOG_LEVEL` overrides remain supported.
 - `config/session.php` defaults session encryption and the secure-cookie setting based on `APP_ENV === production`; production must still set and verify both explicitly.
 - `config/database.php` defines a separate `mysql_migrations` connection using `DB_MIGRATION_*` variables. Configuration alone does not create separate database users or isolate credentials.
+- On development branch `security/f02-db-defaults`, the four standard SQL connection defaults are being hardened so missing `DB_USERNAME` does not fall back to `root` in production (including when `APP_ENV` is missing). Non-production defaults and explicit usernames remain unchanged. Focused tests passed (4 tests / 16 assertions); this branch change is not yet merged.
 - `config/filesystems.php` defines private local disks and an `audit_proofs` local disk. A same-host directory is not independent/off-host proof storage.
 - `docker-compose.yml` is a local development topology with loopback-published ports; it is not the production deployment architecture.
 - `docker/nginx/default.conf` is a local HTTP server configuration; it does not prove production TLS termination or proxy trust.

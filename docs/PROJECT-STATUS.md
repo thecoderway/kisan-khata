@@ -1268,3 +1268,15 @@ These items are marked **PENDING — PRODUCTION DEPLOYMENT**. No production secr
 - Added an environment-aware default: `warning` in production and `debug` outside production. Explicit `LOG_LEVEL` overrides remain authoritative; Slack retains its existing `critical` fallback.
 - Added focused configuration regression coverage for production, local and testing defaults and explicit overrides.
 - This is source-level preparation only. Production must still explicitly set and verify its approved log level, protected log collection, retention and access controls.
+
+
+## 53. F-02 Production Environment Security — database username defaults — 2027-01-01
+
+**Status: IMPLEMENTED ON DEVELOPMENT BRANCH; review/CI/merge pending; production acceptance remains pending.**
+
+- Updated the four standard SQL connection defaults (`mysql`, `mariadb`, `pgsql`, `sqlsrv`) so a missing `DB_USERNAME` does not fall back to `root` in production.
+- Missing `APP_ENV` is treated as production for this default. Local/non-production retains the existing `root` fallback; explicit usernames remain unchanged.
+- Added focused regression coverage: 4 tests / 16 assertions passed. Pint and `git diff --check` passed.
+- The change is on branch `security/f02-db-defaults`; it is not yet merged.
+- No local `.env`, Docker database, database contents, production credentials, grants or infrastructure were changed.
+- Production DB identities/grants, TLS/network restrictions, secret storage, backups and restore verification remain pending.
