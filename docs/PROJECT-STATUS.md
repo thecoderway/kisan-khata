@@ -1,6 +1,6 @@
 # Kisan Khata — Project Status
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2027-01-01
 **Status Snapshot Base:** `main` at `1ef6050105c02d01ae80b6493bc370502564fc84` (PR #240 merged; CI passed; Product Owner browser smoke acceptance recorded).
 **Documentation update:** Phase 11 Reports, Printing and Exports (Batches 11A–11E) was completed and accepted on 2026-11-28; its standalone Financial Report Centre was later retired on 2026-12-03. Current Sales and Payment Register capabilities are distinguished from the historical Report Centre delivery below. The Product Owner's 2026-12-29 scope update removes Crop-Season Settlement, live SMS provider integration, automatic translation provider integration and the deferred customer financial write-off feature from the active product plan.
 **Project Status:** Phase 12 Subscription System is merged and manually accepted; UPI configuration and the real subscription payment workflow are confirmed working. Financial Phases 5–9, Inventory Phases 1–8 and application-wide mobile-first UX are accepted for their documented scopes. The current release-readiness execution queue is exactly five items, in the Product Owner's chosen order: F-05 Per-device Token Revocation → F-06 Audit Log Tamper Resistance → F-02 Production Environment Security → Production Deployment → Email SMTP Configuration (post-deployment). F-03 security headers/Alpine CSP work is complete through PR #240 and is not pending. Other longer-term roadmap work remains separately tracked and is not part of this five-step execution sequence. No production deployment or release is claimed.
@@ -1260,3 +1260,11 @@ These items are marked **PENDING — PRODUCTION DEPLOYMENT**. No production secr
 3. Open a PR, run CI and review it before merge.
 4. Complete real proxy, TLS, DB grants, secret storage, backup/restore, monitoring and recovery checks only after infrastructure exists and with explicit Product Owner approval.
 5. Production deployment remains a separate approval gate; Email SMTP remains post-deployment.
+
+
+## F-02 source hardening update — 2027-01-01
+
+- Identified that standard logging channels in `config/logging.php` defaulted to `debug` even when `APP_ENV=production` and `LOG_LEVEL` was unset.
+- Added an environment-aware default: `warning` in production and `debug` outside production. Explicit `LOG_LEVEL` overrides remain authoritative; Slack retains its existing `critical` fallback.
+- Added focused configuration regression coverage for production, local and testing defaults and explicit overrides.
+- This is source-level preparation only. Production must still explicitly set and verify its approved log level, protected log collection, retention and access controls.
