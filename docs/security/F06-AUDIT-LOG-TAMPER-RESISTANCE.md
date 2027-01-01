@@ -255,3 +255,20 @@ Bitcoin Core node. The client may replace a proof file while retaining a .bak
 file during upgrade; the application cleans up its temporary working copies.
 A full independent verification procedure and backup/restore test of proof
 artifacts remain deployment acceptance requirements.
+
+
+## Production-only controls — explicitly deferred to deployment
+
+The following work cannot be truthfully completed in a local development environment. It is intentionally deferred to the production deployment runbook and is **not a blocker for merging the application-side implementation**, provided the release gate remains closed until each item is evidenced:
+
+1. Provision the production secret-management mechanism and generate the HMAC key outside source control and the database. Set the active key/version and any historical verification keys; verify backup, access control and rotation/recovery procedures.
+2. Create separate production MySQL runtime and migration identities. Apply the least-privilege grants above using the real production schema; inspect effective grants (including inherited/global grants) and prove the runtime account can perform normal application writes while audit UPDATE, DELETE, TRUNCATE and DDL are denied. Prove chain-entry INSERT and chain-head SELECT/UPDATE still work. Keep migration credentials unavailable to web and queue workers.
+3. Provision persistent proof storage outside the application database and, preferably, outside the database host/security boundary. Configure access credentials/mounts and retention/backup policy; prove the application and queue worker can write/read proofs and that a restore reproduces independently verifiable artifacts. A same-host local directory is not an off-host anchor.
+4. Configure production scheduler and queue workers, monitoring and alerting for failed verification, delayed stamping, failed upgrades and unavailable proof storage. Verify that business writes remain independent of calendar/Bitcoin availability.
+5. During the controlled production cutover, take and verify a database backup, pause web/queue/scheduled audit writers, enable maintenance mode, run the resumable legacy initialization, verify the full chain and row counts, then resume workers and traffic. Record the initialized sequence, key version, command output and operator approval. Do not run initialization against production before this controlled window.
+6. Enable external anchoring only after proof storage, queue processing and monitoring are verified. Submit a real checkpoint, allow calendar aggregation, verify the upgraded proof against the configured Bitcoin Core node, and independently verify the retained proof from a separate environment.
+7. Complete and record a production restore exercise for both database and proof artifacts, plus a least-privilege regression test after every schema/grant change.
+
+### Merge boundary versus production acceptance
+
+Application code, automated MySQL 8.4 tests, centralized writer coverage, chain verification, concurrency serialization and the optional OpenTimestamps workflow are repository/CI concerns. Production secrets, effective MySQL grants, production backfill, scheduler/worker operation, independent proof storage, real Bitcoin verification and restore testing are environment-dependent acceptance tasks. Keep these visibly **PENDING — PRODUCTION DEPLOYMENT** until evidence is recorded. F-06 must not be called production-complete or release-approved before then.
