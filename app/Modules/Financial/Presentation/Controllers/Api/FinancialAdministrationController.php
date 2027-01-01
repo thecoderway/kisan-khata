@@ -209,7 +209,7 @@ class FinancialAdministrationController extends Controller
                 'created_by' => $request->user()->getKey(),
             ]);
 
-            AuditLog::query()->create([
+            app(AuditRecordWriter::class)->createAuditLog([
                 'user_id' => $request->user()->getKey(),
                 'action' => 'financial.customer_interest_policy_updated',
                 'entity_type' => 'customer_interest_policy_version',
